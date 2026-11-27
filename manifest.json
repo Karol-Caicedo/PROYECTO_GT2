@@ -1,0 +1,11 @@
+{
+    "name": "Sistema de Pasantías - Universidad del Pacífico",
+    "short_name": "PasantíasU",
+    "description": "Gestión de vacantes y postulaciones a pasantías",
+    "start_url": "./",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#0b4a8f",
+    "icons": [{ "src": "images/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }],
+    "categories": ["education", "productivity"]
+}
