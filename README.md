@@ -143,6 +143,7 @@ Decisiones detalladas en [`docs/adr/`](docs/adr/README.md).
 
 ## Seguridad base
 
+- En desarrollo se expone por HTTP en `http://localhost` sin TLS; en producción se exige HTTPS obligatorio, HSTS y cookies seguras.
 - Contraseñas con Argon2id (implementación en fase 1).
 - Configuración validada al arrancar y tipada por entorno.
 - Validación global con `class-validator` y `ValidationPipe` (whitelist y

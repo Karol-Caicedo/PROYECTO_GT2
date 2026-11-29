@@ -491,7 +491,7 @@
   },
   "info": {
     "title": "API Sistema de Gestión de Pasantías",
-    "description": "API del Sistema de Gestión de Pasantías de la Universidad del Pacífico.\n\nAutenticación con cookies:\n1. Ejecuta POST /api/auth/login con un usuario activo.\n2. El servidor establece las cookies httpOnly up_access y up_refresh y la cookie up_csrf.\n3. Ejecuta GET /api/auth/csrf y copia el valor de csrfToken.\n4. En las solicitudes POST, PATCH, PUT o DELETE protegidas envía la cabecera X-CSRF-Token con ese valor.\n\nSwagger UI no administra cookies automáticamente. Para probar desde una terminal usa curl con un cookie jar:\ncurl -c cookies.txt -X POST http://localhost:3000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"docente.practicas@gmail.com\",\"password\":\"Pasantias2026!\"}'\ncurl -b cookies.txt -c cookies.txt http://localhost:3000/api/auth/csrf\ncurl -b cookies.txt -H \"X-CSRF-Token: <token>\" http://localhost:3000/api/auth/me",
+    "description": "API del Sistema de Gestión de Pasantías de la Universidad del Pacífico.\n\nAutenticación con cookies:\n1. Ejecuta POST /api/auth/login con un usuario activo.\n2. El servidor establece las cookies httpOnly up_access y up_refresh y la cookie up_csrf.\n3. Ejecuta GET /api/auth/csrf y copia el valor de csrfToken.\n4. En las solicitudes POST, PATCH, PUT o DELETE protegidas envía la cabecera X-CSRF-Token con ese valor.\n\nSwagger UI no administra cookies automáticamente. Para probar desde una terminal usa curl con un cookie jar:\ncurl -c cookies.txt -X POST http://localhost:3000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"usuario@gmail.com\",\"password\":\"********\"}'\ncurl -b cookies.txt -c cookies.txt http://localhost:3000/api/auth/csrf\ncurl -b cookies.txt -H \"X-CSRF-Token: <token>\" http://localhost:3000/api/auth/me",
     "version": "0.1.0",
     "contact": {}
   },
@@ -622,7 +622,7 @@
           "email": {
             "type": "string",
             "format": "email",
-            "example": "ana.torres@gmail.com"
+            "example": "usuario@gmail.com"
           },
           "fullName": {
             "type": "string",

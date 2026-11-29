@@ -43,6 +43,15 @@ describe('Swagger (e2e)', () => {
     const document = response.body as OpenApiDocument;
     await SwaggerParser.validate(response.body);
 
+    const serializedDocument = JSON.stringify(response.body);
+    expect(serializedDocument).not.toContain('Pasantias2026!');
+    expect(serializedDocument).not.toContain('Estudiante2026!');
+    expect(serializedDocument).not.toContain('docente.practicas@gmail.com');
+    expect(serializedDocument).not.toContain('ana.torres@gmail.com');
+    expect(serializedDocument).not.toContain('luis.ramirez@gmail.com');
+    expect(serializedDocument).toContain('usuario@gmail.com');
+    expect(serializedDocument).toContain('********');
+
     const operations = Object.values(document.paths).flatMap((path) =>
       Object.values(path),
     );

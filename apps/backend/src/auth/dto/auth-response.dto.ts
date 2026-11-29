@@ -20,7 +20,7 @@ export class AuthUserDto implements AuthUser {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ type: String, format: 'email', example: 'ana.torres@gmail.com' })
+  @ApiProperty({ type: String, format: 'email', example: 'usuario@gmail.com' })
   email!: string;
 
   @ApiProperty({ type: String, example: 'Ana Torres' })

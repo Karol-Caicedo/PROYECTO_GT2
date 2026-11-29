@@ -5,7 +5,7 @@ import { IsEmail, MaxLength } from 'class-validator';
 export class ForgotPasswordDto {
   @ApiProperty({
     type: String,
-    example: 'ana.torres@gmail.com',
+    example: 'usuario@gmail.com',
     format: 'email',
     description: 'Correo de la cuenta que necesita recuperar la contraseña',
   })

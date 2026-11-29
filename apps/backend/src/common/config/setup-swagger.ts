@@ -39,7 +39,7 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
         '4. En las solicitudes POST, PATCH, PUT o DELETE protegidas envía la cabecera X-CSRF-Token con ese valor.',
         '',
         'Swagger UI no administra cookies automáticamente. Para probar desde una terminal usa curl con un cookie jar:',
-        'curl -c cookies.txt -X POST http://localhost:3000/api/auth/login -H "Content-Type: application/json" -d \'{"email":"docente.practicas@gmail.com","password":"Pasantias2026!"}\'',
+        'curl -c cookies.txt -X POST http://localhost:3000/api/auth/login -H "Content-Type: application/json" -d \'{"email":"usuario@gmail.com","password":"********"}\'',
         'curl -b cookies.txt -c cookies.txt http://localhost:3000/api/auth/csrf',
         'curl -b cookies.txt -H "X-CSRF-Token: <token>" http://localhost:3000/api/auth/me',
       ].join('\n'),

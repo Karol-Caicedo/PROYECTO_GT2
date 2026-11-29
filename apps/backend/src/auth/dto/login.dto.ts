@@ -5,9 +5,9 @@ import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 export class LoginDto {
   @ApiProperty({
     type: String,
-    example: 'docente.practicas@gmail.com',
+    example: 'usuario@gmail.com',
     format: 'email',
-    description: 'Correo institucional registrado',
+    description: 'Correo institucional de ejemplo',
   })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
@@ -20,7 +20,7 @@ export class LoginDto {
 
   @ApiProperty({
     type: String,
-    example: 'Pasantias2026!',
+    example: '********',
     writeOnly: true,
     description: 'Contraseña de la cuenta',
   })
