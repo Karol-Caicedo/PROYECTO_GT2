@@ -4,15 +4,29 @@ export type Role = (typeof ROLES)[number];
 export const USER_STATUSES = ['ACTIVE', 'DISABLED'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
+export const CRITERIA_STATUSES = ['UNREVIEWED', 'MET', 'NOT_MET'] as const;
+export type CriteriaStatus = (typeof CRITERIA_STATUSES)[number];
+
 export const APPLICATION_STATUSES = [
   'PENDING',
   'APPROVED',
   'REJECTED',
-  'SELECTED',
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
-export const DOCUMENT_TYPES = ['RESUME', 'CERTIFICATE'] as const;
+export const APPLICATION_EVENT_TYPES = [
+  'SUBMITTED',
+  'CRITERIA_MET',
+  'CRITERIA_NOT_MET',
+  'STATUS_CHANGED',
+] as const;
+export type ApplicationEventType = (typeof APPLICATION_EVENT_TYPES)[number];
+
+export const DOCUMENT_TYPES = [
+  'EXTENDED_TRANSCRIPT',
+  'CURRENT_SCHEDULE',
+  'RESUME',
+] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
 export const AUDIT_ACTIONS = [
@@ -20,6 +34,11 @@ export const AUDIT_ACTIONS = [
   'USER_ENABLED',
   'ADMIN_BOOTSTRAPPED',
   'ADMIN_BOOTSTRAP_RESET',
+  'SMTP_CONNECTION_CREATED',
+  'SMTP_CONNECTION_UPDATED',
+  'SMTP_CONNECTION_DELETED',
+  'OUTGOING_EMAIL_SENT',
+  'OUTGOING_EMAIL_FAILED',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -116,4 +135,33 @@ export interface UpdateUserRequest {
   email?: string;
   password?: string;
   careerId?: string | null;
+}
+
+export interface VacancySummary {
+  id: string;
+  companyName: string;
+  description: string;
+  isArchived: boolean;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateVacancyRequest {
+  companyName: string;
+  description: string;
+}
+
+export interface UpdateVacancyRequest {
+  companyName?: string;
+  description?: string;
+}
+
+export interface DocumentSummary {
+  id: string;
+  type: DocumentType;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
 }

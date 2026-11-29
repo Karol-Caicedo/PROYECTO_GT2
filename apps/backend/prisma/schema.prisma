@@ -23,18 +23,47 @@ enum AuditAction {
   USER_ENABLED
   ADMIN_BOOTSTRAPPED
   ADMIN_BOOTSTRAP_RESET
+  SMTP_CONNECTION_CREATED
+  SMTP_CONNECTION_UPDATED
+  SMTP_CONNECTION_DELETED
+  OUTGOING_EMAIL_SENT
+  OUTGOING_EMAIL_FAILED
+}
+
+enum CriteriaStatus {
+  UNREVIEWED
+  MET
+  NOT_MET
 }
 
 enum ApplicationStatus {
   PENDING
   APPROVED
   REJECTED
-  SELECTED
+}
+
+enum ApplicationEventType {
+  SUBMITTED
+  CRITERIA_MET
+  CRITERIA_NOT_MET
+  STATUS_CHANGED
 }
 
 enum DocumentType {
+  EXTENDED_TRANSCRIPT
+  CURRENT_SCHEDULE
   RESUME
-  CERTIFICATE
+}
+
+enum SmtpPreset {
+  GMAIL
+  OUTLOOK
+  CUSTOM
+}
+
+enum OutgoingEmailStatus {
+  SENT
+  FAILED
 }
 
 model User {
@@ -52,15 +81,19 @@ model User {
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
-  student             Student?
-  disabledBy          User?               @relation("UserDisabledBy", fields: [disabledById], references: [id], onDelete: Restrict)
-  disabledUsers       User[]              @relation("UserDisabledBy")
-  passwordResetTokens PasswordResetToken[]
-  refreshTokens       RefreshToken[]
-  auditLogsAsActor    AuditLog[]          @relation("AuditActor")
-  auditLogsAsTarget   AuditLog[]          @relation("AuditTarget")
-  vacanciesCreated    Vacancy[]           @relation("VacancyCreatedBy")
-  studentsVerified    Student[]           @relation("StudentAverageVerifiedBy")
+  student                  Student?
+  disabledBy               User?                @relation("UserDisabledBy", fields: [disabledById], references: [id], onDelete: Restrict)
+  disabledUsers            User[]               @relation("UserDisabledBy")
+  passwordResetTokens      PasswordResetToken[]
+  refreshTokens            RefreshToken[]
+  auditLogsAsActor         AuditLog[]           @relation("AuditActor")
+  auditLogsAsTarget        AuditLog[]           @relation("AuditTarget")
+  vacanciesCreated         Vacancy[]            @relation("VacancyCreatedBy")
+  applicationsCriteriaBy   Application[]        @relation("ApplicationCriteriaBy")
+  applicationsStatusBy     Application[]        @relation("ApplicationStatusBy")
+  applicationEventsAsActor ApplicationEvent[]   @relation("ApplicationEventActor")
+  smtpConnection           SmtpConnection?
+  outgoingEmails           OutgoingEmail[]
 
   @@unique([role, code])
   @@index([role])
@@ -75,108 +108,151 @@ model Career {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  students  Student[]
-  vacancies Vacancy[]
+  students Student[]
 
   @@index([isActive])
 }
 
 model Student {
-  id                  String    @id @default(uuid()) @db.Uuid
-  userId              String    @unique @db.Uuid
-  careerId            String    @db.Uuid
-  average             Float?
-  averageVerified     Boolean   @default(false)
-  averageVerifiedAt   DateTime?
-  averageVerifiedById String?   @db.Uuid
-  dataConsent         Boolean   @default(false)
-  dataConsentAt       DateTime?
-  phone               String?   @db.VarChar(30)
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  careerId  String   @db.Uuid
+  phone     String?  @db.VarChar(30)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user              User          @relation(fields: [userId], references: [id], onDelete: Restrict)
-  career            Career        @relation(fields: [careerId], references: [id], onDelete: Restrict)
-  averageVerifiedBy User?         @relation("StudentAverageVerifiedBy", fields: [averageVerifiedById], references: [id], onDelete: Restrict)
-  documents         Document[]
-  applications      Application[]
+  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  career       Career        @relation(fields: [careerId], references: [id], onDelete: Restrict)
+  documents    Document[]
+  applications Application[]
 
   @@index([careerId])
-  @@index([averageVerified])
-  @@index([averageVerifiedById])
-}
-
-model Company {
-  id           String   @id @default(uuid()) @db.Uuid
-  name         String   @unique @db.VarChar(160)
-  contactName  String?  @db.VarChar(120)
-  contactEmail String?  @db.VarChar(254)
-  phone        String?  @db.VarChar(30)
-  address      String?  @db.VarChar(200)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  vacancies Vacancy[]
-
-  @@index([isActive])
 }
 
 model Vacancy {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @db.Uuid
-  careerId    String   @db.Uuid
-  createdById String?  @db.Uuid
-  title       String   @db.VarChar(160)
-  description String   @db.Text
-  minAverage  Float?
-  isOpen      Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id          String    @id @default(uuid()) @db.Uuid
+  companyName String    @db.VarChar(160)
+  description String    @db.Text
+  isArchived  Boolean   @default(false)
+  archivedAt  DateTime?
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  company      Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  career       Career        @relation(fields: [careerId], references: [id], onDelete: Restrict)
   createdBy    User?         @relation("VacancyCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   applications Application[]
 
-  @@index([companyId, isOpen])
-  @@index([careerId, isOpen])
+  @@index([isArchived, createdAt])
   @@index([createdById])
 }
 
 model Application {
-  id         String            @id @default(uuid()) @db.Uuid
-  studentId  String            @db.Uuid
-  vacancyId  String            @db.Uuid
-  status     ApplicationStatus @default(PENDING)
-  selectedAt DateTime?
-  createdAt  DateTime          @default(now())
-  updatedAt  DateTime          @updatedAt
+  id                   String            @id @default(uuid()) @db.Uuid
+  studentId            String            @db.Uuid
+  vacancyId            String            @db.Uuid
+  average              Float
+  criteriaStatus       CriteriaStatus    @default(UNREVIEWED)
+  criteriaReviewedAt   DateTime?
+  criteriaReviewedById String?           @db.Uuid
+  status               ApplicationStatus @default(PENDING)
+  statusUpdatedAt      DateTime?
+  statusUpdatedById    String?           @db.Uuid
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
-  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  vacancy Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  student            Student            @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  vacancy            Vacancy            @relation(fields: [vacancyId], references: [id], onDelete: Restrict)
+  criteriaReviewedBy User?              @relation("ApplicationCriteriaBy", fields: [criteriaReviewedById], references: [id], onDelete: Restrict)
+  statusUpdatedBy    User?              @relation("ApplicationStatusBy", fields: [statusUpdatedById], references: [id], onDelete: Restrict)
+  documents          Document[]
+  events             ApplicationEvent[]
 
   @@unique([studentId, vacancyId])
-  @@index([vacancyId, status])
+  @@index([vacancyId, criteriaStatus, status])
   @@index([studentId, status])
+  @@index([average])
+}
+
+model ApplicationEvent {
+  id            String               @id @default(uuid()) @db.Uuid
+  applicationId String               @db.Uuid
+  actorId       String               @db.Uuid
+  eventType     ApplicationEventType
+  fromStatus    String?              @db.VarChar(40)
+  toStatus      String               @db.VarChar(40)
+  createdAt     DateTime             @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actor       User        @relation("ApplicationEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt])
 }
 
 model Document {
-  id         String       @id @default(uuid()) @db.Uuid
-  studentId  String       @db.Uuid
-  type       DocumentType
-  fileName   String       @db.VarChar(255)
-  mimeType   String       @default("application/pdf") @db.VarChar(100)
-  sizeBytes  Int
-  storageKey String       @unique @db.VarChar(255)
-  checksum   String?      @db.VarChar(64)
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+  id            String       @id @default(uuid()) @db.Uuid
+  applicationId String       @db.Uuid
+  studentId     String       @db.Uuid
+  type          DocumentType
+  fileName      String       @db.VarChar(255)
+  mimeType      String       @default("application/pdf") @db.VarChar(100)
+  sizeBytes     Int
+  storageKey    String       @unique @db.VarChar(255)
+  checksum      String?      @db.VarChar(64)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
-  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
 
-  @@unique([studentId, type])
+  @@unique([applicationId, type])
   @@index([studentId])
+}
+
+model SmtpConnection {
+  id                String     @id @default(uuid()) @db.Uuid
+  userId            String     @unique @db.Uuid
+  preset            SmtpPreset
+  host              String     @db.VarChar(255)
+  port              Int
+  username          String     @db.VarChar(254)
+  encryptedPassword String     @db.Text
+  senderName        String     @db.VarChar(160)
+  lastVerifiedAt    DateTime?
+  lastUsedAt        DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model OutgoingEmail {
+  id           String              @id @default(uuid()) @db.Uuid
+  senderUserId String              @db.Uuid
+  recipients   String[]
+  subject      String              @db.VarChar(255)
+  body         String              @db.Text
+  status       OutgoingEmailStatus
+  errorMessage String?             @db.Text
+  createdAt    DateTime            @default(now())
+
+  senderUser  User                      @relation(fields: [senderUserId], references: [id], onDelete: Restrict)
+  attachments OutgoingEmailAttachment[]
+
+  @@index([senderUserId, createdAt])
+}
+
+model OutgoingEmailAttachment {
+  id              String   @id @default(uuid()) @db.Uuid
+  outgoingEmailId String   @db.Uuid
+  fileName        String   @db.VarChar(255)
+  mimeType        String   @default("application/pdf") @db.VarChar(100)
+  sizeBytes       Int
+  storageKey      String   @unique @db.VarChar(255)
+  createdAt       DateTime @default(now())
+
+  outgoingEmail OutgoingEmail @relation(fields: [outgoingEmailId], references: [id], onDelete: Cascade)
+
+  @@index([outgoingEmailId])
 }
 
 model PasswordResetToken {
