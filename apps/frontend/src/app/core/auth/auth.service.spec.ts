@@ -60,4 +60,19 @@ describe('AuthService', () => {
 
     expect(service.isAuthenticated()).toBe(false);
   });
+
+  it('limpia el estado local cuando el logout falla', () => {
+    service.clear();
+    expect(service.isAuthenticated()).toBe(false);
+
+    service.logout().subscribe({ error: () => undefined });
+    const req = httpMock.expectOne((request) =>
+      request.url.includes('/auth/logout'),
+    );
+    req.error(
+      new ErrorEvent('Network error', { error: new Error('Network error') }),
+    );
+
+    expect(service.isAuthenticated()).toBe(false);
+  });
 });

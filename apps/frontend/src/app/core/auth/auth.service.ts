@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom, tap, type Observable } from 'rxjs';
+import { catchError, firstValueFrom, tap, throwError, type Observable } from 'rxjs';
 import type {
   AuthUser,
   LoginResponse,
@@ -55,8 +55,11 @@ export class AuthService {
       .post<MessageResponse>(`${this.baseUrl}/auth/logout`, {})
       .pipe(
         tap(() => {
-          this.userSignal.set(null);
-          this.csrfSignal.set('');
+          this.clear();
+        }),
+        catchError(() => {
+          this.clear();
+          return throwError(() => new Error('No se pudo cerrar la sesión.'));
         }),
       );
   }
