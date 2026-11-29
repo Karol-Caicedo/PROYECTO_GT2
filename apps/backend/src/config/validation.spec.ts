@@ -18,9 +18,10 @@ function baseEnv(overrides: Record<string, string | undefined> = {}) {
 }
 
 describe('validationSchema', () => {
-  it('acepta variables válidas de administrador inicial', () => {
+  it('acepta variables válidas de administrador inicial e incluye el dominio CORS por defecto', () => {
     const result = validationSchema.validate(baseEnv());
     expect(result.error).toBeUndefined();
+    expect(result.value.CORS_ORIGIN).toContain('https://proyecto-gt2.pradov.xyz');
   });
 
   it('exige las cuatro variables de bootstrap fuera de NODE_ENV=test', () => {

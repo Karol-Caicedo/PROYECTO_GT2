@@ -84,8 +84,8 @@ export default function configuration(): AppConfiguration {
   const accessTtl = process.env.JWT_ACCESS_TTL ?? '15m';
   const corsOrigins = parseList(
     process.env.CORS_ORIGIN,
-    ['http://localhost:4200'],
-  );
+    ['http://localhost:4200', 'https://proyecto-gt2.pradov.xyz'],
+  ).map((origin) => origin.replace(/\/+$/, ''));
 
   if (corsOrigins.includes('*')) {
     throw new Error(
