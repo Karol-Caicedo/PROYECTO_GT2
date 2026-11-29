@@ -13,9 +13,12 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import configuration from './config/configuration.js';
 import { validationSchema } from './config/validation.js';
+import { DocumentsModule } from './documents/documents.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { StorageModule } from './storage/storage.module.js';
 import { UsersModule } from './users/users.module.js';
+import { VacanciesModule } from './vacancies/vacancies.module.js';
 
 @Module({
   imports: [
@@ -33,11 +36,14 @@ import { UsersModule } from './users/users.module.js';
         'Demasiadas solicitudes. Intenta nuevamente en unos segundos.',
     }),
     PrismaModule,
+    StorageModule,
     SecurityModule,
     BootstrapModule,
     AuthModule,
     UsersModule,
     CareersModule,
+    VacanciesModule,
+    DocumentsModule,
     HealthModule,
   ],
   controllers: [AppController],
