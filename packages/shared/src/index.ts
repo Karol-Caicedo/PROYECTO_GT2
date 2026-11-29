@@ -100,3 +100,20 @@ export interface ResetPasswordRequest {
 export interface MessageResponse {
   message: string;
 }
+
+export interface CreateUserRequest {
+  role: Role;
+  code: string;
+  fullName: string;
+  email: string;
+  password: string;
+  careerId?: string | null;
+}
+
+export interface UpdateUserRequest {
+  code?: string;
+  fullName?: string;
+  email?: string;
+  password?: string;
+  careerId?: string | null;
+}
