@@ -1,0 +1,220 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum AuditAction {
+  USER_DISABLED
+  USER_ENABLED
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SELECTED
+}
+
+enum DocumentType {
+  RESUME
+  CERTIFICATE
+}
+
+model User {
+  id             String     @id @default(uuid()) @db.Uuid
+  email          String     @unique @db.VarChar(254)
+  passwordHash   String     @db.VarChar(255)
+  role           Role
+  code           String     @db.VarChar(50)
+  fullName       String     @db.VarChar(200)
+  status         UserStatus @default(ACTIVE)
+  disabledAt     DateTime?
+  disabledById   String?    @db.Uuid
+  sessionVersion Int        @default(0)
+  lastLoginAt    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  student             Student?
+  disabledBy          User?               @relation("UserDisabledBy", fields: [disabledById], references: [id], onDelete: Restrict)
+  disabledUsers       User[]              @relation("UserDisabledBy")
+  passwordResetTokens PasswordResetToken[]
+  refreshTokens       RefreshToken[]
+  auditLogsAsActor    AuditLog[]          @relation("AuditActor")
+  auditLogsAsTarget   AuditLog[]          @relation("AuditTarget")
+  vacanciesCreated    Vacancy[]           @relation("VacancyCreatedBy")
+  studentsVerified    Student[]           @relation("StudentAverageVerifiedBy")
+
+  @@unique([role, code])
+  @@index([role])
+  @@index([status])
+  @@index([disabledById])
+}
+
+model Career {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(120)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  students  Student[]
+  vacancies Vacancy[]
+
+  @@index([isActive])
+}
+
+model Student {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @unique @db.Uuid
+  careerId            String    @db.Uuid
+  average             Float?
+  averageVerified     Boolean   @default(false)
+  averageVerifiedAt   DateTime?
+  averageVerifiedById String?   @db.Uuid
+  dataConsent         Boolean   @default(false)
+  dataConsentAt       DateTime?
+  phone               String?   @db.VarChar(30)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user              User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  career            Career        @relation(fields: [careerId], references: [id], onDelete: Restrict)
+  averageVerifiedBy User?         @relation("StudentAverageVerifiedBy", fields: [averageVerifiedById], references: [id], onDelete: Restrict)
+  documents         Document[]
+  applications      Application[]
+
+  @@index([careerId])
+  @@index([averageVerified])
+  @@index([averageVerifiedById])
+}
+
+model Company {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @unique @db.VarChar(160)
+  contactName  String?  @db.VarChar(120)
+  contactEmail String?  @db.VarChar(254)
+  phone        String?  @db.VarChar(30)
+  address      String?  @db.VarChar(200)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  vacancies Vacancy[]
+
+  @@index([isActive])
+}
+
+model Vacancy {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  careerId    String   @db.Uuid
+  createdById String?  @db.Uuid
+  title       String   @db.VarChar(160)
+  description String   @db.Text
+  minAverage  Float?
+  isOpen      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  career       Career        @relation(fields: [careerId], references: [id], onDelete: Restrict)
+  createdBy    User?         @relation("VacancyCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  applications Application[]
+
+  @@index([companyId, isOpen])
+  @@index([careerId, isOpen])
+  @@index([createdById])
+}
+
+model Application {
+  id         String            @id @default(uuid()) @db.Uuid
+  studentId  String            @db.Uuid
+  vacancyId  String            @db.Uuid
+  status     ApplicationStatus @default(PENDING)
+  selectedAt DateTime?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  vacancy Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, vacancyId])
+  @@index([vacancyId, status])
+  @@index([studentId, status])
+}
+
+model Document {
+  id         String       @id @default(uuid()) @db.Uuid
+  studentId  String       @db.Uuid
+  type       DocumentType
+  fileName   String       @db.VarChar(255)
+  mimeType   String       @default("application/pdf") @db.VarChar(100)
+  sizeBytes  Int
+  storageKey String       @unique @db.VarChar(255)
+  checksum   String?      @db.VarChar(64)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, type])
+  @@index([studentId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id        String      @id @default(uuid()) @db.Uuid
+  actorId   String      @db.Uuid
+  targetId  String      @db.Uuid
+  action    AuditAction
+  createdAt DateTime    @default(now())
+
+  actor  User @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  target User @relation("AuditTarget", fields: [targetId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, createdAt])
+  @@index([targetId, createdAt])
+}

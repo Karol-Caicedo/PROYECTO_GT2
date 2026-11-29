@@ -1,0 +1,21 @@
+<section class="welcome" aria-labelledby="welcome-title">
+  <img
+    class="welcome__crest"
+    src="images/escudo.png"
+    alt="Escudo de la Universidad del Pacífico"
+    width="128"
+    height="134"
+  />
+  <h1 id="welcome-title">Sistema de Gestión de Pasantías</h1>
+  @if (user(); as user) {
+    <p class="welcome__lead">Bienvenido, {{ user.fullName }}.</p>
+  } @else {
+    <p class="welcome__lead">
+      Plataforma institucional para la gestión de empresas, vacantes y
+      postulaciones de estudiantes a pasantías.
+    </p>
+  }
+  <button class="welcome__logout" type="button" (click)="logout()">
+    Cerrar sesión
+  </button>
+</section>

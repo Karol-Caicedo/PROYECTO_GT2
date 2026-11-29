@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:17.6-alpine
+    container_name: practicas-up-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: practicas
+      # Contraseña en texto plano SOLO para desarrollo local. No usar en producción.
+      POSTGRES_PASSWORD: practicas_dev
+      POSTGRES_DB: practicas
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U practicas -d practicas"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

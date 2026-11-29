@@ -1,0 +1,25 @@
+# Dependencias
+node_modules/
+
+# Artefactos de build y pruebas
+dist/
+build/
+coverage/
+.angular/
+*.tsbuildinfo
+
+# Variables de entorno (los ejemplos sí se versionan)
+.env
+.env.*
+!.env.example
+
+# Archivos privados subidos por estudiantes
+storage/
+
+# Carpeta de entrega/exportación local
+PROYECTO_GT2/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+*.log

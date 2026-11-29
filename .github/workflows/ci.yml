@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, typecheck, tests y build
+    runs-on: ubuntu-latest
+
+    services:
+      db:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_USER: practicas
+          POSTGRES_PASSWORD: practicas_dev
+          POSTGRES_DB: practicas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar paquete compartido
+        run: pnpm shared:build
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Pruebas unitarias
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Generar OpenAPI
+        run: pnpm docs:openapi
+
+      - name: Verificar OpenAPI
+        run: |
+          git add -N docs/openapi.json
+          git diff --exit-code -- docs/openapi.json
+
+      - name: Migrar base de datos
+        run: pnpm --filter @up/backend db:migrate:deploy
+
+      - name: Cargar datos de desarrollo
+        run: pnpm --filter @up/backend db:seed
+
+      - name: Pruebas e2e
+        run: pnpm --filter @up/backend test:e2e
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://practicas:practicas_dev@localhost:5432/practicas?schema=public
+          JWT_ACCESS_SECRET: test-access-secret-with-at-least-32-characters
+          JWT_REFRESH_SECRET: test-refresh-secret-with-at-least-32-characters
+          CSRF_SECRET: test-csrf-secret-with-at-least-32-characters
+          SWAGGER_ENABLED: "true"
+          MAIL_FROM: Pasantías UP <no-reply@example.com>
