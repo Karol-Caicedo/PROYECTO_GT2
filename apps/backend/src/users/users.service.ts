@@ -39,25 +39,37 @@ export class UsersService {
           'No puedes deshabilitar tu propia cuenta.',
         );
       }
-
-      if (target.role === Role.ADMIN) {
-        const activeAdmins = await this.prisma.user.count({
-          where: { role: Role.ADMIN, status: UserStatus.ACTIVE },
-        });
-
-        if (activeAdmins <= 1) {
-          throw new ConflictException(
-            'No se puede deshabilitar al último administrador activo.',
-          );
-        }
-      }
     }
 
     const now = new Date();
     const isDisabling = dto.status === UserStatus.DISABLED;
 
     const updated = await this.prisma.$transaction(async (transaction: Prisma.TransactionClient) => {
-      await transaction.$queryRaw`SELECT id FROM "User" WHERE id = ${targetId} FOR UPDATE`;
+      if (isDisabling && target.role === Role.ADMIN) {
+        // Bloquea a todos los administradores en orden estable para que dos
+        // deshabilitaciones concurrentes no puedan dejar cero admins activos.
+        const admins = await transaction.$queryRaw<
+          Array<{ id: string; status: string }>
+        >`
+          SELECT id, status::text AS status
+          FROM "User"
+          WHERE role = 'ADMIN'::"Role"
+          ORDER BY id
+          FOR UPDATE
+        `;
+
+        const activeAdmins = admins.filter(
+          (admin) => admin.status === UserStatus.ACTIVE,
+        ).length;
+
+        if (activeAdmins <= 1) {
+          throw new ConflictException(
+            'No se puede deshabilitar al último administrador activo.',
+          );
+        }
+      } else {
+        await transaction.$queryRaw`SELECT id FROM "User" WHERE id = ${targetId} FOR UPDATE`;
+      }
 
       const user = await transaction.user.update({
         where: { id: targetId },
