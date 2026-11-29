@@ -28,10 +28,6 @@ const ARGON2_OPTIONS: argon2.HashOptions = {
   parallelism: 1,
 };
 
-const COMPANY_TECH_ID = '11111111-1111-4111-8111-111111111111';
-const COMPANY_BANK_ID = '22222222-2222-4222-8222-222222222222';
-const COMPANY_CONSULTING_ID = '33333333-3333-4333-8333-333333333333';
-
 function getCareerId(careers: Map<string, string>, name: string): string {
   const careerId = careers.get(name);
 
@@ -43,6 +39,13 @@ function getCareerId(careers: Map<string, string>, name: string): string {
 }
 
 async function main() {
+  if (process.env.NODE_ENV !== 'development') {
+    console.log(
+      'Seed omitido: los datos demo solo se cargan con NODE_ENV=development.',
+    );
+    return;
+  }
+
   const [adminHash, studentHash] = await Promise.all([
     argon2.hash(DEMO_PASSWORD, ARGON2_OPTIONS),
     argon2.hash(STUDENT_PASSWORD, ARGON2_OPTIONS),
@@ -124,138 +127,63 @@ async function main() {
     create: { userId: student2.id, careerId: careerB, phone: '999333444' },
   });
 
-  await prisma.company.upsert({
-    where: { id: COMPANY_TECH_ID },
-    update: {
-      name: 'TechAndes S.A.C.',
-      contactName: 'María Quispe',
-      contactEmail: 'rrhh@techandes.example',
-      phone: '01-555-1000',
-      address: 'Av. Javier Prado 1234, Lima',
-      isActive: true,
-    },
-    create: {
-      id: COMPANY_TECH_ID,
-      name: 'TechAndes S.A.C.',
-      contactName: 'María Quispe',
-      contactEmail: 'rrhh@techandes.example',
-      phone: '01-555-1000',
-      address: 'Av. Javier Prado 1234, Lima',
-    },
-  });
-
-  await prisma.company.upsert({
-    where: { id: COMPANY_BANK_ID },
-    update: {
-      name: 'Banco del Pacífico',
-      contactName: 'Carlos Mendoza',
-      contactEmail: 'talento@bancopacifico.example',
-      phone: '01-555-2000',
-      address: 'Av. República de Panamá 5678, Lima',
-      isActive: true,
-    },
-    create: {
-      id: COMPANY_BANK_ID,
-      name: 'Banco del Pacífico',
-      contactName: 'Carlos Mendoza',
-      contactEmail: 'talento@bancopacifico.example',
-      phone: '01-555-2000',
-      address: 'Av. República de Panamá 5678, Lima',
-    },
-  });
-
-  await prisma.company.upsert({
-    where: { id: COMPANY_CONSULTING_ID },
-    update: {
-      name: 'Consultora Horizonte',
-      contactName: 'Lucía Fernández',
-      contactEmail: 'practicas@horizonte.example',
-      phone: '01-555-3000',
-      address: 'Calle Los Cedros 432, San Isidro',
-      isActive: true,
-    },
-    create: {
-      id: COMPANY_CONSULTING_ID,
-      name: 'Consultora Horizonte',
-      contactName: 'Lucía Fernández',
-      contactEmail: 'practicas@horizonte.example',
-      phone: '01-555-3000',
-      address: 'Calle Los Cedros 432, San Isidro',
-    },
-  });
-
   await prisma.vacancy.upsert({
     where: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' },
     update: {
-      companyId: COMPANY_TECH_ID,
-      careerId: careerA,
-      createdById: admin.id,
-      title: 'Practicante de Desarrollo Backend',
+      companyName: 'TechAndes S.A.C.',
       description:
-        'Apoyo en el desarrollo de APIs con Node.js y PostgreSQL bajo supervisión del equipo de ingeniería.',
-      minAverage: 14,
-      isOpen: true,
+        'Practicante de Desarrollo Backend: apoyo en el desarrollo de APIs con Node.js y PostgreSQL bajo supervisión del equipo de ingeniería.',
+      isArchived: false,
+      archivedAt: null,
+      createdById: admin.id,
     },
     create: {
       id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-      companyId: COMPANY_TECH_ID,
-      careerId: careerA,
-      createdById: admin.id,
-      title: 'Practicante de Desarrollo Backend',
+      companyName: 'TechAndes S.A.C.',
       description:
-        'Apoyo en el desarrollo de APIs con Node.js y PostgreSQL bajo supervisión del equipo de ingeniería.',
-      minAverage: 14,
-      isOpen: true,
+        'Practicante de Desarrollo Backend: apoyo en el desarrollo de APIs con Node.js y PostgreSQL bajo supervisión del equipo de ingeniería.',
+      isArchived: false,
+      createdById: admin.id,
     },
   });
 
   await prisma.vacancy.upsert({
     where: { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' },
     update: {
-      companyId: COMPANY_BANK_ID,
-      careerId: careerB,
-      createdById: admin.id,
-      title: 'Practicante de Análisis Financiero',
+      companyName: 'Banco del Pacífico',
       description:
-        'Análisis de indicadores financieros y elaboración de reportes para la gerencia de riesgos.',
-      minAverage: null,
-      isOpen: true,
+        'Practicante de Análisis Financiero: análisis de indicadores financieros y elaboración de reportes para la gerencia de riesgos.',
+      isArchived: false,
+      archivedAt: null,
+      createdById: admin.id,
     },
     create: {
       id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-      companyId: COMPANY_BANK_ID,
-      careerId: careerB,
-      createdById: admin.id,
-      title: 'Practicante de Análisis Financiero',
+      companyName: 'Banco del Pacífico',
       description:
-        'Análisis de indicadores financieros y elaboración de reportes para la gerencia de riesgos.',
-      minAverage: null,
-      isOpen: true,
+        'Practicante de Análisis Financiero: análisis de indicadores financieros y elaboración de reportes para la gerencia de riesgos.',
+      isArchived: false,
+      createdById: admin.id,
     },
   });
 
   await prisma.vacancy.upsert({
     where: { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' },
     update: {
-      companyId: COMPANY_CONSULTING_ID,
-      careerId: careerA,
-      createdById: admin.id,
-      title: 'Practicante de Datos y Automatización',
+      companyName: 'Consultora Horizonte',
       description:
-        'Construcción de tableros de control y automatización de procesos internos con Python y SQL.',
-      minAverage: 15,
-      isOpen: true,
+        'Practicante de Datos y Automatización: construcción de tableros de control y automatización de procesos internos con Python y SQL.',
+      isArchived: false,
+      archivedAt: null,
+      createdById: admin.id,
     },
     create: {
       id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-      companyId: COMPANY_CONSULTING_ID,
-      careerId: careerA,
-      createdById: admin.id,
-      title: 'Practicante de Datos y Automatización',
+      companyName: 'Consultora Horizonte',
       description:
-        'Construcción de tableros de control y automatización de procesos internos con Python y SQL.',
-      minAverage: 15,
-      isOpen: true,
+        'Practicante de Datos y Automatización: construcción de tableros de control y automatización de procesos internos con Python y SQL.',
+      isArchived: false,
+      createdById: admin.id,
     },
   });
 

@@ -1,4 +1,12 @@
 import Joi from 'joi';
+import { validatePasswordPolicy } from '@up/shared';
+
+const requiredUnlessTest = (schema: Joi.StringSchema): Joi.StringSchema =>
+  schema.when('NODE_ENV', {
+    is: 'test',
+    then: schema.optional().allow(''),
+    otherwise: schema.required(),
+  });
 
 export const validationSchema = Joi.object({
   NODE_ENV: Joi.string()
@@ -8,7 +16,9 @@ export const validationSchema = Joi.object({
   DATABASE_URL: Joi.string()
     .uri({ scheme: ['postgresql', 'postgres'] })
     .required(),
-  CORS_ORIGIN: Joi.string().default('http://localhost:4200'),
+  CORS_ORIGIN: Joi.string().default(
+    'http://localhost:4200,https://proyecto-gt2.pradov.xyz',
+  ),
   FRONTEND_URL: Joi.string().uri().default('http://localhost:4200'),
   ALLOWED_EMAIL_DOMAINS: Joi.string().default('gmail.com'),
   JWT_ACCESS_SECRET: Joi.string().min(32).required(),
@@ -19,6 +29,47 @@ export const validationSchema = Joi.object({
   PASSWORD_RESET_TTL_MINUTES: Joi.number().integer().min(5).max(1440).default(30),
   RESEND_API_KEY: Joi.string().allow('').optional(),
   MAIL_FROM: Joi.string().default('Pasantías UP <no-reply@example.com>'),
+  MAIL_CREDENTIALS_ENCRYPTION_KEY: Joi.string()
+    .when('NODE_ENV', {
+      is: 'production',
+      then: Joi.string().required(),
+      otherwise: Joi.string().optional().allow(''),
+    })
+    .custom((value: string, helpers) => {
+      if (!value) {
+        return value;
+      }
+      const decoded = Buffer.from(value, 'base64');
+      return decoded.length === 32 ? value : helpers.error('any.invalid');
+    })
+    .messages({
+      'any.invalid':
+        'MAIL_CREDENTIALS_ENCRYPTION_KEY debe ser una clave de 32 bytes codificada en base64.',
+    }),
+  SMTP_ALLOWED_HOSTS: Joi.string().allow('').optional(),
+  ADMIN_MAIL_MAX_TOTAL_BYTES: Joi.number()
+    .integer()
+    .min(1024)
+    .max(50 * 1024 * 1024)
+    .default(15 * 1024 * 1024),
   STORAGE_DIR: Joi.string().default('./storage'),
   SWAGGER_ENABLED: Joi.boolean().optional(),
+  ADMIN_BOOTSTRAP_EMAIL: requiredUnlessTest(Joi.string().email().max(254)),
+  ADMIN_BOOTSTRAP_PASSWORD: requiredUnlessTest(Joi.string().max(128))
+    .custom((value: string, helpers) => {
+      if (!value) {
+        return value;
+      }
+
+      return validatePasswordPolicy(value).length > 0
+        ? helpers.error('any.invalid')
+        : value;
+    })
+    .messages({
+      'any.invalid':
+        'ADMIN_BOOTSTRAP_PASSWORD no cumple la política de contraseñas (10–128 caracteres, mayúscula, minúscula y número).',
+    }),
+  ADMIN_BOOTSTRAP_FULL_NAME: requiredUnlessTest(Joi.string().max(200)),
+  ADMIN_BOOTSTRAP_CODE: requiredUnlessTest(Joi.string().max(50)),
+  ADMIN_BOOTSTRAP_RESET: Joi.boolean().default(false),
 }).unknown(true);

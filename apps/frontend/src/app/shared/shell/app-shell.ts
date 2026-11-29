@@ -1,0 +1,76 @@
+import { computed, Component, inject, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+
+interface NavItem {
+  label: string;
+  route: string;
+}
+
+const STUDENT_NAV: readonly NavItem[] = [
+  { label: 'POSTULARSE A VACANTES', route: '/estudiante/vacantes' },
+  { label: 'HISTORIAL ESTADO POSTULACIONES', route: '/estudiante/historial' },
+];
+
+const ADMIN_NAV: readonly NavItem[] = [
+  { label: 'VACANTES', route: '/admin/vacantes' },
+  { label: 'LISTADO POSTULANTES', route: '/admin/postulantes' },
+  {
+    label: 'LISTADO POSTULANTES QUE CUMPLEN CON CRITERIOS DEL PERFIL',
+    route: '/admin/postulantes-cumplen',
+  },
+  { label: 'ENVIAR HOJAS DE VIDA', route: '/admin/enviar-hojas-de-vida' },
+  { label: 'POSTULANTES APROBADOS', route: '/admin/aprobados' },
+  { label: 'USUARIOS', route: '/admin/usuarios' },
+];
+
+@Component({
+  selector: 'up-app-shell',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  templateUrl: './app-shell.html',
+  styleUrl: './app-shell.scss',
+})
+export class AppShell {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  readonly user = this.auth.currentUser;
+  readonly menuOpen = signal(false);
+  readonly loggingOut = signal(false);
+
+  readonly navItems = computed<readonly NavItem[]>(() => {
+    const role = this.user()?.role;
+    if (role === 'ADMIN') {
+      return ADMIN_NAV;
+    }
+    if (role === 'STUDENT') {
+      return STUDENT_NAV;
+    }
+    return [];
+  });
+
+  toggleMenu(): void {
+    this.menuOpen.update((open) => !open);
+  }
+
+  closeMenu(): void {
+    this.menuOpen.set(false);
+  }
+
+  onLogout(): void {
+    if (this.loggingOut()) {
+      return;
+    }
+    this.loggingOut.set(true);
+    this.auth.logout().subscribe({
+      next: () => {
+        this.loggingOut.set(false);
+        void this.router.navigateByUrl('/login');
+      },
+      error: () => {
+        this.loggingOut.set(false);
+        void this.router.navigateByUrl('/login');
+      },
+    });
+  }
+}

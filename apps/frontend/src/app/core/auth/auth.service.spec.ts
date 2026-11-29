@@ -75,4 +75,43 @@ describe('AuthService', () => {
 
     expect(service.isAuthenticated()).toBe(false);
   });
+
+  it('restaura la sesión consultando /auth/me sin depender de la cookie CSRF', async () => {
+    document.cookie = '';
+
+    const restored = service.restoreSession();
+    const req = httpMock.expectOne((request) =>
+      request.url.includes('/auth/me'),
+    );
+    req.flush({
+      id: 'student-id',
+      email: 'ana.torres@gmail.com',
+      fullName: 'Ana Torres',
+      role: 'STUDENT',
+      code: 'EST-001',
+      studentCode: 'EST-001',
+      adminCode: null,
+      status: 'ACTIVE',
+      career: null,
+    });
+
+    await expect(restored).resolves.toMatchObject({
+      email: 'ana.torres@gmail.com',
+    });
+    expect(service.isAuthenticated()).toBe(true);
+  });
+
+  it('trata el fallo de /auth/me como ausencia de sesión', async () => {
+    const restored = service.restoreSession();
+    const req = httpMock.expectOne((request) =>
+      request.url.includes('/auth/me'),
+    );
+    req.flush(
+      { message: 'Tu sesión expiró o ya no es válida.' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+
+    await expect(restored).resolves.toBeNull();
+    expect(service.isAuthenticated()).toBe(false);
+  });
 });

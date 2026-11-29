@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
+import { homeRedirectGuard, roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
   {
@@ -29,10 +30,106 @@ export const routes: Routes = [
   },
   {
     path: '',
+    pathMatch: 'full',
+    canActivate: [homeRedirectGuard],
     loadComponent: () =>
-      import('./features/home/home').then((module) => module.Home),
-    title: 'Inicio | Sistema de Gestión de Pasantías',
-    canActivate: [authGuard],
+      import('./features/shared/placeholder-page').then(
+        (module) => module.PlaceholderPage,
+      ),
+  },
+  {
+    path: 'estudiante',
+    loadComponent: () =>
+      import('./shared/shell/app-shell').then((module) => module.AppShell),
+    canActivate: [authGuard, roleGuard('STUDENT')],
+    children: [
+      {
+        path: 'vacantes',
+        loadComponent: () =>
+          import('./features/student/apply/apply-page').then(
+            (module) => module.ApplyPage,
+          ),
+        title: 'Postularse a vacantes | Sistema de Gestión de Pasantías',
+      },
+      {
+        path: 'historial',
+        loadComponent: () =>
+          import('./features/student/history/history-page').then(
+            (module) => module.HistoryPage,
+          ),
+        title: 'Historial de postulaciones | Sistema de Gestión de Pasantías',
+      },
+      { path: '', pathMatch: 'full', redirectTo: 'vacantes' },
+    ],
+  },
+  {
+    path: 'admin',
+    loadComponent: () =>
+      import('./shared/shell/app-shell').then((module) => module.AppShell),
+    canActivate: [authGuard, roleGuard('ADMIN')],
+    children: [
+      {
+        path: 'vacantes',
+        loadComponent: () =>
+          import('./features/admin/vacancies/vacancies-page').then(
+            (module) => module.VacanciesPage,
+          ),
+        title: 'Vacantes | Sistema de Gestión de Pasantías',
+      },
+      {
+        path: 'postulantes',
+        loadComponent: () =>
+          import('./features/admin/applications/applications-page').then(
+            (module) => module.AdminApplicationsPage,
+          ),
+        data: {
+          view: 'UNREVIEWED',
+          title: 'LISTADO POSTULANTES',
+        },
+        title: 'Listado postulantes | Sistema de Gestión de Pasantías',
+      },
+      {
+        path: 'postulantes-cumplen',
+        loadComponent: () =>
+          import('./features/admin/applications/applications-page').then(
+            (module) => module.AdminApplicationsPage,
+          ),
+        data: {
+          view: 'MET',
+          title: 'LISTADO POSTULANTES QUE CUMPLEN CON CRITERIOS DEL PERFIL',
+        },
+        title: 'Postulantes que cumplen | Sistema de Gestión de Pasantías',
+      },
+      {
+        path: 'enviar-hojas-de-vida',
+        loadComponent: () =>
+          import('./features/admin/send-resumes/send-resumes-page').then(
+            (module) => module.SendResumesPage,
+          ),
+        title: 'Enviar hojas de vida | Sistema de Gestión de Pasantías',
+      },
+      {
+        path: 'aprobados',
+        loadComponent: () =>
+          import('./features/admin/applications/applications-page').then(
+            (module) => module.AdminApplicationsPage,
+          ),
+        data: {
+          view: 'APPROVED',
+          title: 'POSTULANTES APROBADOS',
+        },
+        title: 'Postulantes aprobados | Sistema de Gestión de Pasantías',
+      },
+      {
+        path: 'usuarios',
+        loadComponent: () =>
+          import('./features/admin/users/users-page').then(
+            (module) => module.UsersPage,
+          ),
+        title: 'Usuarios | Sistema de Gestión de Pasantías',
+      },
+      { path: '', pathMatch: 'full', redirectTo: 'vacantes' },
+    ],
   },
   { path: '**', redirectTo: '' },
 ];

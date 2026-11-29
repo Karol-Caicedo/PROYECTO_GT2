@@ -23,8 +23,20 @@ export interface AppConfiguration {
     resendApiKey: string | null;
     from: string;
   };
+  adminMail: {
+    encryptionKeyBase64: string | null;
+    smtpAllowedHosts: string[];
+    maxTotalAttachmentBytes: number;
+  };
   storage: {
     directory: string;
+  };
+  bootstrap: {
+    adminEmail: string | null;
+    adminPassword: string | null;
+    adminFullName: string | null;
+    adminCode: string | null;
+    reset: boolean;
   };
   swagger: {
     enabled: boolean;
@@ -72,8 +84,8 @@ export default function configuration(): AppConfiguration {
   const accessTtl = process.env.JWT_ACCESS_TTL ?? '15m';
   const corsOrigins = parseList(
     process.env.CORS_ORIGIN,
-    ['http://localhost:4200'],
-  );
+    ['http://localhost:4200', 'https://proyecto-gt2.pradov.xyz'],
+  ).map((origin) => origin.replace(/\/+$/, ''));
 
   if (corsOrigins.includes('*')) {
     throw new Error(
@@ -115,8 +127,26 @@ export default function configuration(): AppConfiguration {
       resendApiKey: process.env.RESEND_API_KEY || null,
       from: process.env.MAIL_FROM ?? 'Pasantías UP <no-reply@example.com>',
     },
+    adminMail: {
+      encryptionKeyBase64:
+        process.env.MAIL_CREDENTIALS_ENCRYPTION_KEY?.trim() || null,
+      smtpAllowedHosts: parseList(process.env.SMTP_ALLOWED_HOSTS, []).map(
+        (host) => host.toLowerCase(),
+      ),
+      maxTotalAttachmentBytes: Number.parseInt(
+        process.env.ADMIN_MAIL_MAX_TOTAL_BYTES ?? String(15 * 1024 * 1024),
+        10,
+      ),
+    },
     storage: {
       directory: process.env.STORAGE_DIR ?? './storage',
+    },
+    bootstrap: {
+      adminEmail: process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase() ?? null,
+      adminPassword: process.env.ADMIN_BOOTSTRAP_PASSWORD ?? null,
+      adminFullName: process.env.ADMIN_BOOTSTRAP_FULL_NAME?.trim() ?? null,
+      adminCode: process.env.ADMIN_BOOTSTRAP_CODE?.trim() ?? null,
+      reset: parseBoolean(process.env.ADMIN_BOOTSTRAP_RESET, false),
     },
     swagger: {
       enabled: parseBoolean(

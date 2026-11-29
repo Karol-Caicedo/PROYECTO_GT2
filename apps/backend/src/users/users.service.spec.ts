@@ -1,5 +1,8 @@
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PasswordService } from '../common/security/password.service.js';
+import type { AppConfiguration } from '../config/configuration.js';
 import { AuditAction, Role, UserStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UsersService } from './users.service.js';
@@ -10,10 +13,15 @@ describe('UsersService', () => {
   let prisma: {
     user: {
       findUnique: ReturnType<typeof vi.fn>;
-      count: ReturnType<typeof vi.fn>;
+      findFirst: ReturnType<typeof vi.fn>;
+    };
+    career: {
+      findFirst: ReturnType<typeof vi.fn>;
     };
     $transaction: ReturnType<typeof vi.fn>;
   };
+  let config: ConfigService<AppConfiguration, true>;
+  let passwordService: PasswordService;
 
   const actorId = '22222222-2222-4222-8222-222222222222';
   const targetId = '11111111-1111-4111-8111-111111111111';
@@ -62,16 +70,28 @@ describe('UsersService', () => {
     };
 
     prisma = {
-      user: { findUnique: vi.fn(), count: vi.fn() },
+      user: { findUnique: vi.fn(), findFirst: vi.fn() },
+      career: { findFirst: vi.fn() },
       $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
         fn(transaction),
       ),
     };
 
-    service = new UsersService(prisma as unknown as PrismaService);
+    config = {
+      get: vi.fn(() => ({ allowedEmailDomains: ['gmail.com'] })),
+    } as unknown as ConfigService<AppConfiguration, true>;
+
+    passwordService = {
+      hash: vi.fn().mockResolvedValue('$argon2id$hashed'),
+    } as unknown as PasswordService;
+
+    service = new UsersService(
+      prisma as unknown as PrismaService,
+      config,
+      passwordService,
+    );
 
     vi.mocked(prisma.user.findUnique).mockResolvedValue(targetUser);
-    vi.mocked(prisma.user.count).mockResolvedValue(2);
     vi.mocked(transaction.user.update).mockResolvedValue(updatedUser);
     vi.mocked(transaction.refreshToken.updateMany).mockResolvedValue({
       count: 1,
@@ -116,25 +136,52 @@ describe('UsersService', () => {
     expect(result.status).toBe(UserStatus.DISABLED);
   });
 
-  it('no permite deshabilitar la última cuenta admin activa', async () => {
+  it('no permite deshabilitar al último admin activo contando dentro de la transacción', async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({
       ...targetUser,
-      id: actorId,
       email: 'admin@example.com',
       fullName: 'Admin Example',
       role: Role.ADMIN,
       code: 'ADM-001',
       student: null,
     });
-    vi.mocked(prisma.user.count).mockResolvedValue(1);
+    vi.mocked(transaction.$queryRaw).mockResolvedValue([
+      { id: targetId, status: UserStatus.ACTIVE },
+    ]);
 
     await expect(
-      service.updateStatus(actorId, actorId, {
+      service.updateStatus(actorId, targetId, {
         status: UserStatus.DISABLED,
       } as UpdateUserStatusDto),
     ).rejects.toThrow(ConflictException);
 
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.$transaction).toHaveBeenCalled();
+    expect(transaction.user.update).not.toHaveBeenCalled();
+  });
+
+  it('bloquea a todos los admins en orden estable antes de deshabilitar', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      ...targetUser,
+      email: 'admin@example.com',
+      fullName: 'Admin Example',
+      role: Role.ADMIN,
+      code: 'ADM-001',
+      student: null,
+    });
+    vi.mocked(transaction.$queryRaw).mockResolvedValue([
+      { id: actorId, status: UserStatus.ACTIVE },
+      { id: targetId, status: UserStatus.ACTIVE },
+    ]);
+
+    await service.updateStatus(actorId, targetId, {
+      status: UserStatus.DISABLED,
+    } as UpdateUserStatusDto);
+
+    expect(transaction.$queryRaw).toHaveBeenCalled();
+    expect(
+      transaction.$queryRaw.mock.invocationCallOrder[0],
+    ).toBeLessThan(transaction.user.update.mock.invocationCallOrder[0]);
+    expect(transaction.user.update).toHaveBeenCalled();
   });
 
   it('no permite deshabilitar la propia cuenta', async () => {
@@ -155,5 +202,23 @@ describe('UsersService', () => {
     ).rejects.toThrow(ConflictException);
 
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rechaza crear o editar usuario con dominio de correo no permitido', async () => {
+    await expect(
+      service.create({
+        role: Role.ADMIN,
+        code: 'ADM-999',
+        fullName: 'Admin Fuera de Dominio',
+        email: 'admin@externo.org',
+        password: 'Password2026!',
+      }),
+    ).rejects.toThrow(BadRequestException);
+
+    await expect(
+      service.update(targetId, {
+        email: 'student@externo.org',
+      }),
+    ).rejects.toThrow(BadRequestException);
   });
 });

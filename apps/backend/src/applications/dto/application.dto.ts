@@ -1,0 +1,209 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  APPLICATION_EVENT_TYPES,
+  APPLICATION_STATUSES,
+  CRITERIA_STATUSES,
+  DOCUMENT_TYPES,
+  type AdminApplicationView,
+  type ApplicationEventSummary,
+  type ApplicationEventType,
+  type ApplicationStatus,
+  type ApplicationSummary,
+  type AvailableVacanciesResponse,
+  type CareerSummary,
+  type CriteriaStatus,
+  type DocumentSummary,
+  type DocumentType,
+  type ReviewCriteriaRequest,
+  type UpdateApplicationStatusRequest,
+} from '@up/shared';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsIn,
+  IsNumber,
+  IsOptional,
+  IsUUID,
+  Max,
+  Min,
+} from 'class-validator';
+import { CareerSummaryDto } from '../../auth/dto/auth-response.dto.js';
+import { VacancySummaryDto } from '../../vacancies/dto/vacancy.dto.js';
+
+const ADMIN_VIEWS: readonly AdminApplicationView[] = [
+  'UNREVIEWED',
+  'MET',
+  'APPROVED',
+];
+
+export class CreateApplicationDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  @IsUUID('4', { message: 'La vacante seleccionada no es válida.' })
+  vacancyId!: string;
+
+  @ApiProperty({ type: Number, example: 16.5, minimum: 0, maximum: 20 })
+  @Type(() => Number)
+  @IsNumber(
+    { maxDecimalPlaces: 2 },
+    { message: 'El promedio debe ser un número válido.' },
+  )
+  @Min(0, { message: 'El promedio no puede ser menor a 0.' })
+  @Max(20, { message: 'El promedio no puede ser mayor a 20.' })
+  average!: number;
+}
+
+export class ListApplicationsQueryDto {
+  @ApiProperty({
+    enum: ADMIN_VIEWS,
+    enumName: 'AdminApplicationView',
+    example: 'UNREVIEWED',
+  })
+  @IsIn(ADMIN_VIEWS, { message: 'Vista de postulaciones no válida.' })
+  view!: AdminApplicationView;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsUUID('4', { message: 'La carrera seleccionada no es válida.' })
+  careerId?: string;
+}
+
+export class ListMyApplicationsQueryDto {
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsUUID('4', { message: 'La carrera seleccionada no es válida.' })
+  careerId?: string;
+}
+
+export class ReviewCriteriaDto implements ReviewCriteriaRequest {
+  @ApiProperty({ type: Boolean, example: true })
+  @IsBoolean({ message: 'El campo met debe ser booleano.' })
+  met!: boolean;
+}
+
+export class UpdateApplicationStatusDto implements UpdateApplicationStatusRequest {
+  @ApiProperty({
+    enum: APPLICATION_STATUSES,
+    enumName: 'ApplicationStatus',
+    example: 'APPROVED',
+  })
+  @IsIn(APPLICATION_STATUSES, {
+    message: 'El estado debe ser PENDING, APPROVED o REJECTED.',
+  })
+  status!: ApplicationStatus;
+}
+
+export class DocumentSummaryDto implements DocumentSummary {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: DOCUMENT_TYPES, enumName: 'DocumentType' })
+  type!: DocumentType;
+
+  @ApiProperty({ type: String, example: 'hoja-de-vida.pdf' })
+  fileName!: string;
+
+  @ApiProperty({ type: String, example: 'application/pdf' })
+  mimeType!: string;
+
+  @ApiProperty({ type: Number, example: 102400 })
+  sizeBytes!: number;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  createdAt!: string;
+}
+
+export class ApplicationEventSummaryDto implements ApplicationEventSummary {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({
+    enum: APPLICATION_EVENT_TYPES,
+    enumName: 'ApplicationEventType',
+  })
+  eventType!: ApplicationEventType;
+
+  @ApiProperty({ type: String, nullable: true, example: 'PENDING' })
+  fromStatus!: string | null;
+
+  @ApiProperty({ type: String, example: 'APPROVED' })
+  toStatus!: string;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  createdAt!: string;
+}
+
+export class ApplicationStudentDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ type: String, example: 'EST-001' })
+  code!: string;
+
+  @ApiProperty({ type: String, example: 'Ana Torres' })
+  fullName!: string;
+
+  @ApiProperty({ type: String, format: 'email', example: 'usuario@gmail.com' })
+  email!: string;
+
+  @ApiProperty({ type: CareerSummaryDto })
+  career!: CareerSummary;
+}
+
+export class ApplicationVacancyDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ type: String, example: 'TechAndes S.A.C.' })
+  companyName!: string;
+
+  @ApiProperty({ type: String, example: 'Practicante de Ingeniería' })
+  description!: string;
+
+  @ApiProperty({ type: Boolean, example: false })
+  isArchived!: boolean;
+}
+
+export class ApplicationSummaryDto implements ApplicationSummary {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ type: Number, example: 16.5 })
+  average!: number;
+
+  @ApiProperty({ enum: CRITERIA_STATUSES, enumName: 'CriteriaStatus' })
+  criteriaStatus!: CriteriaStatus;
+
+  @ApiProperty({ enum: APPLICATION_STATUSES, enumName: 'ApplicationStatus' })
+  status!: ApplicationStatus;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  updatedAt!: string;
+
+  @ApiProperty({ type: ApplicationStudentDto })
+  student!: ApplicationStudentDto;
+
+  @ApiProperty({ type: ApplicationVacancyDto })
+  vacancy!: ApplicationVacancyDto;
+
+  @ApiProperty({ type: [DocumentSummaryDto] })
+  documents!: DocumentSummaryDto[];
+
+  @ApiProperty({ type: [ApplicationEventSummaryDto] })
+  events!: ApplicationEventSummaryDto[];
+}
+
+export class AvailableVacanciesResponseDto implements AvailableVacanciesResponse {
+  @ApiProperty({ type: Boolean, example: false })
+  hasActiveSelection!: boolean;
+
+  @ApiProperty({ type: String, nullable: true })
+  selectionLockMessage!: string | null;
+
+  @ApiProperty({ type: [VacancySummaryDto] })
+  vacancies!: VacancySummaryDto[];
+}

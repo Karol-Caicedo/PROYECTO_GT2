@@ -20,6 +20,7 @@ export class ResetPassword {
 
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly submitted = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly token = this.route.snapshot.queryParamMap.get('token') ?? '';
 
@@ -41,8 +42,16 @@ export class ResetPassword {
       return;
     }
 
+    this.submitted.set(true);
+    this.form.markAllAsTouched();
+
     const password = this.password.value ?? '';
     const confirm = this.confirm.value ?? '';
+
+    if (!this.token) {
+      this.error.set('El enlace de recuperación no es válido o venció.');
+      return;
+    }
 
     const policyErrors = validatePasswordPolicy(password);
     if (policyErrors.length > 0) {
@@ -71,6 +80,14 @@ export class ResetPassword {
         this.loading.set(false);
       },
     });
+  }
+
+  protected showPasswordError(): boolean {
+    return this.password.invalid && (this.password.touched || this.submitted());
+  }
+
+  protected showConfirmError(): boolean {
+    return this.confirm.invalid && (this.confirm.touched || this.submitted());
   }
 
   protected togglePasswordVisibility(): void {

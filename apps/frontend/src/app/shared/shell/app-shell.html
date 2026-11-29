@@ -1,0 +1,58 @@
+<div class="shell">
+  <header class="shell__header">
+    <div class="shell__brand">
+      <button
+        type="button"
+        class="shell__hamburger"
+        (click)="toggleMenu()"
+        [attr.aria-expanded]="menuOpen()"
+        aria-label="Abrir o cerrar menú de navegación"
+      >
+        <span aria-hidden="true">☰</span>
+      </button>
+      <h1 class="shell__title">SISTEMA DE GESTIÓN DE PASANTÍAS</h1>
+    </div>
+
+    @if (user(); as current) {
+      <div class="shell__user">
+        <span class="shell__user-name">{{ current.fullName }}</span>
+        <span class="shell__role-badge">
+          {{ current.role === 'ADMIN' ? 'Administrador' : 'Estudiante' }}
+        </span>
+        <button
+          type="button"
+          class="shell__logout"
+          (click)="onLogout()"
+          [disabled]="loggingOut()"
+        >
+          Cerrar sesión
+        </button>
+      </div>
+    }
+  </header>
+
+  <div class="shell__body">
+    <aside class="shell__sidebar" [class.shell__sidebar--open]="menuOpen()">
+      <nav aria-label="Menú principal">
+        <ul class="shell__nav-list">
+          @for (item of navItems(); track item.route) {
+            <li>
+              <a
+                class="shell__nav-link"
+                [routerLink]="item.route"
+                routerLinkActive="shell__nav-link--active"
+                (click)="closeMenu()"
+              >
+                {{ item.label }}
+              </a>
+            </li>
+          }
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="shell__content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

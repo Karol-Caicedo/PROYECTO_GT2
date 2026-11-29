@@ -1,0 +1,209 @@
+<section class="smtp-page">
+  <header class="smtp-page__header">
+    <h2 class="smtp-page__title">ENVIAR HOJAS DE VIDA</h2>
+    <p class="smtp-page__subtitle">
+      Conecta tu cuenta SMTP para enviar hojas de vida en PDF a las empresas.
+    </p>
+  </header>
+
+  @if (error()) {
+    <p class="alert alert--error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="alert alert--success" role="status">{{ success() }}</p>
+  }
+
+  <section class="panel">
+    <div class="panel__head">
+      <h3>Conexión de correo SMTP</h3>
+      @if (configured()) {
+        <span class="badge badge--ok">Configurada</span>
+      } @else {
+        <span class="badge badge--warn">Sin configurar</span>
+      }
+    </div>
+
+    <div class="smtp-help">
+      <strong>Nota importante sobre Gmail y Outlook/Microsoft 365:</strong>
+      Gmail exige activar la verificación en dos pasos y generar una
+      <em>contraseña de aplicación</em>. Las cuentas institucionales de Microsoft
+      365 / Outlook suelen bloquear la autenticación básica (SMTP AUTH) por
+      política del administrador; si tu cuenta institucional la restringe,
+      utiliza un servidor SMTP autorizado.
+    </div>
+
+    <form [formGroup]="connectionForm" (ngSubmit)="saveConnection()" novalidate>
+      <div class="grid">
+        <div class="field">
+          <label for="smtp-preset">Proveedor</label>
+          <select
+            id="smtp-preset"
+            formControlName="preset"
+            (change)="onPresetChange(connectionForm.controls.preset.value)"
+          >
+            <option value="GMAIL">Gmail</option>
+            <option value="OUTLOOK">Outlook / Microsoft 365</option>
+            <option value="CUSTOM">Otro SMTP</option>
+          </select>
+        </div>
+
+        @if (selectedPreset() === 'CUSTOM') {
+          <div class="field">
+            <label for="smtp-host">Servidor SMTP (host)</label>
+            <input id="smtp-host" type="text" formControlName="host" />
+          </div>
+        }
+
+        <div class="field">
+          <label for="smtp-port">Puerto TLS</label>
+          <select id="smtp-port" formControlName="port">
+            <option [value]="465">465 (SSL/TLS)</option>
+            <option [value]="587">587 (STARTTLS)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="smtp-user">Usuario / Correo</label>
+          <input id="smtp-user" type="text" formControlName="username" />
+        </div>
+
+        <div class="field">
+          <label for="smtp-pass">
+            {{
+              configured()
+                ? 'Contraseña de aplicación (dejar vacío para conservar)'
+                : 'Contraseña / Contraseña de aplicación'
+            }}
+          </label>
+          <input id="smtp-pass" type="password" formControlName="password" />
+        </div>
+
+        <div class="field">
+          <label for="smtp-sender">Nombre del remitente</label>
+          <input id="smtp-sender" type="text" formControlName="senderName" />
+        </div>
+      </div>
+
+      @if (connection(); as conn) {
+        <p class="smtp-meta">
+          Host actual: <strong>{{ conn.host }}:{{ conn.port }}</strong>
+          @if (conn.lastVerifiedAt) {
+            · Verificada: {{ conn.lastVerifiedAt | date: 'short' }}
+          }
+          @if (conn.lastUsedAt) {
+            · Último uso: {{ conn.lastUsedAt | date: 'short' }}
+          }
+        </p>
+      }
+
+      <div class="actions">
+        <button type="submit" class="btn btn--primary" [disabled]="savingConn()">
+          {{ savingConn() ? 'Guardando...' : 'Guardar conexión' }}
+        </button>
+        @if (configured()) {
+          <button
+            type="button"
+            class="btn btn--ghost"
+            [disabled]="verifyingConn()"
+            (click)="verifyConnection()"
+          >
+            {{ verifyingConn() ? 'Probando...' : 'Probar conexión' }}
+          </button>
+          <button type="button" class="btn btn--danger" (click)="deleteConnection()">
+            Eliminar conexión
+          </button>
+        }
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h3>Redactar envío de hojas de vida</h3>
+    <form [formGroup]="composeForm" (ngSubmit)="sendMail()" novalidate>
+      <div class="field">
+        <label for="mail-recipients">
+          Destinatarios (separados por coma, máximo 10)
+        </label>
+        <input
+          id="mail-recipients"
+          type="text"
+          formControlName="recipients"
+          placeholder="rrhh@empresa1.com, seleccion@empresa2.com"
+        />
+      </div>
+
+      <div class="field">
+        <label for="mail-subject">Asunto</label>
+        <input id="mail-subject" type="text" formControlName="subject" />
+      </div>
+
+      <div class="field">
+        <label for="mail-greeting">Saludo</label>
+        <input id="mail-greeting" type="text" formControlName="greeting" />
+      </div>
+
+      <div class="field">
+        <label for="mail-body">Contenido (texto plano)</label>
+        <textarea id="mail-body" rows="4" formControlName="body"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="mail-attachments">Adjuntos PDF</label>
+        <input
+          id="mail-attachments"
+          type="file"
+          accept="application/pdf,.pdf"
+          multiple
+          (change)="onFilesSelected($event)"
+        />
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn--primary"
+        [disabled]="!configured() || sendingMail()"
+      >
+        {{ sendingMail() ? 'Enviando...' : 'Enviar correo' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h3>Registro de envíos</h3>
+    @if (outbox().length === 0) {
+      <p class="empty">No hay envíos registrados.</p>
+    } @else {
+      <ul class="outbox-list">
+        @for (item of outbox(); track item.id) {
+          <li class="outbox-item">
+            <div>
+              <strong>{{ item.subject }}</strong>
+              <span
+                class="badge"
+                [class.badge--ok]="item.status === 'SENT'"
+                [class.badge--err]="item.status === 'FAILED'"
+              >
+                {{ item.status === 'SENT' ? 'Enviado' : 'Fallido' }}
+              </span>
+              <p class="outbox-meta">
+                Para: {{ item.recipients.join(', ') }} ·
+                {{ item.createdAt | date: 'short' }} · Adjuntos:
+                {{ item.attachments.length }}
+              </p>
+              @if (item.errorMessage) {
+                <p class="outbox-err">{{ item.errorMessage }}</p>
+              }
+            </div>
+            <button
+              type="button"
+              class="btn btn--danger btn--small"
+              (click)="deleteOutboxEntry(item.id)"
+            >
+              Eliminar registro
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</section>

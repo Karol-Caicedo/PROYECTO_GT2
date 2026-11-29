@@ -1,0 +1,213 @@
+<section class="users">
+  <header class="users__header">
+    <div>
+      <h2 class="users__title">USUARIOS</h2>
+      <p class="users__subtitle">
+        Gestión de estudiantes y administradores del sistema.
+      </p>
+    </div>
+    <div class="users__actions">
+      <button type="button" class="btn btn--primary" (click)="openCreate('STUDENT')">
+        Nuevo estudiante
+      </button>
+      <button type="button" class="btn btn--secondary" (click)="openCreate('ADMIN')">
+        Nuevo administrador
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="alert alert--error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="alert alert--success" role="status">{{ success() }}</p>
+  }
+
+  @if (formOpen()) {
+    <form class="users__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <h3 class="users__form-title">
+        {{ editingUser() ? 'Editar usuario' : 'Registrar usuario' }}
+      </h3>
+
+      <div class="users__grid">
+        <div class="field">
+          <label for="user-role">Rol</label>
+          <select
+            id="user-role"
+            formControlName="role"
+            (change)="onRoleChange(form.controls.role.value)"
+          >
+            <option value="STUDENT">Estudiante</option>
+            <option value="ADMIN">Administrador</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="user-code">
+            {{ isStudentRole() ? 'id_estudiante' : 'id_administrador' }}
+          </label>
+          <input id="user-code" type="text" formControlName="code" />
+          @if (form.controls.code.touched && form.controls.code.invalid) {
+            <span class="field__error">El código es obligatorio.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="user-fullname">Nombre completo</label>
+          <input id="user-fullname" type="text" formControlName="fullName" />
+          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+            <span class="field__error">El nombre completo es obligatorio.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="user-email">Correo electrónico</label>
+          <input id="user-email" type="email" formControlName="email" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <span class="field__error">Ingresa un correo electrónico válido.</span>
+          }
+        </div>
+
+        @if (isStudentRole()) {
+          <div class="field">
+            <label for="user-career">Carrera</label>
+            <select id="user-career" formControlName="careerId">
+              <option value="">Selecciona una carrera</option>
+              @for (career of careers(); track career.id) {
+                <option [value]="career.id">{{ career.name }}</option>
+              }
+            </select>
+            @if (form.controls.careerId.touched && form.controls.careerId.invalid) {
+              <span class="field__error">La carrera es obligatoria.</span>
+            }
+          </div>
+        }
+
+        <div class="field">
+          <label for="user-password">
+            {{ editingUser() ? 'Contraseña (opcional)' : 'Contraseña' }}
+          </label>
+          <input id="user-password" type="password" formControlName="password" />
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <span class="field__error">
+              {{
+                form.controls.password.errors?.['policy'] ||
+                  'La contraseña es obligatoria (mínimo 10 caracteres, mayúscula, minúscula y número).'
+              }}
+            </span>
+          }
+        </div>
+      </div>
+
+      <div class="users__form-actions">
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          {{ saving() ? 'Guardando...' : editingUser() ? 'Guardar cambios' : 'Crear usuario' }}
+        </button>
+        <button type="button" class="btn btn--ghost" (click)="closeForm()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  }
+
+  <div class="users__toolbar">
+    <div class="users__tabs" role="group" aria-label="Filtrar por rol">
+      <button
+        type="button"
+        class="tab"
+        [class.tab--active]="roleFilter() === 'ALL'"
+        (click)="roleFilter.set('ALL')"
+      >
+        Todos
+      </button>
+      <button
+        type="button"
+        class="tab"
+        [class.tab--active]="roleFilter() === 'STUDENT'"
+        (click)="roleFilter.set('STUDENT')"
+      >
+        Estudiantes
+      </button>
+      <button
+        type="button"
+        class="tab"
+        [class.tab--active]="roleFilter() === 'ADMIN'"
+        (click)="roleFilter.set('ADMIN')"
+      >
+        Administradores
+      </button>
+    </div>
+
+    <input
+      type="search"
+      class="users__search"
+      placeholder="Buscar por nombre, correo o código..."
+      [value]="searchTerm()"
+      (input)="searchTerm.set($any($event.target).value)"
+      aria-label="Buscar usuarios"
+    />
+  </div>
+
+  @if (loading()) {
+    <p class="users__empty">Cargando usuarios...</p>
+  } @else if (filteredUsers().length === 0) {
+    <p class="users__empty">No hay usuarios que coincidan con el filtro.</p>
+  } @else {
+    <div class="users__table-wrap">
+      <table class="users__table">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Rol</th>
+            <th>Carrera</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of filteredUsers(); track user.id) {
+            <tr>
+              <td>{{ user.code }}</td>
+              <td>{{ user.fullName }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.role === 'ADMIN' ? 'Administrador' : 'Estudiante' }}</td>
+              <td>{{ user.career?.name || '—' }}</td>
+              <td>
+                <span
+                  class="status-pill"
+                  [class.status-pill--active]="user.status === 'ACTIVE'"
+                  [class.status-pill--disabled]="user.status === 'DISABLED'"
+                >
+                  {{ user.status === 'ACTIVE' ? 'Activo' : 'Deshabilitado' }}
+                </span>
+              </td>
+              <td class="users__row-actions">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="openEdit(user)"
+                  [attr.aria-label]="'Editar a ' + user.fullName"
+                  title="Editar"
+                >
+                  ✎
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--small"
+                  [class.btn--danger]="user.status === 'ACTIVE'"
+                  [class.btn--success]="user.status === 'DISABLED'"
+                  [disabled]="togglingId() === user.id"
+                  (click)="toggleStatus(user)"
+                >
+                  {{ user.status === 'ACTIVE' ? 'Deshabilitar' : 'Habilitar' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

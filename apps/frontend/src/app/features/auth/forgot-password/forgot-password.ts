@@ -17,6 +17,7 @@ export class ForgotPassword {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
+  protected readonly submitted = signal(false);
 
   protected readonly email = this.fb.control<string>('', {
     nonNullable: true,
@@ -29,16 +30,19 @@ export class ForgotPassword {
       return;
     }
 
-    const email = (this.email.value ?? '').trim();
-    if (!email) {
-      this.error.set('Ingresa tu correo institucional.');
+    this.email.setValue((this.email.value ?? '').trim());
+    this.submitted.set(true);
+    this.form.markAllAsTouched();
+
+    if (this.form.invalid) {
+      this.error.set(null);
       return;
     }
 
     this.loading.set(true);
     this.error.set(null);
 
-    this.auth.forgotPassword(email).subscribe({
+    this.auth.forgotPassword(this.email.value).subscribe({
       next: () => {
         this.loading.set(false);
         this.message.set(
@@ -48,11 +52,16 @@ export class ForgotPassword {
       error: (error: unknown) => {
         this.error.set(
           error instanceof HttpErrorResponse
-            ? (error.error as { message?: string })?.message ?? 'No pudimos procesar la solicitud.'
+            ? (error.error as { message?: string })?.message ??
+                'No pudimos procesar la solicitud.'
             : 'No pudimos procesar la solicitud.',
         );
         this.loading.set(false);
       },
     });
+  }
+
+  protected showEmailError(): boolean {
+    return this.email.invalid && (this.email.touched || this.submitted());
   }
 }

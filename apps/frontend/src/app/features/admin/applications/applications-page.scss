@@ -1,0 +1,134 @@
+.admin-apps {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-apps__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.admin-apps__title {
+  margin: 0;
+  color: var(--up-primary);
+  font-size: 1.25rem;
+}
+
+.admin-apps__subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--up-muted);
+  font-size: 0.875rem;
+}
+
+.admin-apps__filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.admin-apps__filter label {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.admin-apps__filter select {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--up-border);
+  border-radius: var(--up-radius-sm);
+  background: #ffffff;
+}
+
+.admin-apps__table-wrap {
+  background: #ffffff;
+  border: 1px solid var(--up-border);
+  border-radius: var(--up-radius-md);
+  overflow-x: auto;
+}
+
+.admin-apps__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.admin-apps__table th,
+.admin-apps__table td {
+  padding: 0.7rem 0.85rem;
+  text-align: left;
+  border-bottom: 1px solid var(--up-border);
+}
+
+.admin-apps__table th {
+  background: #f8fafc;
+  font-weight: 700;
+}
+
+.doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+}
+
+.doc-item a {
+  color: var(--up-primary);
+  font-weight: 600;
+}
+
+.admin-apps__actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.btn {
+  border: none;
+  border-radius: var(--up-radius-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn--small {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
+}
+
+.btn--success {
+  background: #e6f6ef;
+  color: #096842;
+}
+
+.btn--danger {
+  background: #fdecec;
+  color: var(--up-error);
+}
+
+.btn--ghost {
+  background: transparent;
+  border: 1px solid var(--up-border);
+}
+
+.alert {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--up-radius-sm);
+  font-size: 0.875rem;
+}
+
+.alert--error {
+  background: #fdecec;
+  color: var(--up-error);
+}
+
+.alert--success {
+  background: #e6f6ef;
+  color: #096842;
+}
+
+.admin-apps__empty {
+  color: var(--up-muted);
+}

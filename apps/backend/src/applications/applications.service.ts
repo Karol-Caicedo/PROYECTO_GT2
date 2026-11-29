@@ -1,0 +1,545 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  ACTIVE_SELECTION_LOCK_MESSAGE,
+  type AdminApplicationView,
+  type ApplicationSummary,
+  type AvailableVacanciesResponse,
+  type VacancySummary,
+} from '@up/shared';
+import { Prisma } from '../generated/prisma/client.js';
+import {
+  ApplicationEventType,
+  ApplicationStatus,
+  CriteriaStatus,
+  DocumentType,
+} from '../generated/prisma/enums.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import type { CreateApplicationDto } from './dto/application.dto.js';
+
+export interface UploadedPdfFile {
+  buffer: Buffer;
+  originalname: string;
+  mimetype: string;
+  size: number;
+}
+
+export interface ApplicationPdfFiles {
+  extendedTranscript?: UploadedPdfFile[];
+  currentSchedule?: UploadedPdfFile[];
+  resume?: UploadedPdfFile[];
+}
+
+const APPLICATION_INCLUDE = {
+  student: {
+    include: {
+      user: { select: { code: true, fullName: true, email: true } },
+      career: { select: { id: true, name: true } },
+    },
+  },
+  vacancy: {
+    select: { id: true, companyName: true, description: true, isArchived: true },
+  },
+  documents: {
+    orderBy: { createdAt: 'asc' as const },
+    select: {
+      id: true,
+      type: true,
+      fileName: true,
+      mimeType: true,
+      sizeBytes: true,
+      createdAt: true,
+    },
+  },
+  events: {
+    orderBy: { createdAt: 'asc' as const },
+    select: {
+      id: true,
+      eventType: true,
+      fromStatus: true,
+      toStatus: true,
+      createdAt: true,
+    },
+  },
+} satisfies Prisma.ApplicationInclude;
+
+type ApplicationWithRelations = Prisma.ApplicationGetPayload<{
+  include: typeof APPLICATION_INCLUDE;
+}>;
+
+function toApplicationSummary(row: ApplicationWithRelations): ApplicationSummary {
+  return {
+    id: row.id,
+    average: row.average,
+    criteriaStatus: row.criteriaStatus,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    student: {
+      id: row.student.id,
+      code: row.student.user.code,
+      fullName: row.student.user.fullName,
+      email: row.student.user.email,
+      career: {
+        id: row.student.career.id,
+        name: row.student.career.name,
+      },
+    },
+    vacancy: {
+      id: row.vacancy.id,
+      companyName: row.vacancy.companyName,
+      description: row.vacancy.description,
+      isArchived: row.vacancy.isArchived,
+    },
+    documents: row.documents.map((doc) => ({
+      id: doc.id,
+      type: doc.type,
+      fileName: doc.fileName,
+      mimeType: doc.mimeType,
+      sizeBytes: doc.sizeBytes,
+      createdAt: doc.createdAt.toISOString(),
+    })),
+    events: row.events.map((event) => ({
+      id: event.id,
+      eventType: event.eventType,
+      fromStatus: event.fromStatus,
+      toStatus: event.toStatus,
+      createdAt: event.createdAt.toISOString(),
+    })),
+  };
+}
+
+@Injectable()
+export class ApplicationsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
+
+  async getAvailableVacancies(
+    userId: string,
+  ): Promise<AvailableVacanciesResponse> {
+    const student = await this.prisma.student.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+
+    if (!student) {
+      throw new NotFoundException('Perfil de estudiante no encontrado.');
+    }
+
+    const activeSelection = await this.prisma.application.findFirst({
+      where: { studentId: student.id, status: ApplicationStatus.APPROVED },
+      select: { id: true },
+    });
+
+    const vacancies = await this.prisma.vacancy.findMany({
+      where: {
+        isArchived: false,
+        applications: {
+          none: { studentId: student.id },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const mappedVacancies: VacancySummary[] = vacancies.map((v) => ({
+      id: v.id,
+      companyName: v.companyName,
+      description: v.description,
+      isArchived: v.isArchived,
+      archivedAt: v.archivedAt ? v.archivedAt.toISOString() : null,
+      createdAt: v.createdAt.toISOString(),
+      updatedAt: v.updatedAt.toISOString(),
+    }));
+
+    return {
+      hasActiveSelection: Boolean(activeSelection),
+      selectionLockMessage: activeSelection
+        ? ACTIVE_SELECTION_LOCK_MESSAGE
+        : null,
+      vacancies: mappedVacancies,
+    };
+  }
+
+  async create(
+    actorUserId: string,
+    dto: CreateApplicationDto,
+    files: ApplicationPdfFiles,
+  ): Promise<ApplicationSummary> {
+    const student = await this.prisma.student.findUnique({
+      where: { userId: actorUserId },
+      select: { id: true },
+    });
+
+    if (!student) {
+      throw new NotFoundException('Perfil de estudiante no encontrado.');
+    }
+
+    const transcript = files.extendedTranscript?.[0];
+    const schedule = files.currentSchedule?.[0];
+    const resume = files.resume?.[0];
+
+    if (!transcript || !schedule || !resume) {
+      throw new BadRequestException(
+        'Debes adjuntar los 3 documentos en PDF: certificado de notas extendido, horario actual y hoja de vida.',
+      );
+    }
+
+    const activeSelection = await this.prisma.application.findFirst({
+      where: { studentId: student.id, status: ApplicationStatus.APPROVED },
+      select: { id: true },
+    });
+
+    if (activeSelection) {
+      throw new ConflictException(ACTIVE_SELECTION_LOCK_MESSAGE);
+    }
+
+    const vacancy = await this.prisma.vacancy.findFirst({
+      where: { id: dto.vacancyId, isArchived: false },
+      select: { id: true },
+    });
+
+    if (!vacancy) {
+      throw new NotFoundException(
+        'La vacante no existe o ya fue archivada.',
+      );
+    }
+
+    const existing = await this.prisma.application.findUnique({
+      where: {
+        studentId_vacancyId: {
+          studentId: student.id,
+          vacancyId: dto.vacancyId,
+        },
+      },
+      select: { id: true },
+    });
+
+    if (existing) {
+      throw new ConflictException(
+        'Ya registraste una postulación para esta vacante.',
+      );
+    }
+
+    const savedTranscript = await this.storage.savePdf(
+      transcript.buffer,
+      'notas',
+      'certificado de notas extendido',
+    );
+    const savedSchedule = await this.storage.savePdf(
+      schedule.buffer,
+      'horario',
+      'horario actual',
+    );
+    const savedResume = await this.storage.savePdf(
+      resume.buffer,
+      'cv',
+      'hoja de vida',
+    );
+
+    const savedKeys = [
+      savedTranscript.storageKey,
+      savedSchedule.storageKey,
+      savedResume.storageKey,
+    ];
+
+    try {
+      const created = await this.prisma.$transaction(
+        async (transaction: Prisma.TransactionClient) => {
+          await transaction.$queryRaw`
+            SELECT id FROM "Student" WHERE id = ${student.id} FOR UPDATE
+          `;
+
+          const lockedSelection = await transaction.application.findFirst({
+            where: { studentId: student.id, status: ApplicationStatus.APPROVED },
+            select: { id: true },
+          });
+
+          if (lockedSelection) {
+            throw new ConflictException(ACTIVE_SELECTION_LOCK_MESSAGE);
+          }
+
+          const app = await transaction.application.create({
+            data: {
+              studentId: student.id,
+              vacancyId: dto.vacancyId,
+              average: dto.average,
+              criteriaStatus: CriteriaStatus.UNREVIEWED,
+              status: ApplicationStatus.PENDING,
+            },
+          });
+
+          await transaction.document.createMany({
+            data: [
+              {
+                applicationId: app.id,
+                studentId: student.id,
+                type: DocumentType.EXTENDED_TRANSCRIPT,
+                fileName: transcript.originalname || 'certificado-notas.pdf',
+                mimeType: 'application/pdf',
+                sizeBytes: savedTranscript.sizeBytes,
+                storageKey: savedTranscript.storageKey,
+                checksum: savedTranscript.checksum,
+              },
+              {
+                applicationId: app.id,
+                studentId: student.id,
+                type: DocumentType.CURRENT_SCHEDULE,
+                fileName: schedule.originalname || 'horario-actual.pdf',
+                mimeType: 'application/pdf',
+                sizeBytes: savedSchedule.sizeBytes,
+                storageKey: savedSchedule.storageKey,
+                checksum: savedSchedule.checksum,
+              },
+              {
+                applicationId: app.id,
+                studentId: student.id,
+                type: DocumentType.RESUME,
+                fileName: resume.originalname || 'hoja-de-vida.pdf',
+                mimeType: 'application/pdf',
+                sizeBytes: savedResume.sizeBytes,
+                storageKey: savedResume.storageKey,
+                checksum: savedResume.checksum,
+              },
+            ],
+          });
+
+          await transaction.applicationEvent.create({
+            data: {
+              applicationId: app.id,
+              actorId: actorUserId,
+              eventType: ApplicationEventType.SUBMITTED,
+              fromStatus: null,
+              toStatus: ApplicationStatus.PENDING,
+            },
+          });
+
+          return transaction.application.findUniqueOrThrow({
+            where: { id: app.id },
+            include: APPLICATION_INCLUDE,
+          });
+        },
+      );
+
+      return toApplicationSummary(created);
+    } catch (error) {
+      await Promise.all(savedKeys.map((key) => this.storage.deleteFile(key)));
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'Ya registraste una postulación para esta vacante.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async findMine(
+    userId: string,
+    careerId?: string,
+  ): Promise<ApplicationSummary[]> {
+    const student = await this.prisma.student.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+
+    if (!student) {
+      throw new NotFoundException('Perfil de estudiante no encontrado.');
+    }
+
+    const rows = await this.prisma.application.findMany({
+      where: {
+        studentId: student.id,
+        ...(careerId ? { student: { careerId } } : {}),
+      },
+      include: APPLICATION_INCLUDE,
+      orderBy: [{ average: 'desc' }, { createdAt: 'desc' }],
+    });
+
+    return rows.map(toApplicationSummary);
+  }
+
+  async findForAdmin(
+    view: AdminApplicationView,
+    careerId?: string,
+  ): Promise<ApplicationSummary[]> {
+    const where: Prisma.ApplicationWhereInput = {
+      ...(careerId ? { student: { careerId } } : {}),
+    };
+
+    if (view === 'UNREVIEWED') {
+      where.criteriaStatus = CriteriaStatus.UNREVIEWED;
+    } else if (view === 'MET') {
+      where.criteriaStatus = CriteriaStatus.MET;
+      where.status = ApplicationStatus.PENDING;
+    } else {
+      where.criteriaStatus = CriteriaStatus.MET;
+      where.status = ApplicationStatus.APPROVED;
+    }
+
+    const rows = await this.prisma.application.findMany({
+      where,
+      include: APPLICATION_INCLUDE,
+      orderBy: [{ average: 'desc' }, { createdAt: 'desc' }],
+    });
+
+    return rows.map(toApplicationSummary);
+  }
+
+  async reviewCriteria(
+    actorId: string,
+    applicationId: string,
+    met: boolean,
+  ): Promise<ApplicationSummary> {
+    const existing = await this.prisma.application.findUnique({
+      where: { id: applicationId },
+      select: { id: true, criteriaStatus: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Postulación no encontrada.');
+    }
+
+    if (existing.criteriaStatus !== CriteriaStatus.UNREVIEWED) {
+      throw new ConflictException(
+        'El criterio de esta postulación ya fue evaluado.',
+      );
+    }
+
+    const nextCriteria = met ? CriteriaStatus.MET : CriteriaStatus.NOT_MET;
+    const now = new Date();
+
+    const updated = await this.prisma.$transaction(
+      async (transaction: Prisma.TransactionClient) => {
+        await transaction.application.update({
+          where: { id: applicationId },
+          data: {
+            criteriaStatus: nextCriteria,
+            criteriaReviewedAt: now,
+            criteriaReviewedById: actorId,
+          },
+        });
+
+        await transaction.applicationEvent.create({
+          data: {
+            applicationId,
+            actorId,
+            eventType: met
+              ? ApplicationEventType.CRITERIA_MET
+              : ApplicationEventType.CRITERIA_NOT_MET,
+            fromStatus: CriteriaStatus.UNREVIEWED,
+            toStatus: nextCriteria,
+          },
+        });
+
+        return transaction.application.findUniqueOrThrow({
+          where: { id: applicationId },
+          include: APPLICATION_INCLUDE,
+        });
+      },
+    );
+
+    return toApplicationSummary(updated);
+  }
+
+  async updateStatus(
+    actorId: string,
+    applicationId: string,
+    nextStatus: ApplicationStatus,
+  ): Promise<ApplicationSummary> {
+    const existing = await this.prisma.application.findUnique({
+      where: { id: applicationId },
+      select: {
+        id: true,
+        studentId: true,
+        criteriaStatus: true,
+        status: true,
+      },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Postulación no encontrada.');
+    }
+
+    if (existing.criteriaStatus !== CriteriaStatus.MET) {
+      throw new ConflictException(
+        'Solo se puede cambiar el estado de postulaciones que cumplen con los criterios del perfil.',
+      );
+    }
+
+    if (existing.status === ApplicationStatus.REJECTED) {
+      throw new ConflictException(
+        'Una postulación rechazada es definitiva y no puede cambiar de estado.',
+      );
+    }
+
+    if (existing.status === nextStatus) {
+      const current = await this.prisma.application.findUniqueOrThrow({
+        where: { id: applicationId },
+        include: APPLICATION_INCLUDE,
+      });
+      return toApplicationSummary(current);
+    }
+
+    const now = new Date();
+
+    const updated = await this.prisma.$transaction(
+      async (transaction: Prisma.TransactionClient) => {
+        await transaction.$queryRaw`
+          SELECT id FROM "Student" WHERE id = ${existing.studentId} FOR UPDATE
+        `;
+
+        if (nextStatus === ApplicationStatus.APPROVED) {
+          const otherApproved = await transaction.application.findFirst({
+            where: {
+              studentId: existing.studentId,
+              status: ApplicationStatus.APPROVED,
+              id: { not: applicationId },
+            },
+            select: { id: true },
+          });
+
+          if (otherApproved) {
+            throw new ConflictException(
+              'El estudiante ya cuenta con una postulación aprobada vigente.',
+            );
+          }
+        }
+
+        await transaction.application.update({
+          where: { id: applicationId },
+          data: {
+            status: nextStatus,
+            statusUpdatedAt: now,
+            statusUpdatedById: actorId,
+          },
+        });
+
+        await transaction.applicationEvent.create({
+          data: {
+            applicationId,
+            actorId,
+            eventType: ApplicationEventType.STATUS_CHANGED,
+            fromStatus: existing.status,
+            toStatus: nextStatus,
+          },
+        });
+
+        return transaction.application.findUniqueOrThrow({
+          where: { id: applicationId },
+          include: APPLICATION_INCLUDE,
+        });
+      },
+    );
+
+    return toApplicationSummary(updated);
+  }
+}

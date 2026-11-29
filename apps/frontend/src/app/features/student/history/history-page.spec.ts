@@ -1,0 +1,114 @@
+import { TestBed } from '@angular/core/testing';
+import type { ApplicationSummary } from '@up/shared';
+import { of } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { ApplicationsApiService } from '../../../core/applications/applications.service';
+import { UsersApiService } from '../../../core/users/users.service';
+import { HistoryPage } from './history-page';
+
+const SAMPLE_APPS: ApplicationSummary[] = [
+  {
+    id: 'a1',
+    average: 17,
+    criteriaStatus: 'NOT_MET',
+    status: 'PENDING',
+    createdAt: '2026-11-29T10:00:00.000Z',
+    updatedAt: '2026-11-29T10:00:00.000Z',
+    student: {
+      id: 's1',
+      code: 'EST-001',
+      fullName: 'Ana Torres',
+      email: 'ana@gmail.com',
+      career: { id: 'c1', name: 'Carrera A' },
+    },
+    vacancy: {
+      id: 'v1',
+      companyName: 'TechAndes',
+      description: 'Perfil backend',
+      isArchived: false,
+    },
+    documents: [
+      {
+        id: 'd1',
+        type: 'EXTENDED_TRANSCRIPT',
+        fileName: 'notas.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 100,
+        createdAt: '2026-11-29T10:00:00.000Z',
+      },
+    ],
+    events: [
+      {
+        id: 'e1',
+        eventType: 'SUBMITTED',
+        fromStatus: null,
+        toStatus: 'PENDING',
+        createdAt: '2026-11-29T10:00:00.000Z',
+      },
+      {
+        id: 'e2',
+        eventType: 'CRITERIA_NOT_MET',
+        fromStatus: 'UNREVIEWED',
+        toStatus: 'NOT_MET',
+        createdAt: '2026-11-29T11:00:00.000Z',
+      },
+    ],
+  },
+  {
+    id: 'a2',
+    average: 16,
+    criteriaStatus: 'MET',
+    status: 'REJECTED',
+    createdAt: '2026-11-29T10:00:00.000Z',
+    updatedAt: '2026-11-29T10:00:00.000Z',
+    student: {
+      id: 's1',
+      code: 'EST-001',
+      fullName: 'Ana Torres',
+      email: 'ana@gmail.com',
+      career: { id: 'c1', name: 'Carrera A' },
+    },
+    vacancy: {
+      id: 'v2',
+      companyName: 'Banco del Pacífico',
+      description: 'Perfil finanzas',
+      isArchived: false,
+    },
+    documents: [],
+    events: [],
+  },
+];
+
+describe('HistoryPage', () => {
+  it('renderiza mensajes de no cumple criterio, rechazado, documentos y línea de tiempo', async () => {
+    await TestBed.configureTestingModule({
+      imports: [HistoryPage],
+      providers: [
+        {
+          provide: ApplicationsApiService,
+          useValue: {
+            getMyApplications: vi.fn(() => of(SAMPLE_APPS)),
+          },
+        },
+        {
+          provide: UsersApiService,
+          useValue: {
+            listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(HistoryPage);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain(
+      'No cumples con el criterio de selección para esta vacante',
+    );
+    expect(text).toContain('Has sido rechazado');
+    expect(text).toContain('TechAndes');
+    expect(text).toContain('notas.pdf');
+    expect(text).toContain('Postulación enviada (Pendiente)');
+  });
+});

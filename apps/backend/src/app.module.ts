@@ -2,18 +2,25 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AdminMailModule } from './admin-mail/admin-mail.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { ApplicationsModule } from './applications/applications.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BootstrapModule } from './bootstrap/bootstrap.module.js';
+import { CareersModule } from './careers/careers.module.js';
 import { SecurityModule } from './common/security/security.module.js';
 import { CsrfGuard } from './common/guards/csrf.guard.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import configuration from './config/configuration.js';
 import { validationSchema } from './config/validation.js';
+import { DocumentsModule } from './documents/documents.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { StorageModule } from './storage/storage.module.js';
 import { UsersModule } from './users/users.module.js';
+import { VacanciesModule } from './vacancies/vacancies.module.js';
 
 @Module({
   imports: [
@@ -31,9 +38,16 @@ import { UsersModule } from './users/users.module.js';
         'Demasiadas solicitudes. Intenta nuevamente en unos segundos.',
     }),
     PrismaModule,
+    StorageModule,
     SecurityModule,
+    BootstrapModule,
     AuthModule,
     UsersModule,
+    CareersModule,
+    VacanciesModule,
+    ApplicationsModule,
+    DocumentsModule,
+    AdminMailModule,
     HealthModule,
   ],
   controllers: [AppController],

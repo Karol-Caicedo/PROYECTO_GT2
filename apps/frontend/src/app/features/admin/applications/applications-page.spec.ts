@@ -1,0 +1,76 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute } from '@angular/router';
+import type { ApplicationSummary } from '@up/shared';
+import { of } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { ApplicationsApiService } from '../../../core/applications/applications.service';
+import { UsersApiService } from '../../../core/users/users.service';
+import { AdminApplicationsPage } from './applications-page';
+
+const SAMPLE_APP: ApplicationSummary = {
+  id: 'a1',
+  average: 17.5,
+  criteriaStatus: 'UNREVIEWED',
+  status: 'PENDING',
+  createdAt: '2026-11-29T10:00:00.000Z',
+  updatedAt: '2026-11-29T10:00:00.000Z',
+  student: {
+    id: 's1',
+    code: 'EST-001',
+    fullName: 'Ana Torres',
+    email: 'ana@gmail.com',
+    career: { id: 'c1', name: 'Carrera A' },
+  },
+  vacancy: {
+    id: 'v1',
+    companyName: 'TechAndes',
+    description: 'Backend',
+    isArchived: false,
+  },
+  documents: [],
+  events: [],
+};
+
+describe('AdminApplicationsPage', () => {
+  it('evalúa cumple_criterio en vista UNREVIEWED y filtra por carrera en servidor', async () => {
+    const appsApi = {
+      listForAdmin: vi.fn(() => of([SAMPLE_APP])),
+      reviewCriteria: vi.fn(() => of(SAMPLE_APP)),
+      updateStatus: vi.fn(() => of(SAMPLE_APP)),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [AdminApplicationsPage],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              data: { view: 'UNREVIEWED', title: 'LISTADO POSTULANTES' },
+            },
+          },
+        },
+        { provide: ApplicationsApiService, useValue: appsApi },
+        {
+          provide: UsersApiService,
+          useValue: {
+            listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AdminApplicationsPage);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    expect(component.applications()).toHaveLength(1);
+
+    component.onCareerChange('c1');
+    expect(appsApi.listForAdmin).toHaveBeenCalledWith('UNREVIEWED', 'c1');
+
+    component.reviewCriteria(SAMPLE_APP, true);
+    expect(appsApi.reviewCriteria).toHaveBeenCalledWith('a1', true);
+    expect(component.applications()).toHaveLength(0);
+  });
+});

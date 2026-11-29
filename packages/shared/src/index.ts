@@ -4,18 +4,42 @@ export type Role = (typeof ROLES)[number];
 export const USER_STATUSES = ['ACTIVE', 'DISABLED'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
+export const CRITERIA_STATUSES = ['UNREVIEWED', 'MET', 'NOT_MET'] as const;
+export type CriteriaStatus = (typeof CRITERIA_STATUSES)[number];
+
 export const APPLICATION_STATUSES = [
   'PENDING',
   'APPROVED',
   'REJECTED',
-  'SELECTED',
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
-export const DOCUMENT_TYPES = ['RESUME', 'CERTIFICATE'] as const;
+export const APPLICATION_EVENT_TYPES = [
+  'SUBMITTED',
+  'CRITERIA_MET',
+  'CRITERIA_NOT_MET',
+  'STATUS_CHANGED',
+] as const;
+export type ApplicationEventType = (typeof APPLICATION_EVENT_TYPES)[number];
+
+export const DOCUMENT_TYPES = [
+  'EXTENDED_TRANSCRIPT',
+  'CURRENT_SCHEDULE',
+  'RESUME',
+] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
-export const AUDIT_ACTIONS = ['USER_DISABLED', 'USER_ENABLED'] as const;
+export const AUDIT_ACTIONS = [
+  'USER_DISABLED',
+  'USER_ENABLED',
+  'ADMIN_BOOTSTRAPPED',
+  'ADMIN_BOOTSTRAP_RESET',
+  'SMTP_CONNECTION_CREATED',
+  'SMTP_CONNECTION_UPDATED',
+  'SMTP_CONNECTION_DELETED',
+  'OUTGOING_EMAIL_SENT',
+  'OUTGOING_EMAIL_FAILED',
+] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export const PASSWORD_MIN_LENGTH = 10;
@@ -94,4 +118,150 @@ export interface ResetPasswordRequest {
 
 export interface MessageResponse {
   message: string;
+}
+
+export interface CreateUserRequest {
+  role: Role;
+  code: string;
+  fullName: string;
+  email: string;
+  password: string;
+  careerId?: string | null;
+}
+
+export interface UpdateUserRequest {
+  code?: string;
+  fullName?: string;
+  email?: string;
+  password?: string;
+  careerId?: string | null;
+}
+
+export interface VacancySummary {
+  id: string;
+  companyName: string;
+  description: string;
+  isArchived: boolean;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateVacancyRequest {
+  companyName: string;
+  description: string;
+}
+
+export interface UpdateVacancyRequest {
+  companyName?: string;
+  description?: string;
+}
+
+export interface DocumentSummary {
+  id: string;
+  type: DocumentType;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export const ACTIVE_SELECTION_LOCK_MESSAGE =
+  'Has sido seleccionado por una empresa para realizar una pasantía. Por esta razón, no puedes postularte a otras vacantes mientras tu selección se encuentre vigente';
+
+export type AdminApplicationView = 'UNREVIEWED' | 'MET' | 'APPROVED';
+
+export interface ApplicationEventSummary {
+  id: string;
+  eventType: ApplicationEventType;
+  fromStatus: string | null;
+  toStatus: string;
+  createdAt: string;
+}
+
+export interface ApplicationSummary {
+  id: string;
+  average: number;
+  criteriaStatus: CriteriaStatus;
+  status: ApplicationStatus;
+  createdAt: string;
+  updatedAt: string;
+  student: {
+    id: string;
+    code: string;
+    fullName: string;
+    email: string;
+    career: CareerSummary;
+  };
+  vacancy: {
+    id: string;
+    companyName: string;
+    description: string;
+    isArchived: boolean;
+  };
+  documents: DocumentSummary[];
+  events: ApplicationEventSummary[];
+}
+
+export interface AvailableVacanciesResponse {
+  hasActiveSelection: boolean;
+  selectionLockMessage: string | null;
+  vacancies: VacancySummary[];
+}
+
+export interface ReviewCriteriaRequest {
+  met: boolean;
+}
+
+export interface UpdateApplicationStatusRequest {
+  status: ApplicationStatus;
+}
+
+export const SMTP_PRESETS = ['GMAIL', 'OUTLOOK', 'CUSTOM'] as const;
+export type SmtpPreset = (typeof SMTP_PRESETS)[number];
+
+export const OUTGOING_EMAIL_STATUSES = ['SENT', 'FAILED'] as const;
+export type OutgoingEmailStatus = (typeof OUTGOING_EMAIL_STATUSES)[number];
+
+export interface SmtpConnectionSummary {
+  id: string;
+  preset: SmtpPreset;
+  host: string;
+  port: number;
+  username: string;
+  senderName: string;
+  lastVerifiedAt: string | null;
+  lastUsedAt: string | null;
+  updatedAt: string;
+}
+
+export interface SmtpConnectionStateResponse {
+  configured: boolean;
+  connection: SmtpConnectionSummary | null;
+}
+
+export interface UpsertSmtpConnectionRequest {
+  preset: SmtpPreset;
+  host?: string;
+  port?: number;
+  username: string;
+  password?: string;
+  senderName: string;
+}
+
+export interface OutgoingEmailAttachmentSummary {
+  id: string;
+  fileName: string;
+  sizeBytes: number;
+}
+
+export interface OutgoingEmailSummary {
+  id: string;
+  recipients: string[];
+  subject: string;
+  body: string;
+  status: OutgoingEmailStatus;
+  errorMessage: string | null;
+  createdAt: string;
+  attachments: OutgoingEmailAttachmentSummary[];
 }
