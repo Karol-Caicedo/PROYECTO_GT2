@@ -1,0 +1,11 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "buildCommand": "pnpm shared:build && pnpm --filter @up/backend build"
+  },
+  "deploy": {
+    "preDeployCommand": ["pnpm --filter @up/backend db:migrate:deploy"],
+    "startCommand": "pnpm --filter @up/backend start:prod",
+    "healthcheckPath": "/api/health"
+  }
+}
