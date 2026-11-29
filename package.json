@@ -2,7 +2,7 @@
   "name": "practicas-up",
   "version": "0.1.0",
   "private": true,
-  "description": "Sistema de Gestión de Pasantías - Universidad del Pacífico",
+  "description": "Sistema de Gesti\u00f3n de Pasant\u00edas - Universidad del Pac\u00edfico",
   "packageManager": "pnpm@12.23.0",
   "engines": {
     "node": ">=22.22.3"
@@ -22,6 +22,7 @@
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @up/backend db:migrate",
     "db:seed": "pnpm --filter @up/backend db:seed",
-    "db:reset": "pnpm --filter @up/backend db:reset"
+    "db:reset": "pnpm --filter @up/backend db:reset",
+    "docs:openapi": "pnpm --filter @up/backend docs:openapi"
   }
 }
