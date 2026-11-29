@@ -1,7 +1,12 @@
 import 'dotenv/config';
 import argon2 from 'argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient, Role } from '../src/generated/prisma/client.js';
+import {
+  PrismaClient,
+  Role,
+  UserStatus,
+} from '../src/generated/prisma/client.js';
+import { seedCareers, TEMPORARY_CAREER_NAMES } from './seed-careers.js';
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -27,23 +32,43 @@ const COMPANY_TECH_ID = '11111111-1111-4111-8111-111111111111';
 const COMPANY_BANK_ID = '22222222-2222-4222-8222-222222222222';
 const COMPANY_CONSULTING_ID = '33333333-3333-4333-8333-333333333333';
 
+function getCareerId(careers: Map<string, string>, name: string): string {
+  const careerId = careers.get(name);
+
+  if (!careerId) {
+    throw new Error(`No se encontró la carrera temporal "${name}"`);
+  }
+
+  return careerId;
+}
+
 async function main() {
   const [adminHash, studentHash] = await Promise.all([
     argon2.hash(DEMO_PASSWORD, ARGON2_OPTIONS),
     argon2.hash(STUDENT_PASSWORD, ARGON2_OPTIONS),
   ]);
 
+  const careers = await seedCareers(prisma);
+  const careerA = getCareerId(careers, TEMPORARY_CAREER_NAMES[0]);
+  const careerB = getCareerId(careers, TEMPORARY_CAREER_NAMES[1]);
+
   const admin = await prisma.user.upsert({
     where: { email: 'docente.practicas@gmail.com' },
     update: {
       passwordHash: adminHash,
       role: Role.ADMIN,
-      isActive: true,
+      code: 'ADM-001',
+      fullName: 'Docente de Prácticas',
+      status: UserStatus.ACTIVE,
+      disabledAt: null,
+      disabledById: null,
     },
     create: {
       email: 'docente.practicas@gmail.com',
       passwordHash: adminHash,
       role: Role.ADMIN,
+      code: 'ADM-001',
+      fullName: 'Docente de Prácticas',
     },
   });
 
@@ -52,20 +77,18 @@ async function main() {
     update: {
       passwordHash: studentHash,
       role: Role.STUDENT,
-      isActive: true,
+      code: 'EST-001',
+      fullName: 'Ana Torres',
+      status: UserStatus.ACTIVE,
+      disabledAt: null,
+      disabledById: null,
     },
     create: {
       email: 'ana.torres@gmail.com',
       passwordHash: studentHash,
       role: Role.STUDENT,
-      student: {
-        create: {
-          firstName: 'Ana',
-          lastName: 'Torres',
-          career: 'Ingeniería de Sistemas',
-          phone: '999111222',
-        },
-      },
+      code: 'EST-001',
+      fullName: 'Ana Torres',
     },
   });
 
@@ -74,21 +97,31 @@ async function main() {
     update: {
       passwordHash: studentHash,
       role: Role.STUDENT,
-      isActive: true,
+      code: 'EST-002',
+      fullName: 'Luis Ramírez',
+      status: UserStatus.ACTIVE,
+      disabledAt: null,
+      disabledById: null,
     },
     create: {
       email: 'luis.ramirez@gmail.com',
       passwordHash: studentHash,
       role: Role.STUDENT,
-      student: {
-        create: {
-          firstName: 'Luis',
-          lastName: 'Ramírez',
-          career: 'Administración de Empresas',
-          phone: '999333444',
-        },
-      },
+      code: 'EST-002',
+      fullName: 'Luis Ramírez',
     },
+  });
+
+  await prisma.student.upsert({
+    where: { userId: student1.id },
+    update: { careerId: careerA, phone: '999111222' },
+    create: { userId: student1.id, careerId: careerA, phone: '999111222' },
+  });
+
+  await prisma.student.upsert({
+    where: { userId: student2.id },
+    update: { careerId: careerB, phone: '999333444' },
+    create: { userId: student2.id, careerId: careerB, phone: '999333444' },
   });
 
   await prisma.company.upsert({
@@ -155,20 +188,22 @@ async function main() {
     where: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' },
     update: {
       companyId: COMPANY_TECH_ID,
+      careerId: careerA,
+      createdById: admin.id,
       title: 'Practicante de Desarrollo Backend',
       description:
         'Apoyo en el desarrollo de APIs con Node.js y PostgreSQL bajo supervisión del equipo de ingeniería.',
-      career: 'Ingeniería de Sistemas',
       minAverage: 14,
       isOpen: true,
     },
     create: {
       id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       companyId: COMPANY_TECH_ID,
+      careerId: careerA,
+      createdById: admin.id,
       title: 'Practicante de Desarrollo Backend',
       description:
         'Apoyo en el desarrollo de APIs con Node.js y PostgreSQL bajo supervisión del equipo de ingeniería.',
-      career: 'Ingeniería de Sistemas',
       minAverage: 14,
       isOpen: true,
     },
@@ -178,20 +213,22 @@ async function main() {
     where: { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' },
     update: {
       companyId: COMPANY_BANK_ID,
+      careerId: careerB,
+      createdById: admin.id,
       title: 'Practicante de Análisis Financiero',
       description:
         'Análisis de indicadores financieros y elaboración de reportes para la gerencia de riesgos.',
-      career: 'Administración de Empresas',
       minAverage: null,
       isOpen: true,
     },
     create: {
       id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
       companyId: COMPANY_BANK_ID,
+      careerId: careerB,
+      createdById: admin.id,
       title: 'Practicante de Análisis Financiero',
       description:
         'Análisis de indicadores financieros y elaboración de reportes para la gerencia de riesgos.',
-      career: 'Administración de Empresas',
       minAverage: null,
       isOpen: true,
     },
@@ -201,20 +238,22 @@ async function main() {
     where: { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' },
     update: {
       companyId: COMPANY_CONSULTING_ID,
+      careerId: careerA,
+      createdById: admin.id,
       title: 'Practicante de Datos y Automatización',
       description:
         'Construcción de tableros de control y automatización de procesos internos con Python y SQL.',
-      career: 'Ingeniería de Sistemas',
       minAverage: 15,
       isOpen: true,
     },
     create: {
       id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
       companyId: COMPANY_CONSULTING_ID,
+      careerId: careerA,
+      createdById: admin.id,
       title: 'Practicante de Datos y Automatización',
       description:
         'Construcción de tableros de control y automatización de procesos internos con Python y SQL.',
-      career: 'Ingeniería de Sistemas',
       minAverage: 15,
       isOpen: true,
     },
@@ -223,6 +262,9 @@ async function main() {
   console.log('Seed de desarrollo completado.');
   console.log(`Admin: ${admin.email}`);
   console.log(`Estudiantes: ${student1.email}, ${student2.email}`);
+  console.log(
+    `Carreras temporales: ${TEMPORARY_CAREER_NAMES.join(', ')}. Reemplazar en prisma/seed-careers.ts.`,
+  );
   console.log(
     'Credenciales demo solo para desarrollo. Cambiar antes de usar datos reales.',
   );

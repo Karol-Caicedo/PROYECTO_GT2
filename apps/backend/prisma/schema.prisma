@@ -13,6 +13,16 @@ enum Role {
   STUDENT
 }
 
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum AuditAction {
+  USER_DISABLED
+  USER_ENABLED
+}
+
 enum ApplicationStatus {
   PENDING
   APPROVED
@@ -26,43 +36,72 @@ enum DocumentType {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  email        String    @unique @db.VarChar(254)
-  passwordHash String    @db.VarChar(255)
-  role         Role
-  isActive     Boolean   @default(true)
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id             String     @id @default(uuid()) @db.Uuid
+  email          String     @unique @db.VarChar(254)
+  passwordHash   String     @db.VarChar(255)
+  role           Role
+  code           String     @db.VarChar(50)
+  fullName       String     @db.VarChar(200)
+  status         UserStatus @default(ACTIVE)
+  disabledAt     DateTime?
+  disabledById   String?    @db.Uuid
+  sessionVersion Int        @default(0)
+  lastLoginAt    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
   student             Student?
+  disabledBy          User?               @relation("UserDisabledBy", fields: [disabledById], references: [id], onDelete: Restrict)
+  disabledUsers       User[]              @relation("UserDisabledBy")
   passwordResetTokens PasswordResetToken[]
   refreshTokens       RefreshToken[]
+  auditLogsAsActor    AuditLog[]          @relation("AuditActor")
+  auditLogsAsTarget   AuditLog[]          @relation("AuditTarget")
+  vacanciesCreated    Vacancy[]           @relation("VacancyCreatedBy")
+  studentsVerified    Student[]           @relation("StudentAverageVerifiedBy")
 
+  @@unique([role, code])
   @@index([role])
+  @@index([status])
+  @@index([disabledById])
+}
+
+model Career {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(120)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  students  Student[]
+  vacancies Vacancy[]
+
+  @@index([isActive])
 }
 
 model Student {
-  id                String    @id @default(uuid()) @db.Uuid
-  userId            String    @unique @db.Uuid
-  firstName         String    @db.VarChar(120)
-  lastName          String    @db.VarChar(120)
-  career            String    @db.VarChar(120)
-  average           Float?
-  averageVerified   Boolean   @default(false)
-  averageVerifiedAt DateTime?
-  dataConsent       Boolean   @default(false)
-  dataConsentAt     DateTime?
-  phone             String?   @db.VarChar(30)
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @unique @db.Uuid
+  careerId            String    @db.Uuid
+  average             Float?
+  averageVerified     Boolean   @default(false)
+  averageVerifiedAt   DateTime?
+  averageVerifiedById String?   @db.Uuid
+  dataConsent         Boolean   @default(false)
+  dataConsentAt       DateTime?
+  phone               String?   @db.VarChar(30)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  documents    Document[]
-  applications Application[]
+  user              User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  career            Career        @relation(fields: [careerId], references: [id], onDelete: Restrict)
+  averageVerifiedBy User?         @relation("StudentAverageVerifiedBy", fields: [averageVerifiedById], references: [id], onDelete: Restrict)
+  documents         Document[]
+  applications      Application[]
 
-  @@index([career])
+  @@index([careerId])
   @@index([averageVerified])
+  @@index([averageVerifiedById])
 }
 
 model Company {
@@ -84,19 +123,23 @@ model Company {
 model Vacancy {
   id          String   @id @default(uuid()) @db.Uuid
   companyId   String   @db.Uuid
+  careerId    String   @db.Uuid
+  createdById String?  @db.Uuid
   title       String   @db.VarChar(160)
   description String   @db.Text
-  career      String   @db.VarChar(120)
   minAverage  Float?
   isOpen      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   company      Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  career       Career        @relation(fields: [careerId], references: [id], onDelete: Restrict)
+  createdBy    User?         @relation("VacancyCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   applications Application[]
 
   @@index([companyId, isOpen])
-  @@index([career, isOpen])
+  @@index([careerId, isOpen])
+  @@index([createdById])
 }
 
 model Application {
@@ -108,7 +151,7 @@ model Application {
   createdAt  DateTime          @default(now())
   updatedAt  DateTime          @updatedAt
 
-  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
   vacancy Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
 
   @@unique([studentId, vacancyId])
@@ -128,7 +171,7 @@ model Document {
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 
-  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
 
   @@unique([studentId, type])
   @@index([studentId])
@@ -142,7 +185,7 @@ model PasswordResetToken {
   usedAt    DateTime?
   createdAt DateTime  @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId])
   @@index([expiresAt])
@@ -156,8 +199,22 @@ model RefreshToken {
   revokedAt DateTime?
   createdAt DateTime  @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model AuditLog {
+  id        String      @id @default(uuid()) @db.Uuid
+  actorId   String      @db.Uuid
+  targetId  String      @db.Uuid
+  action    AuditAction
+  createdAt DateTime    @default(now())
+
+  actor  User @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  target User @relation("AuditTarget", fields: [targetId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, createdAt])
+  @@index([targetId, createdAt])
 }
