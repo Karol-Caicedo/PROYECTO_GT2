@@ -165,3 +165,54 @@ export interface DocumentSummary {
   sizeBytes: number;
   createdAt: string;
 }
+
+export const ACTIVE_SELECTION_LOCK_MESSAGE =
+  'Has sido seleccionado por una empresa para realizar una pasantía. Por esta razón, no puedes postularte a otras vacantes mientras tu selección se encuentre vigente';
+
+export type AdminApplicationView = 'UNREVIEWED' | 'MET' | 'APPROVED';
+
+export interface ApplicationEventSummary {
+  id: string;
+  eventType: ApplicationEventType;
+  fromStatus: string | null;
+  toStatus: string;
+  createdAt: string;
+}
+
+export interface ApplicationSummary {
+  id: string;
+  average: number;
+  criteriaStatus: CriteriaStatus;
+  status: ApplicationStatus;
+  createdAt: string;
+  updatedAt: string;
+  student: {
+    id: string;
+    code: string;
+    fullName: string;
+    email: string;
+    career: CareerSummary;
+  };
+  vacancy: {
+    id: string;
+    companyName: string;
+    description: string;
+    isArchived: boolean;
+  };
+  documents: DocumentSummary[];
+  events: ApplicationEventSummary[];
+}
+
+export interface AvailableVacanciesResponse {
+  hasActiveSelection: boolean;
+  selectionLockMessage: string | null;
+  vacancies: VacancySummary[];
+}
+
+export interface ReviewCriteriaRequest {
+  met: boolean;
+}
+
+export interface UpdateApplicationStatusRequest {
+  status: ApplicationStatus;
+}

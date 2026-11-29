@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { ApplicationsModule } from './applications/applications.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BootstrapModule } from './bootstrap/bootstrap.module.js';
 import { CareersModule } from './careers/careers.module.js';
@@ -43,6 +44,7 @@ import { VacanciesModule } from './vacancies/vacancies.module.js';
     UsersModule,
     CareersModule,
     VacanciesModule,
+    ApplicationsModule,
     DocumentsModule,
     HealthModule,
   ],
