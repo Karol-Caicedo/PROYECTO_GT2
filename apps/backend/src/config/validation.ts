@@ -15,7 +15,10 @@ export const validationSchema = Joi.object({
   JWT_REFRESH_SECRET: Joi.string().min(32).required(),
   JWT_ACCESS_TTL: Joi.string().default('15m'),
   JWT_REFRESH_TTL_DAYS: Joi.number().integer().min(1).default(7),
+  CSRF_SECRET: Joi.string().min(32).required(),
+  PASSWORD_RESET_TTL_MINUTES: Joi.number().integer().min(5).max(1440).default(30),
   RESEND_API_KEY: Joi.string().allow('').optional(),
   MAIL_FROM: Joi.string().default('Pasantías UP <no-reply@example.com>'),
   STORAGE_DIR: Joi.string().default('./storage'),
+  SWAGGER_ENABLED: Joi.boolean().optional(),
 }).unknown(true);
