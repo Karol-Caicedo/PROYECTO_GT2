@@ -1,6 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import {
+  FormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthLayout } from '../auth-layout/auth-layout';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -19,13 +23,18 @@ export class Login {
 
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly submitted = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly returnUrl =
     this.route.snapshot.queryParamMap.get('returnUrl') ?? '/';
 
-  protected readonly email = this.fb.control<string>('', { nonNullable: true });
+  protected readonly email = this.fb.control<string>('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.email],
+  });
   protected readonly password = this.fb.control<string>('', {
     nonNullable: true,
+    validators: [Validators.required],
   });
   protected readonly form = this.fb.group({
     email: this.email,
@@ -37,18 +46,19 @@ export class Login {
       return;
     }
 
-    const email = (this.email.value ?? '').trim();
-    const password = this.password.value ?? '';
+    this.email.setValue((this.email.value ?? '').trim());
+    this.submitted.set(true);
+    this.form.markAllAsTouched();
 
-    if (!email || !password) {
-      this.error.set('Ingresa tu correo y tu contraseña.');
+    if (this.form.invalid) {
+      this.error.set(null);
       return;
     }
 
     this.loading.set(true);
     this.error.set(null);
 
-    this.auth.login(email, password).subscribe({
+    this.auth.login(this.email.value, this.password.value).subscribe({
       next: () => {
         this.loading.set(false);
         void this.router.navigate([this.returnUrl]);
@@ -58,6 +68,14 @@ export class Login {
         this.loading.set(false);
       },
     });
+  }
+
+  protected showEmailError(): boolean {
+    return this.email.invalid && (this.email.touched || this.submitted());
+  }
+
+  protected showPasswordError(): boolean {
+    return this.password.invalid && (this.password.touched || this.submitted());
   }
 
   protected togglePasswordVisibility(): void {

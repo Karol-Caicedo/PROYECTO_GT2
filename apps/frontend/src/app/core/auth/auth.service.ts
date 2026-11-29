@@ -82,17 +82,15 @@ export class AuthService {
   }
 
   restoreSession(): Promise<AuthUser | null> {
-    const token = readCookie(CSRF_COOKIE);
-
-    if (!token) {
-      this.userSignal.set(null);
-      this.csrfSignal.set('');
-      return Promise.resolve(null);
-    }
-
-    this.csrfSignal.set(token);
-
-    return firstValueFrom(this.me()).catch(() => null);
+    return firstValueFrom(this.me())
+      .then((user) => {
+        this.userSignal.set(user);
+        return user;
+      })
+      .catch(() => {
+        this.clear();
+        return null;
+      });
   }
 
   clear(): void {
