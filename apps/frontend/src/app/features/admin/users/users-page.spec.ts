@@ -1,0 +1,92 @@
+import { TestBed } from '@angular/core/testing';
+import type { AuthUser, CareerSummary } from '@up/shared';
+import { of } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { UsersApiService } from '../../../core/users/users.service';
+import { UsersPage } from './users-page';
+
+const CAREERS: CareerSummary[] = [
+  { id: '11111111-1111-4111-8111-111111111111', name: 'Carrera A' },
+];
+
+const INITIAL_USERS: AuthUser[] = [
+  {
+    id: '22222222-2222-4222-8222-222222222222',
+    email: 'ana@gmail.com',
+    fullName: 'Ana Torres',
+    role: 'STUDENT',
+    code: 'EST-001',
+    studentCode: 'EST-001',
+    adminCode: null,
+    status: 'ACTIVE',
+    career: CAREERS[0],
+  },
+];
+
+describe('UsersPage', () => {
+  it('lista usuarios, crea un estudiante, edita con lápiz y cambia estado', async () => {
+    const createdStudent: AuthUser = {
+      id: '33333333-3333-4333-8333-333333333333',
+      email: 'carlos@gmail.com',
+      fullName: 'Carlos Pérez',
+      role: 'STUDENT',
+      code: 'EST-002',
+      studentCode: 'EST-002',
+      adminCode: null,
+      status: 'ACTIVE',
+      career: CAREERS[0],
+    };
+
+    const apiMock = {
+      listUsers: vi.fn(() => of(INITIAL_USERS)),
+      listCareers: vi.fn(() => of(CAREERS)),
+      createUser: vi.fn(() => of(createdStudent)),
+      updateUser: vi.fn(() =>
+        of({ ...INITIAL_USERS[0], fullName: 'Ana Editada' }),
+      ),
+      updateUserStatus: vi.fn(() =>
+        of({ ...INITIAL_USERS[0], status: 'DISABLED' as const }),
+      ),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [UsersPage],
+      providers: [{ provide: UsersApiService, useValue: apiMock }],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(UsersPage);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    expect(component.users()).toHaveLength(1);
+
+    // Crear estudiante
+    component.openCreate('STUDENT');
+    component.form.patchValue({
+      code: 'EST-002',
+      fullName: 'Carlos Pérez',
+      email: 'carlos@gmail.com',
+      careerId: CAREERS[0].id,
+      password: 'Password2026!',
+    });
+    component.onSubmit();
+    expect(apiMock.createUser).toHaveBeenCalled();
+    expect(component.users()).toHaveLength(2);
+
+    // Editar con lápiz
+    component.openEdit(INITIAL_USERS[0]);
+    component.form.patchValue({ fullName: 'Ana Editada' });
+    component.onSubmit();
+    expect(apiMock.updateUser).toHaveBeenCalledWith(
+      INITIAL_USERS[0].id,
+      expect.objectContaining({ fullName: 'Ana Editada' }),
+    );
+
+    // Deshabilitar
+    component.toggleStatus(INITIAL_USERS[0]);
+    expect(apiMock.updateUserStatus).toHaveBeenCalledWith(
+      INITIAL_USERS[0].id,
+      'DISABLED',
+    );
+  });
+});

@@ -1,0 +1,96 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type { AuthUser } from '@up/shared';
+import { of } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { AuthService } from '../../core/auth/auth.service';
+import { AppShell } from './app-shell';
+
+function makeUser(role: 'ADMIN' | 'STUDENT'): AuthUser {
+  return {
+    id: '11111111-1111-4111-8111-111111111111',
+    email: 'user@gmail.com',
+    fullName: 'Usuario Prueba',
+    role,
+    code: role === 'ADMIN' ? 'ADM-001' : 'EST-001',
+    studentCode: role === 'STUDENT' ? 'EST-001' : null,
+    adminCode: role === 'ADMIN' ? 'ADM-001' : null,
+    status: 'ACTIVE',
+    career: role === 'STUDENT' ? { id: 'c1', name: 'Carrera A' } : null,
+  };
+}
+
+describe('AppShell', () => {
+  it('muestra las 2 vistas requeridas para ESTUDIANTE', async () => {
+    const userSignal = signal<AuthUser | null>(makeUser('STUDENT'));
+
+    await TestBed.configureTestingModule({
+      imports: [AppShell],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: userSignal.asReadonly(),
+            logout: vi.fn(() => of({ message: 'ok' })),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AppShell);
+    fixture.detectChanges();
+
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('.shell__nav-link') as NodeListOf<HTMLAnchorElement>,
+    ).map((el) => el.textContent?.trim());
+
+    expect(links).toEqual([
+      'POSTULARSE A VACANTES',
+      'HISTORIAL ESTADO POSTULACIONES',
+    ]);
+  });
+
+  it('muestra las 6 vistas requeridas para ADMINISTRADOR y alterna el menú hamburguesa', async () => {
+    const userSignal = signal<AuthUser | null>(makeUser('ADMIN'));
+
+    await TestBed.configureTestingModule({
+      imports: [AppShell],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: userSignal.asReadonly(),
+            logout: vi.fn(() => of({ message: 'ok' })),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AppShell);
+    fixture.detectChanges();
+
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('.shell__nav-link') as NodeListOf<HTMLAnchorElement>,
+    ).map((el) => el.textContent?.trim());
+
+    expect(links).toEqual([
+      'VACANTES',
+      'LISTADO POSTULANTES',
+      'LISTADO POSTULANTES QUE CUMPLEN CON CRITERIOS DEL PERFIL',
+      'ENVIAR HOJAS DE VIDA',
+      'POSTULANTES APROBADOS',
+      'USUARIOS',
+    ]);
+
+    const hamburger = fixture.nativeElement.querySelector(
+      '.shell__hamburger',
+    ) as HTMLButtonElement;
+    expect(hamburger.getAttribute('aria-expanded')).toBe('false');
+    hamburger.click();
+    fixture.detectChanges();
+    expect(hamburger.getAttribute('aria-expanded')).toBe('true');
+  });
+});
