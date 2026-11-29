@@ -1,0 +1,32 @@
+:host {
+  display: block;
+}
+
+.welcome {
+  max-width: 40rem;
+  margin: clamp(1rem, 6vh, 4rem) auto;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  border: 1px solid #e2e8f0;
+  border-radius: var(--up-radius-lg);
+  background: var(--up-background);
+  box-shadow: var(--up-shadow-soft);
+  text-align: center;
+}
+
+.welcome__crest {
+  width: clamp(6rem, 18vw, 8rem);
+  height: auto;
+}
+
+.welcome h1 {
+  margin: 1rem 0 0.75rem;
+  color: var(--up-primary);
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.welcome__lead {
+  margin: 0;
+  color: var(--up-muted);
+}

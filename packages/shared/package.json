@@ -1,0 +1,19 @@
+{
+  "name": "@up/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Contratos y tipos compartidos del Sistema de Gestión de Pasantías",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.2"
+  }
+}

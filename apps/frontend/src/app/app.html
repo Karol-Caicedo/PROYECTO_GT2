@@ -1,0 +1,27 @@
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+
+<header class="app-header">
+  <a
+    class="brand"
+    routerLink="/"
+    aria-label="Ir al inicio del Sistema de Gestión de Pasantías"
+  >
+    <img
+      class="brand__logo"
+      src="images/logo.svg"
+      alt=""
+      width="40"
+      height="40"
+    />
+    <span class="brand__name">{{ title() }}</span>
+  </a>
+  <span class="app-header__institution">Universidad del Pacífico</span>
+</header>
+
+<main id="main-content" class="app-main">
+  <router-outlet />
+</main>
+
+<footer class="app-footer">
+  <span>Universidad del Pacífico</span>
+</footer>

@@ -1,0 +1,163 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SELECTED
+}
+
+enum DocumentType {
+  RESUME
+  CERTIFICATE
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique @db.VarChar(254)
+  passwordHash String    @db.VarChar(255)
+  role         Role
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  student             Student?
+  passwordResetTokens PasswordResetToken[]
+  refreshTokens       RefreshToken[]
+
+  @@index([role])
+}
+
+model Student {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @unique @db.Uuid
+  firstName         String    @db.VarChar(120)
+  lastName          String    @db.VarChar(120)
+  career            String    @db.VarChar(120)
+  average           Float?
+  averageVerified   Boolean   @default(false)
+  averageVerifiedAt DateTime?
+  dataConsent       Boolean   @default(false)
+  dataConsentAt     DateTime?
+  phone             String?   @db.VarChar(30)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents    Document[]
+  applications Application[]
+
+  @@index([career])
+  @@index([averageVerified])
+}
+
+model Company {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @unique @db.VarChar(160)
+  contactName  String?  @db.VarChar(120)
+  contactEmail String?  @db.VarChar(254)
+  phone        String?  @db.VarChar(30)
+  address      String?  @db.VarChar(200)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  vacancies Vacancy[]
+
+  @@index([isActive])
+}
+
+model Vacancy {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  title       String   @db.VarChar(160)
+  description String   @db.Text
+  career      String   @db.VarChar(120)
+  minAverage  Float?
+  isOpen      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  applications Application[]
+
+  @@index([companyId, isOpen])
+  @@index([career, isOpen])
+}
+
+model Application {
+  id         String            @id @default(uuid()) @db.Uuid
+  studentId  String            @db.Uuid
+  vacancyId  String            @db.Uuid
+  status     ApplicationStatus @default(PENDING)
+  selectedAt DateTime?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  vacancy Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, vacancyId])
+  @@index([vacancyId, status])
+  @@index([studentId, status])
+}
+
+model Document {
+  id         String       @id @default(uuid()) @db.Uuid
+  studentId  String       @db.Uuid
+  type       DocumentType
+  fileName   String       @db.VarChar(255)
+  mimeType   String       @default("application/pdf") @db.VarChar(100)
+  sizeBytes  Int
+  storageKey String       @unique @db.VarChar(255)
+  checksum   String?      @db.VarChar(64)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, type])
+  @@index([studentId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
