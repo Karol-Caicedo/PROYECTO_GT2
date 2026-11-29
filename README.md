@@ -3,8 +3,9 @@
 Sistema de la **Universidad del Pacífico** para gestionar empresas, vacantes y postulaciones
 de estudiantes a pasantías. Monorepo con backend NestJS, frontend Angular y PostgreSQL.
 
-> **Estado:** Fase 0 completada (cimientos). La autenticación, la recuperación de contraseña,
-> el dominio y las pantallas de negocio se implementan en las fases 1 y 2.
+> **Estado:** Fase 0 completada (cimientos). Fase 1 en implementación: modelo con estado y
+> auditoría, autenticación con cookies/CSRF, recuperación de contraseña, Swagger y pantallas de
+> login. La fase 2 y el dominio completo se implementarán en sus turnos.
 
 ## Prototipo anterior
 
@@ -53,9 +54,30 @@ pnpm dev
 - Frontend: <http://localhost:4200>
 - API: <http://localhost:3000/api>
 - Salud de la API: <http://localhost:3000/api/health>
+- Swagger UI: <http://localhost:3000/api/docs>
+- OpenAPI JSON: <http://localhost:3000/api/docs-json>
 
 El backend valida la configuración al arrancar. No arrancará sin `DATABASE_URL` ni sin los
 secretos JWT de desarrollo definidos en `.env`.
+
+## Autenticación (Fase 1)
+
+- Login con email/password; el backend emite cookies `up_access` y `up_refresh` (`httpOnly`) y
+  cookie `up_csrf` con token firmado.
+- Refresh token rotativo y logout.
+- Recuperación de contraseña con token firmado, expiración y Resend (con fallback en consola en
+  desarrollo).
+- Política de contraseña: mínimo 10, máximo 128, una mayúscula, una minúscula y un número; los
+  mensajes se centralizan en `packages/shared`.
+- `PATCH /api/users/:id/status` permite habilitar/deshabilitar usuarios con auditoría y
+  salvaguardas.
+
+## Documentación OpenAPI (Fase 1)
+
+- Generar: `pnpm docs:openapi`.
+- Archivo: `docs/openapi.json`.
+- La CI genera el documento y falla si existe desalineación.
+- `SWAGGER_ENABLED` controla la disponibilidad de `/api/docs` y `/api/docs-json`.
 
 ## Credenciales demo (solo desarrollo)
 
@@ -65,8 +87,9 @@ secretos JWT de desarrollo definidos en `.env`.
 | STUDENT | `ana.torres@gmail.com` | `Estudiante2026!` |
 | STUDENT | `luis.ramirez@gmail.com` | `Estudiante2026!` |
 
-Son datos ficticios creados por el seed. **No usar en producción.** En la fase 1 se añadirán
-las pantallas de login y el flujo de autenticación.
+Son datos ficticios creados por el seed. **No usar en producción.** Las pantallas de login,
+recuperación y restablecimiento ya están implementadas en la fase 1; la política de contraseña
+está centralizada en `packages/shared`.
 
 ## Scripts raíz
 
@@ -82,6 +105,7 @@ las pantallas de login y el flujo de autenticación.
 | `pnpm db:migrate` | Aplica migraciones de Prisma en desarrollo. |
 | `pnpm db:seed` | Ejecuta el seed de desarrollo. |
 | `pnpm db:reset` | Reinicia la base y vuelve a aplicar migraciones. |
+| `pnpm docs:openapi` | Genera `docs/openapi.json` desde los controladores. |
 
 El backend también expone `pnpm --filter @up/backend test:e2e` para las pruebas e2e.
 
@@ -132,9 +156,13 @@ Decisiones detalladas en [`docs/adr/`](docs/adr/README.md).
 
 - **Fase 0:** monorepo, scaffolds, Docker, Prisma, migración inicial, seed, configuración,
   health check, tokens de diseño, shell de Angular, ADRs y CI.
-- Aún no existen login, recuperación de contraseña, guards, módulos de dominio ni pantallas
-  de estudiante/administrador.
-- El paquete compartido expone enums; se ampliará cuando existan contratos de API reales.
+- **Fase 1 implementada:** migración con estado/carrera/auditoría, autenticación con cookies,
+  refresh y CSRF, recuperación, Swagger, OpenAPI y pantallas de auth/login/forgot/reset.
+- Requisitos v2 del sistema semáforo formalizados en
+  [`docs/adr/0007-requerimientos-sistema-semáforo.md`](docs/adr/0007-requerimientos-sistema-semáforo.md).
+- Pendiente en fase 2: CRUD de usuarios, habilitar/deshabilitar UI operativa y módulos de
+  dominio.
+- El paquete compartido amplía contratos de auth; se mantiene sincronizado con backend y frontend.
 - El correo se enviará con Resend en la fase 1; sin `RESEND_API_KEY` el enlace se imprime en
   consola (solo desarrollo).
 - El almacenamiento local en disco es válido para desarrollo; producción requerirá
@@ -146,5 +174,6 @@ Decisiones detalladas en [`docs/adr/`](docs/adr/README.md).
 
 ## CI
 
-`.github/workflows/ci.yml` instala con pnpm y ejecuta lint, typecheck, tests y build en cada
-pull request.
+`.github/workflows/ci.yml` instala con pnpm, levanta PostgreSQL 17.6, ejecuta lint, typecheck,
+tests unitarios, build, genera y verifica `docs/openapi.json`, aplica migraciones y ejecuta
+pruebas e2e en cada pull request.
