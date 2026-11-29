@@ -79,13 +79,9 @@ export const routes: Routes = [
       {
         path: 'vacantes',
         loadComponent: () =>
-          import('./features/shared/placeholder-page').then(
-            (module) => module.PlaceholderPage,
+          import('./features/admin/vacancies/vacancies-page').then(
+            (module) => module.VacanciesPage,
           ),
-        data: {
-          title: 'VACANTES',
-          description: 'Gestión de vacantes activas y archivadas.',
-        },
         title: 'Vacantes | Sistema de Gestión de Pasantías',
       },
       {

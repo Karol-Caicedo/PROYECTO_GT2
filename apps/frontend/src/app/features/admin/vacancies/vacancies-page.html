@@ -1,0 +1,106 @@
+<section class="vacancies">
+  <header class="vacancies__header">
+    <div>
+      <h2 class="vacancies__title">VACANTES</h2>
+      <p class="vacancies__subtitle">
+        Crear, editar y archivar vacantes de pasantías.
+      </p>
+    </div>
+    <div class="vacancies__actions">
+      <label class="vacancies__toggle">
+        <input
+          type="checkbox"
+          [checked]="includeArchived()"
+          (change)="includeArchived.set($any($event.target).checked)"
+        />
+        Mostrar archivadas
+      </label>
+      <button type="button" class="btn btn--primary" (click)="openCreate()">
+        Nueva vacante
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="alert alert--error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="alert alert--success" role="status">{{ success() }}</p>
+  }
+
+  @if (formOpen()) {
+    <form class="vacancies__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <h3 class="vacancies__form-title">
+        {{ editingVacancy() ? 'Editar vacante' : 'Nueva vacante' }}
+      </h3>
+
+      <div class="field">
+        <label for="vacancy-company">Empresa</label>
+        <input id="vacancy-company" type="text" formControlName="companyName" />
+        @if (form.controls.companyName.touched && form.controls.companyName.invalid) {
+          <span class="field__error">El nombre de la empresa es obligatorio.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="vacancy-description">Descripción del perfil</label>
+        <textarea id="vacancy-description" rows="4" formControlName="description"></textarea>
+        @if (form.controls.description.touched && form.controls.description.invalid) {
+          <span class="field__error">La descripción del perfil es obligatoria.</span>
+        }
+      </div>
+
+      <div class="vacancies__form-actions">
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          {{ saving() ? 'Guardando...' : editingVacancy() ? 'Guardar cambios' : 'Crear vacante' }}
+        </button>
+        <button type="button" class="btn btn--ghost" (click)="closeForm()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="vacancies__empty">Cargando vacantes...</p>
+  } @else if (visibleVacancies().length === 0) {
+    <p class="vacancies__empty">No hay vacantes registradas.</p>
+  } @else {
+    <div class="vacancies__grid">
+      @for (vacancy of visibleVacancies(); track vacancy.id) {
+        <article class="vacancy-card" [class.vacancy-card--archived]="vacancy.isArchived">
+          <div class="vacancy-card__top">
+            <h3 class="vacancy-card__company">{{ vacancy.companyName }}</h3>
+            <span
+              class="status-pill"
+              [class.status-pill--active]="!vacancy.isArchived"
+              [class.status-pill--archived]="vacancy.isArchived"
+            >
+              {{ vacancy.isArchived ? 'Archivada' : 'Activa' }}
+            </span>
+          </div>
+          <p class="vacancy-card__description">{{ vacancy.description }}</p>
+          <div class="vacancy-card__actions">
+            <button
+              type="button"
+              class="btn btn--ghost btn--small"
+              (click)="openEdit(vacancy)"
+            >
+              Editar
+            </button>
+            @if (!vacancy.isArchived) {
+              <button
+                type="button"
+                class="btn btn--danger btn--small"
+                [disabled]="archivingId() === vacancy.id"
+                (click)="archive(vacancy)"
+              >
+                Archivar
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
