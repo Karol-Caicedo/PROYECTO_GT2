@@ -1,0 +1,102 @@
+<section class="history">
+  <header class="history__header">
+    <div>
+      <h2 class="history__title">HISTORIAL ESTADO POSTULACIONES</h2>
+      <p class="history__subtitle">
+        Consulta todas tus postulaciones, documentos enviados y línea de tiempo en semáforo.
+      </p>
+    </div>
+
+    <div class="history__filter">
+      <label for="history-career">Filtrar por carrera</label>
+      <select
+        id="history-career"
+        [value]="selectedCareerId()"
+        (change)="onCareerChange($any($event.target).value)"
+      >
+        <option value="">Todas las carreras</option>
+        @for (career of careers(); track career.id) {
+          <option [value]="career.id">{{ career.name }}</option>
+        }
+      </select>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="alert alert--error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="history__empty">Cargando historial...</p>
+  } @else if (applications().length === 0) {
+    <p class="history__empty">Aún no has enviado postulaciones.</p>
+  } @else {
+    <div class="history__list">
+      @for (app of applications(); track app.id) {
+        <article class="history-card">
+          <div class="history-card__top">
+            <div>
+              <h3 class="history-card__company">{{ app.vacancy.companyName }}</h3>
+              <p class="history-card__meta">
+                Fecha: {{ app.createdAt | date: 'short' }} · Promedio:
+                <strong>{{ app.average }}</strong>
+              </p>
+            </div>
+            <span
+              class="semaphore"
+              [class.semaphore--pending]="semaphoreKind(app) === 'pending'"
+              [class.semaphore--approved]="semaphoreKind(app) === 'approved'"
+              [class.semaphore--rejected]="semaphoreKind(app) === 'rejected'"
+            >
+              {{ semaphoreLabel(app) }}
+            </span>
+          </div>
+
+          @if (statusMessage(app); as message) {
+            <p class="history-card__notice" role="status">{{ message }}</p>
+          }
+
+          <p class="history-card__description">{{ app.vacancy.description }}</p>
+
+          <div class="history-card__docs">
+            <h4>Documentos adjuntos</h4>
+            <ul>
+              @for (doc of app.documents; track doc.id) {
+                <li>
+                  <span>{{ documentLabel(doc.type) }} ({{ doc.fileName }})</span>
+                  <span class="doc-links">
+                    <a
+                      [href]="documentUrl(doc.id, false)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Ver
+                    </a>
+                    <a
+                      [href]="documentUrl(doc.id, true)"
+                      [attr.download]="doc.fileName"
+                    >
+                      Descargar
+                    </a>
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <div class="history-card__timeline">
+            <h4>Línea de tiempo</h4>
+            <ol>
+              @for (event of app.events; track event.id) {
+                <li>
+                  <span class="timeline__label">{{ eventLabel(event) }}</span>
+                  <span class="timeline__date">{{ event.createdAt | date: 'short' }}</span>
+                </li>
+              }
+            </ol>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

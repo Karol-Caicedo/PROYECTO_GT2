@@ -46,25 +46,17 @@ export const routes: Routes = [
       {
         path: 'vacantes',
         loadComponent: () =>
-          import('./features/shared/placeholder-page').then(
-            (module) => module.PlaceholderPage,
+          import('./features/student/apply/apply-page').then(
+            (module) => module.ApplyPage,
           ),
-        data: {
-          title: 'POSTULARSE A VACANTES',
-          description: 'Listado de vacantes activas para postulación.',
-        },
         title: 'Postularse a vacantes | Sistema de Gestión de Pasantías',
       },
       {
         path: 'historial',
         loadComponent: () =>
-          import('./features/shared/placeholder-page').then(
-            (module) => module.PlaceholderPage,
+          import('./features/student/history/history-page').then(
+            (module) => module.HistoryPage,
           ),
-        data: {
-          title: 'HISTORIAL ESTADO POSTULACIONES',
-          description: 'Consulta del estado en semáforo e historial de postulaciones.',
-        },
         title: 'Historial de postulaciones | Sistema de Gestión de Pasantías',
       },
       { path: '', pathMatch: 'full', redirectTo: 'vacantes' },
@@ -87,24 +79,24 @@ export const routes: Routes = [
       {
         path: 'postulantes',
         loadComponent: () =>
-          import('./features/shared/placeholder-page').then(
-            (module) => module.PlaceholderPage,
+          import('./features/admin/applications/applications-page').then(
+            (module) => module.AdminApplicationsPage,
           ),
         data: {
+          view: 'UNREVIEWED',
           title: 'LISTADO POSTULANTES',
-          description: 'Revisión inicial de postulaciones recibidas.',
         },
         title: 'Listado postulantes | Sistema de Gestión de Pasantías',
       },
       {
         path: 'postulantes-cumplen',
         loadComponent: () =>
-          import('./features/shared/placeholder-page').then(
-            (module) => module.PlaceholderPage,
+          import('./features/admin/applications/applications-page').then(
+            (module) => module.AdminApplicationsPage,
           ),
         data: {
+          view: 'MET',
           title: 'LISTADO POSTULANTES QUE CUMPLEN CON CRITERIOS DEL PERFIL',
-          description: 'Evaluación de postulantes que cumplen con el perfil.',
         },
         title: 'Postulantes que cumplen | Sistema de Gestión de Pasantías',
       },
@@ -123,12 +115,12 @@ export const routes: Routes = [
       {
         path: 'aprobados',
         loadComponent: () =>
-          import('./features/shared/placeholder-page').then(
-            (module) => module.PlaceholderPage,
+          import('./features/admin/applications/applications-page').then(
+            (module) => module.AdminApplicationsPage,
           ),
         data: {
+          view: 'APPROVED',
           title: 'POSTULANTES APROBADOS',
-          description: 'Listado de estudiantes aprobados para pasantía.',
         },
         title: 'Postulantes aprobados | Sistema de Gestión de Pasantías',
       },

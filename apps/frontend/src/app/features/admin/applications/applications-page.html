@@ -1,0 +1,145 @@
+<section class="admin-apps">
+  <header class="admin-apps__header">
+    <div>
+      <h2 class="admin-apps__title">{{ pageTitle }}</h2>
+      <p class="admin-apps__subtitle">
+        Ordenado por promedio descendente.
+      </p>
+    </div>
+
+    <div class="admin-apps__filter">
+      <label for="admin-career-filter">Filtrar por carrera</label>
+      <select
+        id="admin-career-filter"
+        [value]="selectedCareerId()"
+        (change)="onCareerChange($any($event.target).value)"
+      >
+        <option value="">Todas las carreras</option>
+        @for (career of careers(); track career.id) {
+          <option [value]="career.id">{{ career.name }}</option>
+        }
+      </select>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="alert alert--error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="alert alert--success" role="status">{{ success() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="admin-apps__empty">Cargando postulantes...</p>
+  } @else if (applications().length === 0) {
+    <p class="admin-apps__empty">No hay postulaciones en esta vista.</p>
+  } @else {
+    <div class="admin-apps__table-wrap">
+      <table class="admin-apps__table">
+        <thead>
+          <tr>
+            <th>id_estudiante</th>
+            <th>Nombre completo</th>
+            <th>Carrera</th>
+            <th>Vacante / Empresa</th>
+            <th>Promedio</th>
+            @if (view !== 'APPROVED') {
+              <th>Documentos PDF</th>
+            }
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (app of applications(); track app.id) {
+            <tr>
+              <td>{{ app.student.code }}</td>
+              <td>{{ app.student.fullName }}</td>
+              <td>{{ app.student.career.name }}</td>
+              <td>{{ app.vacancy.companyName }}</td>
+              <td><strong>{{ app.average }}</strong></td>
+              @if (view !== 'APPROVED') {
+                <td>
+                  <div class="doc-list">
+                    @for (doc of app.documents; track doc.id) {
+                      <span class="doc-item">
+                        {{ documentShortLabel(doc.type) }}:
+                        <a
+                          [href]="documentUrl(doc.id, false)"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Ver
+                        </a>
+                        /
+                        <a
+                          [href]="documentUrl(doc.id, true)"
+                          [attr.download]="doc.fileName"
+                        >
+                          Descargar
+                        </a>
+                      </span>
+                    }
+                  </div>
+                </td>
+              }
+              <td class="admin-apps__actions">
+                @if (view === 'UNREVIEWED') {
+                  <button
+                    type="button"
+                    class="btn btn--success btn--small"
+                    [disabled]="busyId() === app.id"
+                    (click)="reviewCriteria(app, true)"
+                  >
+                    Cumple: Sí
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--danger btn--small"
+                    [disabled]="busyId() === app.id"
+                    (click)="reviewCriteria(app, false)"
+                  >
+                    Cumple: No
+                  </button>
+                } @else if (view === 'MET') {
+                  <button
+                    type="button"
+                    class="btn btn--success btn--small"
+                    [disabled]="busyId() === app.id"
+                    (click)="changeStatus(app, 'APPROVED')"
+                  >
+                    Aprobar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--danger btn--small"
+                    [disabled]="busyId() === app.id"
+                    (click)="changeStatus(app, 'REJECTED')"
+                  >
+                    Rechazar
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn btn--ghost btn--small"
+                    [disabled]="busyId() === app.id"
+                    (click)="changeStatus(app, 'PENDING')"
+                  >
+                    Revertir a pendiente
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--danger btn--small"
+                    [disabled]="busyId() === app.id"
+                    (click)="changeStatus(app, 'REJECTED')"
+                  >
+                    Rechazar
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
