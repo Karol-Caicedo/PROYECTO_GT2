@@ -103,13 +103,9 @@ export const routes: Routes = [
       {
         path: 'enviar-hojas-de-vida',
         loadComponent: () =>
-          import('./features/shared/placeholder-page').then(
-            (module) => module.PlaceholderPage,
+          import('./features/admin/send-resumes/send-resumes-page').then(
+            (module) => module.SendResumesPage,
           ),
-        data: {
-          title: 'ENVIAR HOJAS DE VIDA',
-          description: 'Envío de hojas de vida desde la cuenta SMTP del administrador.',
-        },
         title: 'Enviar hojas de vida | Sistema de Gestión de Pasantías',
       },
       {

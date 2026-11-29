@@ -9,3 +9,5 @@ process.env.CSRF_SECRET ??= 'test-csrf-secret-with-at-least-32-characters';
 process.env.ALLOWED_EMAIL_DOMAINS ??= 'gmail.com';
 process.env.SWAGGER_ENABLED ??= 'true';
 process.env.MAIL_FROM ??= 'Pasantías UP <no-reply@example.com>';
+process.env.MAIL_CREDENTIALS_ENCRYPTION_KEY ??=
+  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';

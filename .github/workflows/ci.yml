@@ -3,17 +3,29 @@ name: CI
 on:
   push:
     branches:
-      - main
+      - fase-2-a-5
+
   pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   quality:
     name: Lint, typecheck, tests y build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      DATABASE_URL: postgresql://practicas:practicas_dev@localhost:5432/practicas?schema=public
 
     services:
       db:
@@ -25,7 +37,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U practicas -d practicas"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -79,13 +91,12 @@ jobs:
         env:
           NODE_ENV: development
 
-      - name: Pruebas e2e
+      - name: Pruebas E2E
         run: pnpm --filter @up/backend test:e2e
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://practicas:practicas_dev@localhost:5432/practicas?schema=public
           JWT_ACCESS_SECRET: test-access-secret-with-at-least-32-characters
           JWT_REFRESH_SECRET: test-refresh-secret-with-at-least-32-characters
           CSRF_SECRET: test-csrf-secret-with-at-least-32-characters
-          SWAGGER_ENABLED: "true"
-          MAIL_FROM: Pasantías UP <no-reply@example.com>
+          SWAGGER_ENABLED: 'true'
+          MAIL_FROM: 'Pasantías UP <no-reply@example.com>'

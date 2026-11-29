@@ -23,6 +23,11 @@ export interface AppConfiguration {
     resendApiKey: string | null;
     from: string;
   };
+  adminMail: {
+    encryptionKeyBase64: string | null;
+    smtpAllowedHosts: string[];
+    maxTotalAttachmentBytes: number;
+  };
   storage: {
     directory: string;
   };
@@ -121,6 +126,17 @@ export default function configuration(): AppConfiguration {
     mail: {
       resendApiKey: process.env.RESEND_API_KEY || null,
       from: process.env.MAIL_FROM ?? 'Pasantías UP <no-reply@example.com>',
+    },
+    adminMail: {
+      encryptionKeyBase64:
+        process.env.MAIL_CREDENTIALS_ENCRYPTION_KEY?.trim() || null,
+      smtpAllowedHosts: parseList(process.env.SMTP_ALLOWED_HOSTS, []).map(
+        (host) => host.toLowerCase(),
+      ),
+      maxTotalAttachmentBytes: Number.parseInt(
+        process.env.ADMIN_MAIL_MAX_TOTAL_BYTES ?? String(15 * 1024 * 1024),
+        10,
+      ),
     },
     storage: {
       directory: process.env.STORAGE_DIR ?? './storage',

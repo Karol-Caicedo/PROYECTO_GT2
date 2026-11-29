@@ -8,6 +8,7 @@ function baseEnv(overrides: Record<string, string | undefined> = {}) {
     JWT_ACCESS_SECRET: 'a'.repeat(32),
     JWT_REFRESH_SECRET: 'b'.repeat(32),
     CSRF_SECRET: 'c'.repeat(32),
+    MAIL_CREDENTIALS_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
     ADMIN_BOOTSTRAP_EMAIL: 'bootstrap.test@gmail.com',
     ADMIN_BOOTSTRAP_PASSWORD: 'Bootstrap123!',
     ADMIN_BOOTSTRAP_FULL_NAME: 'Admin Bootstrap Test',
@@ -67,5 +68,15 @@ describe('validationSchema', () => {
       'ADMIN_BOOTSTRAP_PASSWORD no cumple la política de contraseñas',
     );
     expect(result.error?.message).not.toContain(weakSecret);
+  });
+
+  it('rechaza MAIL_CREDENTIALS_ENCRYPTION_KEY si no decodifica a 32 bytes', () => {
+    const result = validationSchema.validate(
+      baseEnv({ MAIL_CREDENTIALS_ENCRYPTION_KEY: 'dGVzdA==' }),
+    );
+    expect(result.error).toBeDefined();
+    expect(result.error?.message).toContain(
+      'MAIL_CREDENTIALS_ENCRYPTION_KEY debe ser una clave de 32 bytes',
+    );
   });
 });

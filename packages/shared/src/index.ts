@@ -216,3 +216,52 @@ export interface ReviewCriteriaRequest {
 export interface UpdateApplicationStatusRequest {
   status: ApplicationStatus;
 }
+
+export const SMTP_PRESETS = ['GMAIL', 'OUTLOOK', 'CUSTOM'] as const;
+export type SmtpPreset = (typeof SMTP_PRESETS)[number];
+
+export const OUTGOING_EMAIL_STATUSES = ['SENT', 'FAILED'] as const;
+export type OutgoingEmailStatus = (typeof OUTGOING_EMAIL_STATUSES)[number];
+
+export interface SmtpConnectionSummary {
+  id: string;
+  preset: SmtpPreset;
+  host: string;
+  port: number;
+  username: string;
+  senderName: string;
+  lastVerifiedAt: string | null;
+  lastUsedAt: string | null;
+  updatedAt: string;
+}
+
+export interface SmtpConnectionStateResponse {
+  configured: boolean;
+  connection: SmtpConnectionSummary | null;
+}
+
+export interface UpsertSmtpConnectionRequest {
+  preset: SmtpPreset;
+  host?: string;
+  port?: number;
+  username: string;
+  password?: string;
+  senderName: string;
+}
+
+export interface OutgoingEmailAttachmentSummary {
+  id: string;
+  fileName: string;
+  sizeBytes: number;
+}
+
+export interface OutgoingEmailSummary {
+  id: string;
+  recipients: string[];
+  subject: string;
+  body: string;
+  status: OutgoingEmailStatus;
+  errorMessage: string | null;
+  createdAt: string;
+  attachments: OutgoingEmailAttachmentSummary[];
+}

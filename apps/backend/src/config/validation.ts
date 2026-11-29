@@ -27,6 +27,29 @@ export const validationSchema = Joi.object({
   PASSWORD_RESET_TTL_MINUTES: Joi.number().integer().min(5).max(1440).default(30),
   RESEND_API_KEY: Joi.string().allow('').optional(),
   MAIL_FROM: Joi.string().default('Pasantías UP <no-reply@example.com>'),
+  MAIL_CREDENTIALS_ENCRYPTION_KEY: Joi.string()
+    .when('NODE_ENV', {
+      is: 'production',
+      then: Joi.string().required(),
+      otherwise: Joi.string().optional().allow(''),
+    })
+    .custom((value: string, helpers) => {
+      if (!value) {
+        return value;
+      }
+      const decoded = Buffer.from(value, 'base64');
+      return decoded.length === 32 ? value : helpers.error('any.invalid');
+    })
+    .messages({
+      'any.invalid':
+        'MAIL_CREDENTIALS_ENCRYPTION_KEY debe ser una clave de 32 bytes codificada en base64.',
+    }),
+  SMTP_ALLOWED_HOSTS: Joi.string().allow('').optional(),
+  ADMIN_MAIL_MAX_TOTAL_BYTES: Joi.number()
+    .integer()
+    .min(1024)
+    .max(50 * 1024 * 1024)
+    .default(15 * 1024 * 1024),
   STORAGE_DIR: Joi.string().default('./storage'),
   SWAGGER_ENABLED: Joi.boolean().optional(),
   ADMIN_BOOTSTRAP_EMAIL: requiredUnlessTest(Joi.string().email().max(254)),
