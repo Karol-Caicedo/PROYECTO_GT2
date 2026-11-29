@@ -1,22 +1,17 @@
 # Contexto real del proyecto
 
 - **Rama activa:** `feat/fases-2-a-5` (creada desde `main` tras fusionar el PR #1).
-- **Última fase aprobada:** Fase 1.5 (pendiente de iniciar Fase 2).
+- **Última fase aprobada:** Fase 2 (pendiente de iniciar Fase 3).
 - **Estado de la base de datos:** PostgreSQL local con 3 migraciones aplicadas (`init`, `user_status_careers_audit`, `add_bootstrap_audit_actions`). El seed demo solo se ejecuta con `NODE_ENV=development`.
 - **Conteo de pruebas verificado:**
-  - Backend unitarias (`vitest run`): 21 pruebas pasando.
-  - Frontend unitarias (`ng test --watch=false`): 5 archivos, 14 pruebas pasando.
-  - Backend e2e (`vitest run --config ./vitest.config.e2e.ts` contra PostgreSQL): 6 archivos, 17 pruebas pasando.
+  - Backend unitarias (`vitest run`): 7 archivos, 22 pruebas pasando.
+  - Frontend unitarias (`ng test --watch=false`): 8 archivos, 18 pruebas pasando.
+  - Backend e2e (`vitest run --config ./vitest.config.e2e.ts` contra PostgreSQL): 7 archivos, 19 pruebas pasando.
 - **Estado de módulos y puertos:**
   - `MailService` (Resend para recuperación de contraseña): implementado.
   - `BootstrapAdminService`: implementado con bloqueo asesor `pg_advisory_xact_lock`, validación Joi y soporte de emergencia `ADMIN_BOOTSTRAP_RESET=true`.
+  - `CareersModule` (`GET /api/careers`) y `UsersModule` (`GET/POST /api/users`, `PATCH /api/users/:id`, `PATCH /api/users/:id/status`): implementados.
+  - Frontend: shell con menú hamburguesa y panel lateral por rol (`ESTUDIANTE` con 2 vistas y `ADMINISTRADOR` con 6 vistas), `roleGuard`, rutas protegidas y vista `USUARIOS` completa (crear, editar con lápiz, habilitar/deshabilitar).
   - `StorageService`: aún inexistente (planificado para la Fase 3).
-  - Gestión de usuarios (CRUD) y menús por rol: pendientes (Fase 2).
   - Dominio v3 (vacantes, postulaciones, flujo semáforo): pendiente (Fases 3–4).
   - Envío SMTP de hojas de vida por admin: pendiente (Fase 5).
-- **Correcciones aplicadas en Fase 1.5:**
-  - Pantallas de login, olvido y restablecimiento alineadas al diseño de referencia ("SISTEMA DE GESTIÓN DE PASANTÍAS", etiquetas y validadores reales).
-  - `ALLOWED_EMAIL_DOMAINS` implementado y probado (`email-domain.ts`).
-  - Carrera del último administrador activo protegida con `SELECT ... FOR UPDATE` en transacción y verificada con pruebas de concurrencia e2e.
-  - `@up/shared` configurado con salida ESM limpia (`type: "module"` y `exports`), eliminando el warning CommonJS en Angular.
-  - `AuthService.restoreSession()` consulta `/api/auth/me` (con refresco automático en 401) en lugar de inferir sesión por la cookie CSRF.
