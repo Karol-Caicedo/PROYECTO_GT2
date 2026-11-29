@@ -26,6 +26,13 @@ export interface AppConfiguration {
   storage: {
     directory: string;
   };
+  bootstrap: {
+    adminEmail: string | null;
+    adminPassword: string | null;
+    adminFullName: string | null;
+    adminCode: string | null;
+    reset: boolean;
+  };
   swagger: {
     enabled: boolean;
   };
@@ -117,6 +124,13 @@ export default function configuration(): AppConfiguration {
     },
     storage: {
       directory: process.env.STORAGE_DIR ?? './storage',
+    },
+    bootstrap: {
+      adminEmail: process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase() ?? null,
+      adminPassword: process.env.ADMIN_BOOTSTRAP_PASSWORD ?? null,
+      adminFullName: process.env.ADMIN_BOOTSTRAP_FULL_NAME?.trim() ?? null,
+      adminCode: process.env.ADMIN_BOOTSTRAP_CODE?.trim() ?? null,
+      reset: parseBoolean(process.env.ADMIN_BOOTSTRAP_RESET, false),
     },
     swagger: {
       enabled: parseBoolean(

@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BootstrapModule } from './bootstrap/bootstrap.module.js';
 import { SecurityModule } from './common/security/security.module.js';
 import { CsrfGuard } from './common/guards/csrf.guard.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
@@ -32,6 +33,7 @@ import { UsersModule } from './users/users.module.js';
     }),
     PrismaModule,
     SecurityModule,
+    BootstrapModule,
     AuthModule,
     UsersModule,
     HealthModule,

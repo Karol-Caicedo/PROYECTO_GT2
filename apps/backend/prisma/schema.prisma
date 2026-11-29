@@ -21,6 +21,8 @@ enum UserStatus {
 enum AuditAction {
   USER_DISABLED
   USER_ENABLED
+  ADMIN_BOOTSTRAPPED
+  ADMIN_BOOTSTRAP_RESET
 }
 
 enum ApplicationStatus {

@@ -1,4 +1,12 @@
 import Joi from 'joi';
+import { validatePasswordPolicy } from '@up/shared';
+
+const requiredUnlessTest = (schema: Joi.StringSchema): Joi.StringSchema =>
+  schema.when('NODE_ENV', {
+    is: 'test',
+    then: schema.optional().allow(''),
+    otherwise: schema.required(),
+  });
 
 export const validationSchema = Joi.object({
   NODE_ENV: Joi.string()
@@ -21,4 +29,22 @@ export const validationSchema = Joi.object({
   MAIL_FROM: Joi.string().default('Pasantías UP <no-reply@example.com>'),
   STORAGE_DIR: Joi.string().default('./storage'),
   SWAGGER_ENABLED: Joi.boolean().optional(),
+  ADMIN_BOOTSTRAP_EMAIL: requiredUnlessTest(Joi.string().email().max(254)),
+  ADMIN_BOOTSTRAP_PASSWORD: requiredUnlessTest(Joi.string().max(128))
+    .custom((value: string, helpers) => {
+      if (!value) {
+        return value;
+      }
+
+      return validatePasswordPolicy(value).length > 0
+        ? helpers.error('any.invalid')
+        : value;
+    })
+    .messages({
+      'any.invalid':
+        'ADMIN_BOOTSTRAP_PASSWORD no cumple la política de contraseñas (10–128 caracteres, mayúscula, minúscula y número).',
+    }),
+  ADMIN_BOOTSTRAP_FULL_NAME: requiredUnlessTest(Joi.string().max(200)),
+  ADMIN_BOOTSTRAP_CODE: requiredUnlessTest(Joi.string().max(50)),
+  ADMIN_BOOTSTRAP_RESET: Joi.boolean().default(false),
 }).unknown(true);

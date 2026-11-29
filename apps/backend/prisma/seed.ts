@@ -43,6 +43,13 @@ function getCareerId(careers: Map<string, string>, name: string): string {
 }
 
 async function main() {
+  if (process.env.NODE_ENV !== 'development') {
+    console.log(
+      'Seed omitido: los datos demo solo se cargan con NODE_ENV=development.',
+    );
+    return;
+  }
+
   const [adminHash, studentHash] = await Promise.all([
     argon2.hash(DEMO_PASSWORD, ARGON2_OPTIONS),
     argon2.hash(STUDENT_PASSWORD, ARGON2_OPTIONS),
