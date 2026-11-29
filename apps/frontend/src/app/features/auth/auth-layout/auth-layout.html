@@ -1,0 +1,20 @@
+<div class="auth">
+  <img class="auth__background" src="images/universidad.jpg" alt="" aria-hidden="true" />
+  <div class="auth__overlay" aria-hidden="true"></div>
+
+  <main class="auth__card">
+    <img
+      class="auth__crest"
+      src="images/escudo.png"
+      alt="Escudo de la Universidad del Pacífico"
+      width="128"
+      height="134"
+    />
+    <h1 class="auth__title">{{ title() }}</h1>
+    @if (subtitle()) {
+      <p class="auth__subtitle">{{ subtitle() }}</p>
+    }
+
+    <ng-content />
+  </main>
+</div>

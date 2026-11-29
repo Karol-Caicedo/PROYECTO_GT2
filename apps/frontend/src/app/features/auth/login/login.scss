@@ -1,0 +1,83 @@
+:host {
+  display: block;
+}
+
+.auth__form {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  text-align: left;
+}
+
+.auth__label {
+  color: var(--up-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.auth__input {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--up-border);
+  border-radius: var(--up-radius-sm);
+  background: #ffffff;
+  color: var(--up-text);
+  outline: none;
+}
+
+.auth__input:focus-visible {
+  outline: 3px solid var(--up-focus);
+  outline-offset: 2px;
+}
+
+.auth__password {
+  position: relative;
+}
+
+.auth__password .auth__input {
+  padding-right: 3rem;
+}
+
+.auth__eye {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--up-primary);
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.auth__error {
+  margin: 0;
+  color: var(--up-error);
+  font-size: 0.85rem;
+}
+
+.auth__submit {
+  margin-top: 0.5rem;
+  border: 0;
+  border-radius: var(--up-radius-sm);
+  background: var(--up-primary);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 0.8rem 1rem;
+  cursor: pointer;
+}
+
+.auth__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth__forgot {
+  color: var(--up-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: right;
+  text-decoration: none;
+}

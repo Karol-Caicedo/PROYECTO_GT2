@@ -1,0 +1,63 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { AuthService } from './auth.service';
+import { CSRF_COOKIE } from './csrf';
+
+describe('AuthService', () => {
+  let service: AuthService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+
+    service = TestBed.inject(AuthService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+    service.clear();
+    document.cookie = '';
+  });
+
+  it('mantiene la sesión autenticada a partir de la respuesta del login', () => {
+    document.cookie = `${CSRF_COOKIE}=token-test`;
+    service.login('ana.torres@gmail.com', 'Estudiante2026!').subscribe();
+
+    const req = httpMock.expectOne((request) =>
+      request.url.includes('/auth/login'),
+    );
+    req.flush({
+      user: {
+        id: 'student-id',
+        email: 'ana.torres@gmail.com',
+        fullName: 'Ana Torres',
+        role: 'STUDENT',
+        code: 'EST-001',
+        studentCode: 'EST-001',
+        adminCode: null,
+        status: 'ACTIVE',
+        career: null,
+      },
+    });
+
+    expect(service.isAuthenticated()).toBe(true);
+    expect(service.currentUser()?.email).toBe('ana.torres@gmail.com');
+  });
+
+  it('cierra la sesión y limpia el estado actual', () => {
+    service.clear();
+    expect(service.isAuthenticated()).toBe(false);
+
+    service.logout().subscribe();
+    const req = httpMock.expectOne((request) =>
+      request.url.includes('/auth/logout'),
+    );
+    req.flush({ message: 'Sesión cerrada correctamente.' });
+
+    expect(service.isAuthenticated()).toBe(false);
+  });
+});
