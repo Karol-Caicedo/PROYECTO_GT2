@@ -15,7 +15,12 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 export const DOCUMENT_TYPES = ['RESUME', 'CERTIFICATE'] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
-export const AUDIT_ACTIONS = ['USER_DISABLED', 'USER_ENABLED'] as const;
+export const AUDIT_ACTIONS = [
+  'USER_DISABLED',
+  'USER_ENABLED',
+  'ADMIN_BOOTSTRAPPED',
+  'ADMIN_BOOTSTRAP_RESET',
+] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export const PASSWORD_MIN_LENGTH = 10;

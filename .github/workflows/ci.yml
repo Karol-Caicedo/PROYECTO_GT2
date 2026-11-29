@@ -76,6 +76,8 @@ jobs:
 
       - name: Cargar datos de desarrollo
         run: pnpm --filter @up/backend db:seed
+        env:
+          NODE_ENV: development
 
       - name: Pruebas e2e
         run: pnpm --filter @up/backend test:e2e
