@@ -1,6 +1,9 @@
 export const ROLES = ['ADMIN', 'STUDENT'] as const;
 export type Role = (typeof ROLES)[number];
 
+export const USER_STATUSES = ['ACTIVE', 'DISABLED'] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
+
 export const APPLICATION_STATUSES = [
   'PENDING',
   'APPROVED',
@@ -11,3 +14,84 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 export const DOCUMENT_TYPES = ['RESUME', 'CERTIFICATE'] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
+
+export const AUDIT_ACTIONS = ['USER_DISABLED', 'USER_ENABLED'] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+export const PASSWORD_MIN_LENGTH = 10;
+export const PASSWORD_MAX_LENGTH = 128;
+export const PASSWORD_POLICY_DESCRIPTION =
+  'Mínimo 10 caracteres, máximo 128, con al menos una mayúscula, una minúscula y un número.';
+
+export function validatePasswordPolicy(password: string): string[] {
+  const errors: string[] = [];
+
+  if (password.length < PASSWORD_MIN_LENGTH) {
+    errors.push(
+      `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`,
+    );
+  }
+
+  if (password.length > PASSWORD_MAX_LENGTH) {
+    errors.push(
+      `La contraseña no puede superar los ${PASSWORD_MAX_LENGTH} caracteres.`,
+    );
+  }
+
+  if (!/[A-Z]/.test(password)) {
+    errors.push('La contraseña debe incluir al menos una mayúscula.');
+  }
+
+  if (!/[a-z]/.test(password)) {
+    errors.push('La contraseña debe incluir al menos una minúscula.');
+  }
+
+  if (!/\d/.test(password)) {
+    errors.push('La contraseña debe incluir al menos un número.');
+  }
+
+  return errors;
+}
+
+export interface CareerSummary {
+  id: string;
+  name: string;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: Role;
+  code: string;
+  studentCode: string | null;
+  adminCode: string | null;
+  status: UserStatus;
+  career: CareerSummary | null;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  user: AuthUser;
+}
+
+export interface CsrfResponse {
+  csrfToken: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  password: string;
+}
+
+export interface MessageResponse {
+  message: string;
+}
