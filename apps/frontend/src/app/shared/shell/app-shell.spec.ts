@@ -7,17 +7,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../core/auth/auth.service';
 import { AppShell } from './app-shell';
 
-function makeUser(role: 'ADMIN' | 'STUDENT'): AuthUser {
+function makeUser(role: 'SUPER_ADMIN' | 'CAREER_ADMIN' | 'STUDENT'): AuthUser {
   return {
     id: '11111111-1111-4111-8111-111111111111',
     email: 'user@gmail.com',
     fullName: 'Usuario Prueba',
     role,
-    code: role === 'ADMIN' ? 'ADM-001' : 'EST-001',
+    code: role !== 'STUDENT' ? 'ADM-001' : 'EST-001',
     studentCode: role === 'STUDENT' ? 'EST-001' : null,
-    adminCode: role === 'ADMIN' ? 'ADM-001' : null,
+    adminCode: role !== 'STUDENT' ? 'ADM-001' : null,
     status: 'ACTIVE',
     career: role === 'STUDENT' ? { id: 'c1', name: 'Carrera A' } : null,
+    careerIds: role === 'CAREER_ADMIN' ? ['c1'] : [],
+    careers: role === 'CAREER_ADMIN' ? [{ id: 'c1', name: 'Carrera A' }] : [],
   };
 }
 
@@ -53,7 +55,7 @@ describe('AppShell', () => {
   });
 
   it('muestra las 6 vistas requeridas para ADMINISTRADOR y alterna el menú hamburguesa', async () => {
-    const userSignal = signal<AuthUser | null>(makeUser('ADMIN'));
+    const userSignal = signal<AuthUser | null>(makeUser('SUPER_ADMIN'));
 
     await TestBed.configureTestingModule({
       imports: [AppShell],

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, input, OnInit, signal } from '@angular/core';
 import type {
   CareerCatalogItem,
   CatalogImportConfirmResponse,
@@ -21,6 +21,8 @@ type ImportWizardStep = 'upload' | 'preview' | 'summary';
 })
 export class CatalogTab implements OnInit {
   private readonly catalogApi = inject(CatalogApiService);
+
+  readonly readOnly = input(false);
 
   readonly careers = signal<CareerCatalogItem[]>([]);
   readonly careersPage = signal(1);

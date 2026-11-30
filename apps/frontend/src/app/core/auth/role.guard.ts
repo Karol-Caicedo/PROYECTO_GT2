@@ -1,13 +1,13 @@
 import { inject } from '@angular/core';
 import { Router, type CanActivateFn } from '@angular/router';
-import type { Role } from '@up/shared';
+import { isAdminRole, type Role } from '@up/shared';
 import { AuthService } from './auth.service';
 
 export function defaultRouteForRole(role: Role): string {
-  return role === 'ADMIN' ? '/admin/inicio' : '/estudiante/vacantes';
+  return isAdminRole(role) ? '/admin/inicio' : '/estudiante/vacantes';
 }
 
-export function roleGuard(allowedRole: Role): CanActivateFn {
+export function roleGuard(...allowedRoles: Role[]): CanActivateFn {
   return () => {
     const auth = inject(AuthService);
     const router = inject(Router);
@@ -17,7 +17,7 @@ export function roleGuard(allowedRole: Role): CanActivateFn {
       return router.createUrlTree(['/login']);
     }
 
-    if (user.role !== allowedRole) {
+    if (!allowedRoles.includes(user.role)) {
       return router.createUrlTree([defaultRouteForRole(user.role)]);
     }
 

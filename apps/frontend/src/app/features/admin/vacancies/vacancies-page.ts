@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { VacancySummary } from '@up/shared';
+import type { CareerSummary, VacancySummary } from '@up/shared';
+import { AuthService } from '../../../core/auth/auth.service';
+import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
 
@@ -15,10 +17,14 @@ import { PaginatedControls } from '../../../shared/pagination/paginated-controls
 export class VacanciesPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly vacanciesApi = inject(VacanciesApiService);
+  private readonly auth = inject(AuthService, { optional: true });
+  private readonly usersApi = inject(UsersApiService, { optional: true });
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly router = inject(Router, { optional: true });
 
   readonly vacancies = signal<VacancySummary[]>([]);
+  readonly careers = signal<CareerSummary[]>([]);
+  readonly selectedCareerId = signal('');
   readonly includeArchived = signal(false);
   readonly page = signal(1);
   readonly pageSize = signal(20);
@@ -33,8 +39,35 @@ export class VacanciesPage implements OnInit {
   readonly success = signal('');
 
   readonly visibleVacancies = this.vacancies;
+  readonly isSuperAdmin = computed(() => this.auth?.currentUser()?.role === 'SUPER_ADMIN');
+  readonly availableCareers = computed(() => {
+    const user = this.auth?.currentUser();
+    if (user?.role === 'CAREER_ADMIN') {
+      return user.careers;
+    }
+    return this.careers();
+  });
+  readonly showCareerFilter = computed(
+    () => this.isSuperAdmin() || this.availableCareers().length > 1,
+  );
+  readonly viewingScopeText = computed(() => {
+    const selected = this.selectedCareerId();
+    if (selected) {
+      const match = this.availableCareers().find((c) => c.id === selected);
+      return `Estás viendo: ${match?.name ?? 'Carrera seleccionada'}`;
+    }
+    const user = this.auth?.currentUser();
+    if (user?.role === 'CAREER_ADMIN') {
+      if (user.careers.length === 0) {
+        return 'Estás viendo: Sin carreras asignadas';
+      }
+      return `Estás viendo: ${user.careers.map((c) => c.name).join(', ')}`;
+    }
+    return 'Estás viendo: Todas las carreras';
+  });
 
   readonly form = this.fb.nonNullable.group({
+    careerId: ['', [Validators.required]],
     companyName: ['', [Validators.required, Validators.maxLength(160)]],
     description: ['', [Validators.required]],
     closesAt: [''],
@@ -52,6 +85,13 @@ export class VacanciesPage implements OnInit {
       );
       this.searchTerm.set(params.get('q') ?? '');
       this.includeArchived.set(params.get('includeArchived') === 'true');
+      this.selectedCareerId.set(params.get('careerId') ?? '');
+    }
+    if (this.auth?.currentUser()?.role !== 'CAREER_ADMIN' && this.usersApi) {
+      this.usersApi.listCareers().subscribe({
+        next: (list) => this.careers.set(list),
+        error: () => undefined,
+      });
     }
     this.loadVacancies();
   }
@@ -65,6 +105,7 @@ export class VacanciesPage implements OnInit {
         page: this.page(),
         pageSize: this.pageSize(),
         q: this.searchTerm() || undefined,
+        careerId: this.selectedCareerId() || undefined,
       })
       .subscribe({
         next: (res) => {
@@ -79,6 +120,13 @@ export class VacanciesPage implements OnInit {
           this.error.set('No se pudieron cargar las vacantes.');
         },
       });
+  }
+
+  onCareerFilterChange(careerId: string): void {
+    this.selectedCareerId.set(careerId);
+    this.page.set(1);
+    this.syncQueryParams();
+    this.loadVacancies();
   }
 
   onToggleArchived(checked: boolean): void {
@@ -119,6 +167,7 @@ export class VacanciesPage implements OnInit {
         pageSize: this.pageSize() !== 20 ? this.pageSize() : null,
         q: this.searchTerm() || null,
         includeArchived: this.includeArchived() ? 'true' : null,
+        careerId: this.selectedCareerId() || null,
       },
       queryParamsHandling: 'merge',
       replaceUrl: true,
@@ -129,12 +178,21 @@ export class VacanciesPage implements OnInit {
     this.editingVacancy.set(null);
     this.error.set('');
     this.success.set('');
+    const careers = this.availableCareers();
+    const defaultCareerId =
+      careers.length === 1 ? careers[0].id : this.selectedCareerId();
     this.form.reset({
+      careerId: defaultCareerId,
       companyName: '',
       description: '',
       closesAt: '',
       slots: '',
     });
+    if (this.auth?.currentUser()?.role === 'CAREER_ADMIN' && careers.length === 1) {
+      this.form.controls.careerId.disable();
+    } else {
+      this.form.controls.careerId.enable();
+    }
     this.formOpen.set(true);
   }
 
@@ -143,11 +201,13 @@ export class VacanciesPage implements OnInit {
     this.error.set('');
     this.success.set('');
     this.form.reset({
+      careerId: vacancy.careerId,
       companyName: vacancy.companyName,
       description: vacancy.description,
       closesAt: this.toDateInputValue(vacancy.closesAt),
       slots: vacancy.slots !== null && vacancy.slots !== undefined ? String(vacancy.slots) : '',
     });
+    this.form.controls.careerId.disable();
     this.formOpen.set(true);
   }
 
@@ -165,7 +225,7 @@ export class VacanciesPage implements OnInit {
     const raw = this.form.getRawValue();
     const closesAtTrimmed = raw.closesAt.trim();
     const slotsTrimmed = String(raw.slots ?? '').trim();
-    const payload = {
+    const basePayload = {
       companyName: raw.companyName.trim(),
       description: raw.description.trim(),
       closesAt: closesAtTrimmed ? closesAtTrimmed : null,
@@ -177,7 +237,7 @@ export class VacanciesPage implements OnInit {
     this.success.set('');
 
     if (editing) {
-      this.vacanciesApi.updateVacancy(editing.id, payload).subscribe({
+      this.vacanciesApi.updateVacancy(editing.id, basePayload).subscribe({
         next: (updated) => {
           this.vacancies.update((list) =>
             list.map((v) => (v.id === updated.id ? updated : v)),
@@ -195,7 +255,12 @@ export class VacanciesPage implements OnInit {
       return;
     }
 
-    this.vacanciesApi.createVacancy(payload).subscribe({
+    this.vacanciesApi
+      .createVacancy({
+        ...basePayload,
+        careerId: raw.careerId,
+      })
+      .subscribe({
       next: (created) => {
         this.vacancies.update((list) => [created, ...list]);
         this.saving.set(false);

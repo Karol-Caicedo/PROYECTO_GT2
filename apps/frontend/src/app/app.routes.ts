@@ -66,7 +66,7 @@ export const routes: Routes = [
     path: 'admin',
     loadComponent: () =>
       import('./shared/shell/app-shell').then((module) => module.AppShell),
-    canActivate: [authGuard, roleGuard('ADMIN')],
+    canActivate: [authGuard, roleGuard('SUPER_ADMIN', 'CAREER_ADMIN')],
     children: [
       {
         path: 'inicio',

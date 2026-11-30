@@ -6,11 +6,13 @@
         Importa primero las carreras y luego sus asignaturas mediante CSV. Los registros en desuso se archivan sin eliminarse.
       </p>
     </div>
-    <div class="catalog-tab__actions">
-      <button type="button" class="btn btn--primary" (click)="openWizard('careers')">
-        Importar CSV
-      </button>
-    </div>
+    @if (!readOnly()) {
+      <div class="catalog-tab__actions">
+        <button type="button" class="btn btn--primary" (click)="openWizard('careers')">
+          Importar CSV
+        </button>
+      </div>
+    }
   </div>
 
   @if (error()) {
@@ -219,14 +221,18 @@
                 <td>{{ career.activeSubjectsCount }}</td>
                 <td>{{ career.status === 'ACTIVE' ? 'Activa' : 'Archivada' }}</td>
                 <td>
-                  <button
-                    type="button"
-                    class="btn btn--ghost btn--small"
-                    [disabled]="busyCareerId() === career.id"
-                    (click)="toggleCareerStatus(career)"
-                  >
-                    {{ career.status === 'ACTIVE' ? 'Archivar' : 'Restaurar' }}
-                  </button>
+                  @if (!readOnly()) {
+                    <button
+                      type="button"
+                      class="btn btn--ghost btn--small"
+                      [disabled]="busyCareerId() === career.id"
+                      (click)="toggleCareerStatus(career)"
+                    >
+                      {{ career.status === 'ACTIVE' ? 'Archivar' : 'Restaurar' }}
+                    </button>
+                  } @else {
+                    <span>Solo lectura</span>
+                  }
                 </td>
               </tr>
             }
@@ -293,14 +299,18 @@
                 <td>{{ subject.careerCode ? subject.careerCode + ' — ' + subject.careerName : subject.careerName }}</td>
                 <td>{{ subject.status === 'ACTIVE' ? 'Activa' : 'Archivada' }}</td>
                 <td>
-                  <button
-                    type="button"
-                    class="btn btn--ghost btn--small"
-                    [disabled]="busySubjectId() === subject.id"
-                    (click)="toggleSubjectStatus(subject)"
-                  >
-                    {{ subject.status === 'ACTIVE' ? 'Archivar' : 'Restaurar' }}
-                  </button>
+                  @if (!readOnly()) {
+                    <button
+                      type="button"
+                      class="btn btn--ghost btn--small"
+                      [disabled]="busySubjectId() === subject.id"
+                      (click)="toggleSubjectStatus(subject)"
+                    >
+                      {{ subject.status === 'ACTIVE' ? 'Archivar' : 'Restaurar' }}
+                    </button>
+                  } @else {
+                    <span>Solo lectura</span>
+                  }
                 </td>
               </tr>
             }

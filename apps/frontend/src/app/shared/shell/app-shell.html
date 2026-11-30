@@ -15,9 +15,16 @@
 
     @if (user(); as current) {
       <div class="shell__user">
+        <span class="shell__scope" aria-live="polite">{{ scopeSummary() }}</span>
         <span class="shell__user-name">{{ current.fullName }}</span>
         <span class="shell__role-badge">
-          {{ current.role === 'ADMIN' ? 'Administrador' : 'Estudiante' }}
+          {{
+            current.role === 'SUPER_ADMIN'
+              ? 'Superadministrador'
+              : current.role === 'CAREER_ADMIN'
+                ? 'Admin de carrera'
+                : 'Estudiante'
+          }}
         </span>
         <button
           type="button"

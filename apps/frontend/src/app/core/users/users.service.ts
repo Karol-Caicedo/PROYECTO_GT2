@@ -9,6 +9,8 @@ import type {
   PaginatedResponse,
   Role,
   UpdateUserRequest,
+  UpdateUserRoleRequest,
+  UpdateUserScopesRequest,
   UserStatus,
 } from '@up/shared';
 import type { Observable } from 'rxjs';
@@ -66,6 +68,14 @@ export class UsersApiService {
     return this.http.patch<AuthUser>(`${this.baseUrl}/users/${id}/status`, {
       status,
     });
+  }
+
+  updateUserScopes(id: string, payload: UpdateUserScopesRequest): Observable<AuthUser> {
+    return this.http.patch<AuthUser>(`${this.baseUrl}/users/${id}/scopes`, payload);
+  }
+
+  updateUserRole(id: string, payload: UpdateUserRoleRequest): Observable<AuthUser> {
+    return this.http.patch<AuthUser>(`${this.baseUrl}/users/${id}/role`, payload);
   }
 
   previewImport(file: File): Observable<CsvImportPreviewResponse> {

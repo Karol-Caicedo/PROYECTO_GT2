@@ -15,6 +15,7 @@ import {
   type CsvImportPreviewResponse,
   type Role,
 } from '@up/shared';
+import { AuthService } from '../../../core/auth/auth.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
 import { CatalogTab } from './catalog-tab';
@@ -41,12 +42,19 @@ function passwordPolicyValidator(
 export class UsersPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly usersApi = inject(UsersApiService);
+  private readonly auth = inject(AuthService, { optional: true });
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly router = inject(Router, { optional: true });
 
+  readonly isSuperAdmin = computed(
+    () => this.auth?.currentUser()?.role === 'SUPER_ADMIN',
+  );
   readonly users = signal<AuthUser[]>([]);
   readonly activeTab = signal<'users' | 'catalog'>('users');
   readonly careers = signal<CareerSummary[]>([]);
+  readonly selectedCareerIds = signal<string[]>([]);
+  readonly scopeEditorUser = signal<AuthUser | null>(null);
+  readonly scopeSaving = signal(false);
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly togglingId = signal<string | null>(null);
@@ -83,6 +91,9 @@ export class UsersPage implements OnInit {
   readonly isStudentRole = computed(
     () => this.selectedRole() === 'STUDENT',
   );
+  readonly isCareerAdminRole = computed(
+    () => this.selectedRole() === 'CAREER_ADMIN',
+  );
   readonly selectedRole = signal<Role>('STUDENT');
 
   ngOnInit(): void {
@@ -97,7 +108,7 @@ export class UsersPage implements OnInit {
         Number.isNaN(pageSize) || pageSize < 1 ? 20 : Math.min(100, pageSize),
       );
       this.searchTerm.set(q);
-      if (role === 'STUDENT' || role === 'ADMIN') {
+      if (role === 'STUDENT' || role === 'CAREER_ADMIN' || role === 'SUPER_ADMIN') {
         this.roleFilter.set(role);
       }
     }
@@ -186,7 +197,9 @@ export class UsersPage implements OnInit {
 
   openCreate(role: Role = 'STUDENT'): void {
     this.editingUser.set(null);
+    this.scopeEditorUser.set(null);
     this.selectedRole.set(role);
+    this.selectedCareerIds.set([]);
     this.error.set('');
     this.success.set('');
     this.form.reset({
@@ -197,7 +210,12 @@ export class UsersPage implements OnInit {
       careerId: this.careers()[0]?.id ?? '',
       password: '',
     });
-    this.form.controls.role.enable();
+    if (this.isSuperAdmin()) {
+      this.form.controls.role.enable();
+    } else {
+      this.form.controls.role.disable();
+    }
+    this.form.controls.careerId.enable();
     this.syncCareerValidator(role);
     this.form.controls.password.updateValueAndValidity();
     this.formOpen.set(true);
@@ -205,6 +223,7 @@ export class UsersPage implements OnInit {
 
   openEdit(user: AuthUser): void {
     this.editingUser.set(user);
+    this.scopeEditorUser.set(null);
     this.selectedRole.set(user.role);
     this.error.set('');
     this.success.set('');
@@ -217,9 +236,86 @@ export class UsersPage implements OnInit {
       password: '',
     });
     this.form.controls.role.disable();
+    if (user.role === 'STUDENT' && !this.isSuperAdmin()) {
+      this.form.controls.careerId.disable();
+    } else {
+      this.form.controls.careerId.enable();
+    }
     this.syncCareerValidator(user.role);
     this.form.controls.password.updateValueAndValidity();
     this.formOpen.set(true);
+  }
+
+  openScopeEditor(user: AuthUser): void {
+    this.formOpen.set(false);
+    this.scopeEditorUser.set(user);
+    this.selectedCareerIds.set([...user.careerIds]);
+    this.error.set('');
+    this.success.set('');
+  }
+
+  closeScopeEditor(): void {
+    this.scopeEditorUser.set(null);
+  }
+
+  toggleScopeCareer(careerId: string, checked: boolean): void {
+    this.selectedCareerIds.update((current) =>
+      checked
+        ? current.includes(careerId)
+          ? current
+          : [...current, careerId]
+        : current.filter((id) => id !== careerId),
+    );
+  }
+
+  saveScopes(): void {
+    const target = this.scopeEditorUser();
+    if (!target || this.scopeSaving()) {
+      return;
+    }
+    this.scopeSaving.set(true);
+    this.error.set('');
+    this.success.set('');
+    this.usersApi
+      .updateUserScopes(target.id, { careerIds: this.selectedCareerIds() })
+      .subscribe({
+        next: (updated) => {
+          this.users.update((list) =>
+            list.map((u) => (u.id === updated.id ? updated : u)),
+          );
+          this.scopeSaving.set(false);
+          this.scopeEditorUser.set(null);
+          this.success.set('Carreras asignadas actualizadas correctamente.');
+        },
+        error: (err: unknown) => {
+          this.scopeSaving.set(false);
+          this.error.set(
+            this.extractErrorMessage(err, 'No se pudieron actualizar las carreras.'),
+          );
+        },
+      });
+  }
+
+  roleLabel(role: Role): string {
+    if (role === 'SUPER_ADMIN') {
+      return 'Admin general';
+    }
+    if (role === 'CAREER_ADMIN') {
+      return 'Admin de carrera';
+    }
+    return 'Estudiante';
+  }
+
+  formatUserCareers(user: AuthUser): string {
+    if (user.role === 'CAREER_ADMIN') {
+      return user.careers.length > 0
+        ? user.careers.map((c) => c.name).join(', ')
+        : 'Sin carreras';
+    }
+    if (user.role === 'SUPER_ADMIN') {
+      return 'Todas';
+    }
+    return user.career?.name || '—';
   }
 
   closeForm(): void {
@@ -250,7 +346,7 @@ export class UsersPage implements OnInit {
           code: raw.code.trim(),
           fullName: raw.fullName.trim(),
           email: raw.email.trim().toLowerCase(),
-          ...(editing.role === 'STUDENT' && raw.careerId
+        ...(editing.role === 'STUDENT' && this.isSuperAdmin() && raw.careerId
             ? { careerId: raw.careerId }
             : {}),
           ...(raw.password ? { password: raw.password } : {}),
@@ -281,6 +377,7 @@ export class UsersPage implements OnInit {
         email: raw.email.trim().toLowerCase(),
         password: raw.password,
         ...(raw.role === 'STUDENT' ? { careerId: raw.careerId } : {}),
+        ...(raw.role === 'CAREER_ADMIN' ? { careerIds: this.selectedCareerIds() } : {}),
       })
       .subscribe({
         next: (created) => {

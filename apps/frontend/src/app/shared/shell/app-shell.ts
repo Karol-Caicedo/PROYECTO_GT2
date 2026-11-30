@@ -1,5 +1,6 @@
 import { computed, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { isAdminRole } from '@up/shared';
 import { AuthService } from '../../core/auth/auth.service';
 
 interface NavItem {
@@ -40,13 +41,30 @@ export class AppShell {
 
   readonly navItems = computed<readonly NavItem[]>(() => {
     const role = this.user()?.role;
-    if (role === 'ADMIN') {
+    if (role && isAdminRole(role)) {
       return ADMIN_NAV;
     }
     if (role === 'STUDENT') {
       return STUDENT_NAV;
     }
     return [];
+  });
+
+  readonly scopeSummary = computed<string | null>(() => {
+    const u = this.user();
+    if (!u) {
+      return null;
+    }
+    if (u.role === 'SUPER_ADMIN') {
+      return 'Todas las carreras';
+    }
+    if (u.role === 'CAREER_ADMIN') {
+      if (u.careers.length === 0) {
+        return 'Sin carreras asignadas';
+      }
+      return u.careers.map((c) => c.name).join(', ');
+    }
+    return u.career?.name ?? null;
   });
 
   toggleMenu(): void {

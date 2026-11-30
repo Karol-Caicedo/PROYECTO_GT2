@@ -1,9 +1,25 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { AuthUser, CareerSummary } from '@up/shared';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { AuthService } from '../../../core/auth/auth.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { UsersPage } from './users-page';
+
+const SUPER_ADMIN: AuthUser = {
+  id: '00000000-0000-4000-8000-000000000001',
+  email: 'super@gmail.com',
+  fullName: 'Super Admin',
+  role: 'SUPER_ADMIN',
+  code: 'ADM-001',
+  studentCode: null,
+  adminCode: 'ADM-001',
+  status: 'ACTIVE',
+  career: null,
+  careerIds: [],
+  careers: [],
+};
 
 const CAREERS: CareerSummary[] = [
   { id: '11111111-1111-4111-8111-111111111111', name: 'Carrera A' },
@@ -20,6 +36,8 @@ const INITIAL_USERS: AuthUser[] = [
     adminCode: null,
     status: 'ACTIVE',
     career: CAREERS[0],
+    careerIds: [],
+    careers: [],
   },
 ];
 
@@ -35,6 +53,8 @@ describe('UsersPage', () => {
       adminCode: null,
       status: 'ACTIVE',
       career: CAREERS[0],
+      careerIds: [],
+      careers: [],
     };
 
     const apiMock = {
@@ -53,7 +73,13 @@ describe('UsersPage', () => {
 
     await TestBed.configureTestingModule({
       imports: [UsersPage],
-      providers: [{ provide: UsersApiService, useValue: apiMock }],
+      providers: [
+        { provide: UsersApiService, useValue: apiMock },
+        {
+          provide: AuthService,
+          useValue: { currentUser: signal(SUPER_ADMIN).asReadonly() },
+        },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(UsersPage);
@@ -126,7 +152,13 @@ describe('UsersPage', () => {
 
     await TestBed.configureTestingModule({
       imports: [UsersPage],
-      providers: [{ provide: UsersApiService, useValue: apiMock }],
+      providers: [
+        { provide: UsersApiService, useValue: apiMock },
+        {
+          provide: AuthService,
+          useValue: { currentUser: signal(SUPER_ADMIN).asReadonly() },
+        },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(UsersPage);

@@ -5,8 +5,22 @@
       <p class="vacancies__subtitle">
         Crear, editar y archivar vacantes de pasantías.
       </p>
+      <p class="vacancies__scope" aria-live="polite">{{ viewingScopeText() }}</p>
     </div>
     <div class="vacancies__actions">
+      @if (showCareerFilter()) {
+        <select
+          class="vacancies__career-filter"
+          aria-label="Filtrar por carrera"
+          [value]="selectedCareerId()"
+          (change)="onCareerFilterChange($any($event.target).value)"
+        >
+          <option value="">Todas las carreras</option>
+          @for (c of availableCareers(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+      }
       <label class="vacancies__toggle">
         <input
           type="checkbox"
@@ -45,6 +59,19 @@
       <h3 class="vacancies__form-title">
         {{ editingVacancy() ? 'Editar vacante' : 'Nueva vacante' }}
       </h3>
+
+      <div class="field">
+        <label for="vacancy-career">Carrera</label>
+        <select id="vacancy-career" formControlName="careerId">
+          <option value="">Selecciona una carrera</option>
+          @for (c of availableCareers(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+        @if (form.controls.careerId.touched && form.controls.careerId.invalid) {
+          <span class="field__error">La carrera es obligatoria.</span>
+        }
+      </div>
 
       <div class="field">
         <label for="vacancy-company">Empresa</label>
@@ -121,6 +148,9 @@
           </div>
           <p class="vacancy-card__description">{{ vacancy.description }}</p>
           <p class="vacancy-card__meta">
+            @if (vacancy.careerName) {
+              <span>Carrera: {{ vacancy.careerName }} · </span>
+            }
             @if (vacancy.slots !== null && vacancy.slots !== undefined) {
               <span>
                 Cupos: {{ vacancy.approvedCount ?? 0 }} / {{ vacancy.slots }}

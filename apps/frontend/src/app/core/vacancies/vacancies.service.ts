@@ -21,6 +21,7 @@ export class VacanciesApiService {
     page?: number;
     pageSize?: number;
     q?: string;
+    careerId?: string;
   }): Observable<PaginatedResponse<VacancySummary>> {
     let params = new HttpParams();
     if (options?.includeArchived) {
@@ -34,6 +35,9 @@ export class VacanciesApiService {
     }
     if (options?.q) {
       params = params.set('q', options.q);
+    }
+    if (options?.careerId) {
+      params = params.set('careerId', options.careerId);
     }
     return this.http.get<PaginatedResponse<VacancySummary>>(
       `${this.baseUrl}/vacancies`,

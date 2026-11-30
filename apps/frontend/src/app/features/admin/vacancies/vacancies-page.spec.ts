@@ -1,13 +1,23 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { VacancySummary } from '@up/shared';
+import type { AuthUser, CareerSummary, VacancySummary } from '@up/shared';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { AuthService } from '../../../core/auth/auth.service';
+import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { VacanciesPage } from './vacancies-page';
+
+const CAREER_A: CareerSummary = {
+  id: 'aaaa1111-1111-4111-8111-111111111111',
+  name: 'Carrera de ejemplo A',
+};
 
 const INITIAL_VACANCIES: VacancySummary[] = [
   {
     id: '11111111-1111-4111-8111-111111111111',
+    careerId: CAREER_A.id,
+    careerName: CAREER_A.name,
     companyName: 'TechAndes S.A.C.',
     description: 'Perfil de ingeniería',
     isArchived: false,
@@ -21,6 +31,22 @@ const INITIAL_VACANCIES: VacancySummary[] = [
     updatedAt: '2026-11-29T00:00:00.000Z',
   },
 ];
+
+function makeAdmin(role: 'SUPER_ADMIN' | 'CAREER_ADMIN', careers: CareerSummary[] = []): AuthUser {
+  return {
+    id: '99999999-9999-4999-8999-999999999999',
+    email: 'admin@gmail.com',
+    fullName: 'Admin',
+    role,
+    code: 'ADM-1',
+    studentCode: null,
+    adminCode: 'ADM-1',
+    status: 'ACTIVE',
+    career: null,
+    careerIds: careers.map((c) => c.id),
+    careers: careers.map((c) => ({ id: c.id, name: c.name, code: null })),
+  };
+}
 
 describe('VacanciesPage', () => {
   it('lista, crea, edita y archiva vacantes', async () => {
@@ -49,7 +75,17 @@ describe('VacanciesPage', () => {
 
     await TestBed.configureTestingModule({
       imports: [VacanciesPage],
-      providers: [{ provide: VacanciesApiService, useValue: apiMock }],
+      providers: [
+        { provide: VacanciesApiService, useValue: apiMock },
+        {
+          provide: AuthService,
+          useValue: { currentUser: signal(makeAdmin('SUPER_ADMIN')).asReadonly() },
+        },
+        {
+          provide: UsersApiService,
+          useValue: { listCareers: vi.fn(() => of([CAREER_A])) },
+        },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(VacanciesPage);
@@ -57,9 +93,11 @@ describe('VacanciesPage', () => {
 
     const component = fixture.componentInstance;
     expect(component.visibleVacancies()).toHaveLength(1);
+    expect(component.viewingScopeText()).toBe('Estás viendo: Todas las carreras');
 
     component.openCreate();
     component.form.setValue({
+      careerId: CAREER_A.id,
       companyName: 'Banco del Pacífico',
       description: 'Análisis financiero',
       closesAt: '2026-12-31',
@@ -67,6 +105,7 @@ describe('VacanciesPage', () => {
     });
     component.onSubmit();
     expect(apiMock.createVacancy).toHaveBeenCalledWith({
+      careerId: CAREER_A.id,
       companyName: 'Banco del Pacífico',
       description: 'Análisis financiero',
       closesAt: '2026-12-31',
@@ -75,12 +114,45 @@ describe('VacanciesPage', () => {
     expect(component.vacancies()).toHaveLength(2);
 
     component.openEdit(INITIAL_VACANCIES[0]);
+    expect(component.form.controls.careerId.disabled).toBe(true);
     component.form.patchValue({ companyName: 'TechAndes Editado' });
     component.onSubmit();
     expect(apiMock.updateVacancy).toHaveBeenCalled();
 
     component.archive(INITIAL_VACANCIES[0]);
     expect(apiMock.archiveVacancy).toHaveBeenCalledWith(INITIAL_VACANCIES[0].id);
+  });
+
+  it('preselecciona y bloquea carrera cuando es CAREER_ADMIN de una sola carrera', async () => {
+    const apiMock = {
+      listVacancies: vi.fn(() =>
+        of({ items: INITIAL_VACANCIES, page: 1, pageSize: 20, total: 1 }),
+      ),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [VacanciesPage],
+      providers: [
+        { provide: VacanciesApiService, useValue: apiMock },
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: signal(makeAdmin('CAREER_ADMIN', [CAREER_A])).asReadonly(),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(VacanciesPage);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    expect(component.showCareerFilter()).toBe(false);
+    expect(component.viewingScopeText()).toBe('Estás viendo: Carrera de ejemplo A');
+
+    component.openCreate();
+    expect(component.form.controls.careerId.disabled).toBe(true);
+    expect(component.form.getRawValue().careerId).toBe(CAREER_A.id);
   });
 
   it('muestra cupos ocupados y estado Cerrada cuando la fecha de cierre venció', async () => {
