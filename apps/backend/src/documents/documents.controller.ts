@@ -19,6 +19,7 @@ import {
 import type { Response } from 'express';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { RequireScope } from '../common/decorators/scope.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { DocumentsService } from './documents.service.js';
 
@@ -35,6 +36,7 @@ export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
 
   @Get(':id')
+  @RequireScope('AUTHENTICATED')
   @ApiParam({
     name: 'id',
     description: 'Identificador UUID del documento PDF',

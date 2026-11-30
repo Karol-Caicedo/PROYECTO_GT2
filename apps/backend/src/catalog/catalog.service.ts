@@ -13,6 +13,8 @@ import type {
   PaginatedResponse,
   SubjectCatalogItem,
 } from '@up/shared';
+import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
+import { ScopeService } from '../common/auth/scope.service.js';
 import {
   escapeCsvField,
   normalizeCatalogCode,
@@ -57,12 +59,19 @@ export class CatalogService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<AppConfiguration, true>,
+    private readonly scopeService: ScopeService,
   ) {}
 
   async listCareers(
+    actor: AuthenticatedUser,
     query: ListCatalogCareersQueryDto,
   ): Promise<PaginatedResponse<CareerCatalogItem>> {
+    const scope = await this.scopeService.resolveScope(actor);
+    const allowedIds = this.scopeService.intersectCareerIds(scope);
     const where: Prisma.CareerWhereInput = {};
+    if (allowedIds !== 'ALL') {
+      where.id = { in: allowedIds };
+    }
     if (query.status) {
       where.status = query.status;
     }
@@ -113,11 +122,17 @@ export class CatalogService {
   }
 
   async listSubjects(
+    actor: AuthenticatedUser,
     query: ListCatalogSubjectsQueryDto,
   ): Promise<PaginatedResponse<SubjectCatalogItem>> {
+    const scope = await this.scopeService.resolveScope(actor);
+    const allowedIds = this.scopeService.intersectCareerIds(
+      scope,
+      query.careerId,
+    );
     const where: Prisma.SubjectWhereInput = {};
-    if (query.careerId) {
-      where.careerId = query.careerId;
+    if (allowedIds !== 'ALL') {
+      where.careerId = { in: allowedIds };
     }
     if (query.status) {
       where.status = query.status;

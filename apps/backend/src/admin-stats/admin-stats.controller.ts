@@ -7,7 +7,10 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { AdminStatsResponse } from '@up/shared';
+import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
+import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
+import { RequireScope } from '../common/decorators/scope.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { Role } from '../generated/prisma/enums.js';
 import { AdminStatsService } from './admin-stats.service.js';
@@ -23,7 +26,8 @@ export class AdminStatsController {
   constructor(private readonly statsService: AdminStatsService) {}
 
   @Get()
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Obtener estadísticas agregadas para el dashboard administrativo',
@@ -55,7 +59,10 @@ export class AdminStatsController {
     description: 'Demasiadas solicitudes',
     type: ErrorResponseDto,
   })
-  getStats(@Query() query: AdminStatsQueryDto): Promise<AdminStatsResponse> {
-    return this.statsService.getStats(query);
+  getStats(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Query() query: AdminStatsQueryDto,
+  ): Promise<AdminStatsResponse> {
+    return this.statsService.getStats(actor, query);
   }
 }

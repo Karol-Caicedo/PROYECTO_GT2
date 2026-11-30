@@ -18,7 +18,9 @@ import {
 export class ListUsersQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: ROLES, enumName: 'Role' })
   @IsOptional()
-  @IsIn(ROLES, { message: 'El rol debe ser ADMIN o STUDENT.' })
+  @IsIn(ROLES, {
+    message: 'El rol debe ser SUPER_ADMIN, CAREER_ADMIN o STUDENT.',
+  })
   role?: Role;
 
   @ApiPropertyOptional({ enum: USER_STATUSES, enumName: 'UserStatus' })

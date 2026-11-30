@@ -126,6 +126,7 @@ export class NotificationsService {
     params: {
       recipientEmail: string;
       recipientUserId: string;
+      careerId?: string;
       studentName: string;
       companyName: string;
       status: ApplicationStatus;
@@ -148,6 +149,7 @@ export class NotificationsService {
         type: NOTIFICATION_TYPE_STATUS_CHANGED,
         recipientEmail: params.recipientEmail,
         recipientUserId: params.recipientUserId,
+        careerId: params.careerId ?? null,
         subject: `Actualización de tu postulación en ${params.companyName}`,
         payload: payload as unknown as Prisma.InputJsonValue,
         status: NotificationStatus.PENDING,

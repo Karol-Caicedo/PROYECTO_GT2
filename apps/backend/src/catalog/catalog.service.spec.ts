@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
 import type { AppConfiguration } from '../config/configuration.js';
+import { ScopeService } from '../common/auth/scope.service.js';
 import { CatalogStatus, Prisma } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { CatalogService } from './catalog.service.js';
@@ -33,7 +34,7 @@ describe('CatalogService', () => {
       },
     } as unknown as PrismaService;
 
-    const service = new CatalogService(prisma, makeConfig());
+    const service = new CatalogService(prisma, makeConfig(), new ScopeService(prisma));
     const csv = [
       '\uFEFFcodigo_carrera;nombre_carrera',
       'ing-sis;  Ingeniería   de  Sistemas ', // UNCHANGED (normalizado)
@@ -67,7 +68,7 @@ describe('CatalogService', () => {
       },
     } as unknown as PrismaService;
 
-    const service = new CatalogService(prisma, makeConfig());
+    const service = new CatalogService(prisma, makeConfig(), new ScopeService(prisma));
     const csv = [
       'codigo_carrera,codigo_asignatura,nombre_asignatura',
       'ING-SIS,BD-101,Bases de Datos',
@@ -83,7 +84,11 @@ describe('CatalogService', () => {
   });
 
   it('neutraliza fórmulas en el reporte de errores CSV', () => {
-    const service = new CatalogService({} as PrismaService, makeConfig());
+    const service = new CatalogService(
+      {} as PrismaService,
+      makeConfig(),
+      new ScopeService({} as PrismaService),
+    );
     const buf = service.buildErrorReportCsv('careers', [
       {
         rowNumber: 2,
@@ -113,7 +118,7 @@ describe('CatalogService', () => {
       $transaction: vi.fn().mockRejectedValue(p2002),
     } as unknown as PrismaService;
 
-    const service = new CatalogService(prisma, makeConfig());
+    const service = new CatalogService(prisma, makeConfig(), new ScopeService(prisma));
     const csv = 'codigo_carrera,nombre_carrera\nARQ-1,Arquitectura';
     await expect(
       service.confirmImport('admin-1', 'careers', Buffer.from(csv, 'utf8')),

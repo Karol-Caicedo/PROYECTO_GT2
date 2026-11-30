@@ -6,6 +6,8 @@ import type {
   AdminStatsResponse,
   AdminStatsSummary,
 } from '@up/shared';
+import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
+import { ScopeService } from '../common/auth/scope.service.js';
 import { ApplicationStatus, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AdminStatsQueryDto } from './dto/admin-stats.dto.js';
@@ -42,9 +44,15 @@ interface VacancySlotRow {
 
 @Injectable()
 export class AdminStatsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly scopeService: ScopeService,
+  ) {}
 
-  async getStats(query: AdminStatsQueryDto): Promise<AdminStatsResponse> {
+  async getStats(
+    actor: AuthenticatedUser,
+    query: AdminStatsQueryDto,
+  ): Promise<AdminStatsResponse> {
     const fromDate = query.from ? new Date(`${query.from.slice(0, 10)}T00:00:00.000Z`) : null;
     const toDate = query.to ? new Date(`${query.to.slice(0, 10)}T23:59:59.999Z`) : null;
 
@@ -54,7 +62,14 @@ export class AdminStatsService {
       );
     }
 
-    const conditions: Prisma.Sql[] = [Prisma.sql`1 = 1`];
+    const scope = await this.scopeService.resolveScope(actor);
+    const scopeFilterVacancy = this.scopeService.sqlCareerFilter(
+      scope,
+      Prisma.sql`v."careerId"`,
+      query.careerId,
+    );
+
+    const conditions: Prisma.Sql[] = [scopeFilterVacancy];
     if (fromDate) {
       conditions.push(Prisma.sql`a."createdAt" >= ${fromDate}`);
     }
@@ -63,9 +78,6 @@ export class AdminStatsService {
     }
     if (query.vacancyId) {
       conditions.push(Prisma.sql`a."vacancyId" = ${query.vacancyId}::uuid`);
-    }
-    if (query.careerId) {
-      conditions.push(Prisma.sql`s."careerId" = ${query.careerId}::uuid`);
     }
     const whereClause = Prisma.join(conditions, ' AND ');
 
@@ -80,7 +92,7 @@ export class AdminStatsService {
           COUNT(*) FILTER (WHERE a."status" = 'APPROVED')::bigint AS approved_count,
           COUNT(*) FILTER (WHERE a."status" = 'REJECTED')::bigint AS rejected_count
         FROM "Application" a
-        INNER JOIN "Student" s ON s.id = a."studentId"
+        INNER JOIN "Vacancy" v ON v.id = a."vacancyId"
         WHERE ${whereClause}
       `,
       this.prisma.$queryRaw<CareerRow[]>`
@@ -90,8 +102,8 @@ export class AdminStatsService {
           COUNT(*)::bigint AS total_count,
           COUNT(*) FILTER (WHERE a."status" = 'APPROVED')::bigint AS approved_count
         FROM "Application" a
-        INNER JOIN "Student" s ON s.id = a."studentId"
-        INNER JOIN "Career" c ON c.id = s."careerId"
+        INNER JOIN "Vacancy" v ON v.id = a."vacancyId"
+        INNER JOIN "Career" c ON c.id = v."careerId"
         WHERE ${whereClause}
         GROUP BY c.id, c.name
         ORDER BY total_count DESC, c.name ASC
@@ -104,7 +116,6 @@ export class AdminStatsService {
           COUNT(a.id) FILTER (WHERE a."status" = 'APPROVED')::bigint AS approved_count,
           v.slots AS slots
         FROM "Application" a
-        INNER JOIN "Student" s ON s.id = a."studentId"
         INNER JOIN "Vacancy" v ON v.id = a."vacancyId"
         WHERE ${whereClause}
         GROUP BY v.id, v."companyName", v.slots
@@ -132,6 +143,7 @@ export class AdminStatsService {
           GROUP BY "vacancyId"
         ) app_counts ON app_counts."vacancyId" = v.id
         WHERE (${query.vacancyId ?? null}::uuid IS NULL OR v.id = ${query.vacancyId ?? null}::uuid)
+          AND ${scopeFilterVacancy}
       `,
     ]);
 

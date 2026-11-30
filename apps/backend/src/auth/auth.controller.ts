@@ -21,6 +21,7 @@ import type { Request, Response } from 'express';
 import type { AuthUser, LoginResponse } from '@up/shared';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
+import { RequireScope } from '../common/decorators/scope.decorator.js';
 import { SkipCsrf } from '../common/decorators/skip-csrf.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
@@ -178,6 +179,7 @@ export class AuthController {
   }
 
   @Get('me')
+  @RequireScope('AUTHENTICATED')
   @Header('Cache-Control', 'no-store')
   @ApiCookieAuth('access-cookie')
   @ApiOperation({

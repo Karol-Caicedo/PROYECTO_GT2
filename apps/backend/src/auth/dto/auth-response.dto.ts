@@ -57,6 +57,18 @@ export class AuthUserDto implements AuthUser {
     description: 'Carrera del estudiante; null para administradores',
   })
   career!: CareerSummary | null;
+
+  @ApiProperty({
+    type: [String],
+    description: 'IDs de carreras asignadas cuando el rol es CAREER_ADMIN',
+  })
+  careerIds!: string[];
+
+  @ApiProperty({
+    type: [CareerSummaryDto],
+    description: 'Carreras asignadas cuando el rol es CAREER_ADMIN',
+  })
+  careers!: CareerSummary[];
 }
 
 export class LoginResponseDto {

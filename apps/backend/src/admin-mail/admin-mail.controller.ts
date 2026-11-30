@@ -36,6 +36,7 @@ import { MessageResponseDto } from '../auth/dto/auth-response.dto.js';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
+import { RequireScope } from '../common/decorators/scope.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { Role } from '../generated/prisma/enums.js';
 import { MAX_PDF_BYTES } from '../storage/storage.service.js';
@@ -60,7 +61,8 @@ const OUTBOX_ID_PIPE = new ParseUUIDPipe({
 
 @ApiTags('admin-mail')
 @ApiCookieAuth('access-cookie')
-@Roles(Role.ADMIN)
+@Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+@RequireScope('ADMIN_SCOPED')
 @Controller('admin-mail')
 export class AdminMailController {
   constructor(private readonly adminMailService: AdminMailService) {}

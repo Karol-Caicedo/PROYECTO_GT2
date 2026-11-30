@@ -67,7 +67,7 @@ export class BootstrapAdminService implements OnApplicationBootstrap {
             data: {
               email,
               passwordHash,
-              role: Role.ADMIN,
+              role: Role.SUPER_ADMIN,
               code: configuration.adminCode as string,
               fullName: configuration.adminFullName as string,
               status: UserStatus.ACTIVE,
@@ -93,7 +93,7 @@ export class BootstrapAdminService implements OnApplicationBootstrap {
             where: { id: existing.id },
             data: {
               passwordHash,
-              role: Role.ADMIN,
+              role: Role.SUPER_ADMIN,
               code: configuration.adminCode as string,
               fullName: configuration.adminFullName as string,
               status: UserStatus.ACTIVE,
@@ -128,7 +128,7 @@ export class BootstrapAdminService implements OnApplicationBootstrap {
           return 'disabled' as const;
         }
 
-        if (existing.role !== Role.ADMIN) {
+        if (existing.role !== Role.SUPER_ADMIN) {
           return 'wrong-role' as const;
         }
 

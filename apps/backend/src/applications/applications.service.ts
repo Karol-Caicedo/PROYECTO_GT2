@@ -5,6 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
+import { ScopeService } from '../common/auth/scope.service.js';
 import type { AppConfiguration } from '../config/configuration.js';
 import {
   ACTIVE_SELECTION_LOCK_MESSAGE,
@@ -131,6 +133,7 @@ export class ApplicationsService {
     private readonly storage: StorageService,
     private readonly config: ConfigService<AppConfiguration, true>,
     private readonly notifications: NotificationsService,
+    private readonly scopeService: ScopeService,
   ) {}
 
   async getAvailableVacancies(
@@ -138,7 +141,7 @@ export class ApplicationsService {
   ): Promise<AvailableVacanciesResponse> {
     const student = await this.prisma.student.findUnique({
       where: { userId },
-      select: { id: true },
+      select: { id: true, careerId: true },
     });
 
     if (!student) {
@@ -154,12 +157,14 @@ export class ApplicationsService {
     const vacancies = await this.prisma.vacancy.findMany({
       where: {
         isArchived: false,
+        careerId: student.careerId,
         OR: [{ closesAt: null }, { closesAt: { gte: now } }],
         applications: {
           none: { studentId: student.id },
         },
       },
       include: {
+        career: { select: { name: true } },
         _count: {
           select: {
             applications: {
@@ -177,6 +182,8 @@ export class ApplicationsService {
         id: v.id,
         companyName: v.companyName,
         description: v.description,
+        careerId: v.careerId,
+        careerName: v.career.name,
         isArchived: v.isArchived,
         archivedAt: v.archivedAt ? v.archivedAt.toISOString() : null,
         closesAt: v.closesAt ? v.closesAt.toISOString() : null,
@@ -205,7 +212,7 @@ export class ApplicationsService {
   ): Promise<ApplicationSummary> {
     const student = await this.prisma.student.findUnique({
       where: { userId: actorUserId },
-      select: { id: true },
+      select: { id: true, careerId: true },
     });
 
     if (!student) {
@@ -233,12 +240,18 @@ export class ApplicationsService {
 
     const vacancy = await this.prisma.vacancy.findFirst({
       where: { id: dto.vacancyId, isArchived: false },
-      select: { id: true, closesAt: true, slots: true },
+      select: { id: true, careerId: true, closesAt: true, slots: true },
     });
 
     if (!vacancy) {
       throw new NotFoundException(
         'La vacante no existe o ya fue archivada.',
+      );
+    }
+
+    if (vacancy.careerId !== student.careerId) {
+      throw new ConflictException(
+        'Solo puedes postularte a vacantes de tu propia carrera.',
       );
     }
 
@@ -312,12 +325,18 @@ export class ApplicationsService {
 
           const lockedVacancy = await transaction.vacancy.findUnique({
             where: { id: dto.vacancyId },
-            select: { closesAt: true, slots: true, isArchived: true },
+            select: { careerId: true, closesAt: true, slots: true, isArchived: true },
           });
 
           if (!lockedVacancy || lockedVacancy.isArchived) {
             throw new NotFoundException(
               'La vacante no existe o ya fue archivada.',
+            );
+          }
+
+          if (lockedVacancy.careerId !== student.careerId) {
+            throw new ConflictException(
+              'Solo puedes postularte a vacantes de tu propia carrera.',
             );
           }
 
@@ -402,6 +421,7 @@ export class ApplicationsService {
             data: {
               applicationId: app.id,
               actorId: actorUserId,
+              careerId: lockedVacancy.careerId,
               eventType: ApplicationEventType.SUBMITTED,
               fromStatus: null,
               toStatus: ApplicationStatus.PENDING,
@@ -483,14 +503,16 @@ export class ApplicationsService {
   }
 
   async findForAdmin(
+    actor: AuthenticatedUser,
     view: AdminApplicationView,
     options: { careerId?: string; page?: number; pageSize?: number; q?: string },
   ): Promise<PaginatedResponse<ApplicationSummary>> {
-    const where: Prisma.ApplicationWhereInput = {};
-
-    if (options.careerId) {
-      where.student = { careerId: options.careerId };
-    }
+    const scope = await this.scopeService.resolveScope(actor);
+    const scopeWhere = this.scopeService.applicationWhere(
+      scope,
+      options.careerId,
+    );
+    const where: Prisma.ApplicationWhereInput = { ...scopeWhere };
 
     if (options.q) {
       where.OR = [
@@ -536,7 +558,7 @@ export class ApplicationsService {
   }
 
   async reviewCriteria(
-    actorId: string,
+    actor: AuthenticatedUser,
     applicationId: string,
     met: boolean,
     reason?: string,
@@ -551,39 +573,38 @@ export class ApplicationsService {
       );
     }
 
-    const existing = await this.prisma.application.findUnique({
-      where: { id: applicationId },
-      select: { id: true, criteriaStatus: true },
-    });
-
-    if (!existing) {
-      throw new NotFoundException('Postulación no encontrada.');
-    }
-
-    if (existing.criteriaStatus !== CriteriaStatus.UNREVIEWED) {
-      throw new ConflictException(
-        'El criterio de esta postulación ya fue evaluado.',
-      );
-    }
-
     const nextCriteria = met ? CriteriaStatus.MET : CriteriaStatus.NOT_MET;
     const now = new Date();
 
     const updated = await this.prisma.$transaction(
       async (transaction: Prisma.TransactionClient) => {
+        const scope = await this.scopeService.resolveScope(actor, transaction);
+        const existing = await this.scopeService.assertApplicationInScope(
+          scope,
+          applicationId,
+          transaction,
+        );
+
+        if (existing.criteriaStatus !== CriteriaStatus.UNREVIEWED) {
+          throw new ConflictException(
+            'El criterio de esta postulación ya fue evaluado.',
+          );
+        }
+
         await transaction.application.update({
           where: { id: applicationId },
           data: {
             criteriaStatus: nextCriteria,
             criteriaReviewedAt: now,
-            criteriaReviewedById: actorId,
+            criteriaReviewedById: actor.id,
           },
         });
 
         await transaction.applicationEvent.create({
           data: {
             applicationId,
-            actorId,
+            actorId: actor.id,
+            careerId: existing.careerId,
             eventType: met
               ? ApplicationEventType.CRITERIA_MET
               : ApplicationEventType.CRITERIA_NOT_MET,
@@ -604,7 +625,7 @@ export class ApplicationsService {
   }
 
   async updateStatus(
-    actorId: string,
+    actor: AuthenticatedUser,
     applicationId: string,
     nextStatus: ApplicationStatus,
     reason?: string,
@@ -623,45 +644,36 @@ export class ApplicationsService {
       );
     }
 
-    const existing = await this.prisma.application.findUnique({
-      where: { id: applicationId },
-      select: {
-        id: true,
-        studentId: true,
-        vacancyId: true,
-        criteriaStatus: true,
-        status: true,
-      },
-    });
-
-    if (!existing) {
-      throw new NotFoundException('Postulación no encontrada.');
-    }
-
-    if (existing.criteriaStatus !== CriteriaStatus.MET) {
-      throw new ConflictException(
-        'Solo se puede cambiar el estado de postulaciones que cumplen con los criterios del perfil.',
-      );
-    }
-
-    if (existing.status === ApplicationStatus.REJECTED) {
-      throw new ConflictException(
-        'Una postulación rechazada es definitiva y no puede cambiar de estado.',
-      );
-    }
-
-    if (existing.status === nextStatus) {
-      const current = await this.prisma.application.findUniqueOrThrow({
-        where: { id: applicationId },
-        include: APPLICATION_INCLUDE,
-      });
-      return toApplicationSummary(current);
-    }
-
     const now = new Date();
 
     const updated = await this.prisma.$transaction(
       async (transaction: Prisma.TransactionClient) => {
+        const scope = await this.scopeService.resolveScope(actor, transaction);
+        const existing = await this.scopeService.assertApplicationInScope(
+          scope,
+          applicationId,
+          transaction,
+        );
+
+        if (existing.criteriaStatus !== CriteriaStatus.MET) {
+          throw new ConflictException(
+            'Solo se puede cambiar el estado de postulaciones que cumplen con los criterios del perfil.',
+          );
+        }
+
+        if (existing.status === ApplicationStatus.REJECTED) {
+          throw new ConflictException(
+            'Una postulación rechazada es definitiva y no puede cambiar de estado.',
+          );
+        }
+
+        if (existing.status === nextStatus) {
+          return transaction.application.findUniqueOrThrow({
+            where: { id: applicationId },
+            include: APPLICATION_INCLUDE,
+          });
+        }
+
         await transaction.$queryRaw`
           SELECT id FROM "Student" WHERE id = ${existing.studentId} FOR UPDATE
         `;
@@ -713,14 +725,15 @@ export class ApplicationsService {
           data: {
             status: nextStatus,
             statusUpdatedAt: now,
-            statusUpdatedById: actorId,
+            statusUpdatedById: actor.id,
           },
         });
 
         await transaction.applicationEvent.create({
           data: {
             applicationId,
-            actorId,
+            actorId: actor.id,
+            careerId: existing.careerId,
             eventType: ApplicationEventType.STATUS_CHANGED,
             fromStatus: existing.status,
             toStatus: nextStatus,
@@ -736,6 +749,7 @@ export class ApplicationsService {
         await this.notifications.enqueueApplicationStatusChange(transaction, {
           recipientEmail: result.student.user.email,
           recipientUserId: result.student.userId,
+          careerId: existing.careerId,
           studentName: result.student.user.fullName,
           companyName: result.vacancy.companyName,
           status: nextStatus,

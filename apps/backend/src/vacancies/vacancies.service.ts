@@ -1,18 +1,29 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { PaginatedResponse, VacancySummary } from '@up/shared';
+import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
+import { ScopeService } from '../common/auth/scope.service.js';
 import {
   normalizePagination,
   toPaginatedResponse,
 } from '../common/dto/pagination.dto.js';
 import type { AppConfiguration } from '../config/configuration.js';
-import { ApplicationStatus, type Prisma } from '../generated/prisma/client.js';
+import {
+  ApplicationStatus,
+  CatalogStatus,
+  type Prisma,
+} from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateVacancyDto, UpdateVacancyDto } from './dto/vacancy.dto.js';
 import { parseClosesAtInTimezone } from './timezone.util.js';
 
 type VacancyWithApprovedCount = Prisma.VacancyGetPayload<{
   include: {
+    career: { select: { name: true } };
     _count: {
       select: {
         applications: {
@@ -23,7 +34,8 @@ type VacancyWithApprovedCount = Prisma.VacancyGetPayload<{
   };
 }>;
 
-const APPROVED_COUNT_INCLUDE = {
+const VACANCY_SUMMARY_INCLUDE = {
+  career: { select: { name: true } },
   _count: {
     select: {
       applications: {
@@ -47,6 +59,8 @@ export function toVacancySummary(
     id: vacancy.id,
     companyName: vacancy.companyName,
     description: vacancy.description,
+    careerId: vacancy.careerId,
+    careerName: vacancy.career.name,
     isArchived: vacancy.isArchived,
     archivedAt: vacancy.archivedAt ? vacancy.archivedAt.toISOString() : null,
     closesAt: vacancy.closesAt ? vacancy.closesAt.toISOString() : null,
@@ -64,6 +78,7 @@ export class VacanciesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService<AppConfiguration, true>,
+    private readonly scopeService: ScopeService,
   ) {}
 
   private resolveClosesAt(
@@ -79,13 +94,20 @@ export class VacanciesService {
     return parseClosesAtInTimezone(raw.trim(), timeZone);
   }
 
-  async findAll(options: {
-    includeArchived?: boolean;
-    page?: number;
-    pageSize?: number;
-    q?: string;
-  }): Promise<PaginatedResponse<VacancySummary>> {
-    const where: Prisma.VacancyWhereInput = {};
+  async findAll(
+    actor: AuthenticatedUser,
+    options: {
+      includeArchived?: boolean;
+      careerId?: string;
+      page?: number;
+      pageSize?: number;
+      q?: string;
+    },
+  ): Promise<PaginatedResponse<VacancySummary>> {
+    const scope = await this.scopeService.resolveScope(actor);
+    const scopeWhere = this.scopeService.vacancyWhere(scope, options.careerId);
+
+    const where: Prisma.VacancyWhereInput = { ...scopeWhere };
     if (!options.includeArchived) {
       where.isArchived = false;
     }
@@ -104,7 +126,7 @@ export class VacanciesService {
     const [vacancies, total] = await Promise.all([
       this.prisma.vacancy.findMany({
         where,
-        include: APPROVED_COUNT_INCLUDE,
+        include: VACANCY_SUMMARY_INCLUDE,
         orderBy: [{ isArchived: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }],
         skip,
         take,
@@ -121,76 +143,101 @@ export class VacanciesService {
     );
   }
 
-  async create(actorId: string, dto: CreateVacancyDto): Promise<VacancySummary> {
+  async create(
+    actor: AuthenticatedUser,
+    dto: CreateVacancyDto,
+  ): Promise<VacancySummary> {
+    const scope = await this.scopeService.resolveScope(actor);
+    this.scopeService.assertCareerInScope(scope, dto.careerId);
+
+    const career = await this.prisma.career.findUnique({
+      where: { id: dto.careerId },
+      select: { id: true, isActive: true, status: true },
+    });
+
+    if (!career) {
+      throw new NotFoundException('Recurso no encontrado.');
+    }
+    if (!career.isActive || career.status !== CatalogStatus.ACTIVE) {
+      throw new ConflictException(
+        'No se pueden crear vacantes en una carrera archivada.',
+      );
+    }
+
     const closesAt = this.resolveClosesAt(dto.closesAt);
 
     const created = await this.prisma.vacancy.create({
       data: {
         companyName: dto.companyName,
         description: dto.description,
+        careerId: dto.careerId,
         ...(closesAt !== undefined ? { closesAt } : {}),
         ...(dto.slots !== undefined ? { slots: dto.slots } : {}),
-        createdById: actorId,
+        createdById: actor.id,
       },
-      include: APPROVED_COUNT_INCLUDE,
+      include: VACANCY_SUMMARY_INCLUDE,
     });
 
     return toVacancySummary(created);
   }
 
   async update(
+    actor: AuthenticatedUser,
     vacancyId: string,
     dto: UpdateVacancyDto,
   ): Promise<VacancySummary> {
-    const existing = await this.prisma.vacancy.findUnique({
-      where: { id: vacancyId },
-    });
-
-    if (!existing) {
-      throw new NotFoundException('Vacante no encontrada.');
-    }
-
     const closesAt = this.resolveClosesAt(dto.closesAt);
 
-    const updated = await this.prisma.vacancy.update({
-      where: { id: vacancyId },
-      data: {
-        ...(dto.companyName !== undefined
-          ? { companyName: dto.companyName }
-          : {}),
-        ...(dto.description !== undefined
-          ? { description: dto.description }
-          : {}),
-        ...(closesAt !== undefined ? { closesAt } : {}),
-        ...(dto.slots !== undefined ? { slots: dto.slots } : {}),
-      },
-      include: APPROVED_COUNT_INCLUDE,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const scope = await this.scopeService.resolveScope(actor, tx);
+      await this.scopeService.assertVacancyInScope(scope, vacancyId, tx);
+
+      return tx.vacancy.update({
+        where: { id: vacancyId },
+        data: {
+          ...(dto.companyName !== undefined
+            ? { companyName: dto.companyName }
+            : {}),
+          ...(dto.description !== undefined
+            ? { description: dto.description }
+            : {}),
+          ...(closesAt !== undefined ? { closesAt } : {}),
+          ...(dto.slots !== undefined ? { slots: dto.slots } : {}),
+        },
+        include: VACANCY_SUMMARY_INCLUDE,
+      });
     });
 
     return toVacancySummary(updated);
   }
 
-  async archive(vacancyId: string): Promise<VacancySummary> {
-    const existing = await this.prisma.vacancy.findUnique({
-      where: { id: vacancyId },
-      include: APPROVED_COUNT_INCLUDE,
-    });
+  async archive(
+    actor: AuthenticatedUser,
+    vacancyId: string,
+  ): Promise<VacancySummary> {
+    const archived = await this.prisma.$transaction(async (tx) => {
+      const scope = await this.scopeService.resolveScope(actor, tx);
+      const existing = await this.scopeService.assertVacancyInScope(
+        scope,
+        vacancyId,
+        tx,
+      );
 
-    if (!existing) {
-      throw new NotFoundException('Vacante no encontrada.');
-    }
+      if (existing.isArchived) {
+        return tx.vacancy.findUniqueOrThrow({
+          where: { id: vacancyId },
+          include: VACANCY_SUMMARY_INCLUDE,
+        });
+      }
 
-    if (existing.isArchived) {
-      return toVacancySummary(existing);
-    }
-
-    const archived = await this.prisma.vacancy.update({
-      where: { id: vacancyId },
-      data: {
-        isArchived: true,
-        archivedAt: new Date(),
-      },
-      include: APPROVED_COUNT_INCLUDE,
+      return tx.vacancy.update({
+        where: { id: vacancyId },
+        data: {
+          isArchived: true,
+          archivedAt: new Date(),
+        },
+        include: VACANCY_SUMMARY_INCLUDE,
+      });
     });
 
     return toVacancySummary(archived);

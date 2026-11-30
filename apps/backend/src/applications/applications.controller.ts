@@ -35,6 +35,7 @@ import type {
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
+import { RequireScope } from '../common/decorators/scope.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { Role } from '../generated/prisma/enums.js';
 import { MAX_PDF_BYTES } from '../storage/storage.service.js';
@@ -72,6 +73,7 @@ export class ApplicationsController {
 
   @Get('available')
   @Roles(Role.STUDENT)
+  @RequireScope('STUDENT_OWN')
   @ApiOperation({
     summary: 'Listar vacantes disponibles para el estudiante',
     description:
@@ -100,6 +102,7 @@ export class ApplicationsController {
 
   @Get('mine')
   @Roles(Role.STUDENT)
+  @RequireScope('STUDENT_OWN')
   @ApiOperation({
     summary: 'Historial de postulaciones del estudiante',
     description:
@@ -134,6 +137,7 @@ export class ApplicationsController {
 
   @Post()
   @Roles(Role.STUDENT)
+  @RequireScope('STUDENT_OWN')
   @UseInterceptors(
     FileFieldsInterceptor(
       [
@@ -213,7 +217,8 @@ export class ApplicationsController {
   }
 
   @Get()
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiOperation({
     summary: 'Listar postulaciones para el administrador',
     description:
@@ -235,9 +240,10 @@ export class ApplicationsController {
     type: ErrorResponseDto,
   })
   findForAdmin(
+    @CurrentUser() actor: AuthenticatedUser,
     @Query() query: ListApplicationsQueryDto,
   ): Promise<PaginatedResponse<ApplicationSummary>> {
-    return this.applicationsService.findForAdmin(query.view, {
+    return this.applicationsService.findForAdmin(actor, query.view, {
       careerId: query.careerId,
       page: query.page,
       pageSize: query.pageSize,
@@ -246,7 +252,8 @@ export class ApplicationsController {
   }
 
   @Get('export')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @Throttle({ default: { limit: 15, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Exportar reporte de postulaciones en CSV o XLSX',
@@ -286,7 +293,7 @@ export class ApplicationsController {
     @Query() query: ExportApplicationsQueryDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    const result = await this.exportService.exportApplications(actor.id, {
+    const result = await this.exportService.exportApplications(actor, {
       format: query.format ?? 'csv',
       view: query.view,
       careerId: query.careerId,
@@ -303,7 +310,8 @@ export class ApplicationsController {
   }
 
   @Patch(':id/criteria')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiHeader({
     name: 'X-CSRF-Token',
     required: true,
@@ -351,7 +359,7 @@ export class ApplicationsController {
     @Body() dto: ReviewCriteriaDto,
   ): Promise<ApplicationSummary> {
     return this.applicationsService.reviewCriteria(
-      actor.id,
+      actor,
       applicationId,
       dto.met,
       dto.reason,
@@ -359,7 +367,8 @@ export class ApplicationsController {
   }
 
   @Patch(':id/status')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiHeader({
     name: 'X-CSRF-Token',
     required: true,
@@ -407,7 +416,7 @@ export class ApplicationsController {
     @Body() dto: UpdateApplicationStatusDto,
   ): Promise<ApplicationSummary> {
     return this.applicationsService.updateStatus(
-      actor.id,
+      actor,
       applicationId,
       dto.status,
       dto.reason,

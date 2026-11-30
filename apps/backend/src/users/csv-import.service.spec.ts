@@ -1,5 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
+import { ScopeService } from '../common/auth/scope.service.js';
 import type { PasswordService } from '../common/security/password.service.js';
 import type { AppConfiguration } from '../config/configuration.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
@@ -40,7 +41,13 @@ function makeService() {
     enqueueUserInvite: vi.fn(),
   } as unknown as NotificationsService;
 
-  return new CsvImportService(prisma, config, passwordService, notifications);
+  return new CsvImportService(
+    prisma,
+    config,
+    passwordService,
+    notifications,
+    new ScopeService(prisma),
+  );
 }
 
 describe('CsvImportService', () => {

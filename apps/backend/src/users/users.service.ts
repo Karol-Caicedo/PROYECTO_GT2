@@ -1,27 +1,52 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AuthUser, PaginatedResponse } from '@up/shared';
-import { Prisma } from '../generated/prisma/client.js';
-import { AuditAction, Role, UserStatus } from '../generated/prisma/enums.js';
-import { toAuthenticatedUser } from '../common/auth/authenticated-user.js';
+import { toAuthUser } from '../auth/auth.mapper.js';
+import {
+  toAuthenticatedUser,
+  type AuthenticatedUser,
+} from '../common/auth/authenticated-user.js';
+import {
+  ANTI_IDOR_NOT_FOUND_MESSAGE,
+  ScopeService,
+} from '../common/auth/scope.service.js';
 import {
   normalizePagination,
   toPaginatedResponse,
 } from '../common/dto/pagination.dto.js';
 import { PasswordService } from '../common/security/password.service.js';
 import type { AppConfiguration } from '../config/configuration.js';
+import { Prisma } from '../generated/prisma/client.js';
+import {
+  AuditAction,
+  CatalogStatus,
+  Role,
+  UserStatus,
+} from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { toAuthUser } from '../auth/auth.mapper.js';
 import type { CreateUserDto } from './dto/create-user.dto.js';
 import type { ListUsersQueryDto } from './dto/list-users-query.dto.js';
-import type { UpdateUserDto } from './dto/update-user.dto.js';
+import {
+  UpdateUserRoleDto,
+  UpdateUserScopesDto,
+} from './dto/update-user-scope.dto.js';
 import type { UpdateUserStatusDto } from './dto/update-user-status.dto.js';
+import type { UpdateUserDto } from './dto/update-user.dto.js';
 import { isAllowedEmailDomain } from './email-domain.js';
+
+const USER_RELATIONS_INCLUDE = {
+  student: { include: { career: true } },
+  careerScopes: {
+    include: { career: { select: { id: true, name: true } } },
+    orderBy: { career: { name: 'asc' } },
+  },
+} satisfies Prisma.UserInclude;
 
 @Injectable()
 export class UsersService {
@@ -29,13 +54,35 @@ export class UsersService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<AppConfiguration, true>,
     private readonly passwordService: PasswordService,
+    private readonly scopeService: ScopeService,
   ) {}
 
-  async findAll(query: ListUsersQueryDto): Promise<PaginatedResponse<AuthUser>> {
-    const where: Prisma.UserWhereInput = {};
+  async findAll(
+    actor: AuthenticatedUser,
+    query: ListUsersQueryDto,
+  ): Promise<PaginatedResponse<AuthUser>> {
+    const scope = await this.scopeService.resolveScope(actor);
+    const { page, pageSize, skip, take } = normalizePagination(
+      query.page,
+      query.pageSize,
+    );
+
+    if (
+      scope.isCareerAdmin &&
+      query.role &&
+      query.role !== Role.STUDENT
+    ) {
+      return toPaginatedResponse([], page, pageSize, 0);
+    }
+
+    const scopeWhere = scope.isCareerAdmin
+      ? this.scopeService.studentUserWhere(scope)
+      : {};
+
+    const where: Prisma.UserWhereInput = { ...scopeWhere };
     const searchTerm = query.q || query.search;
 
-    if (query.role) {
+    if (query.role && !scope.isCareerAdmin) {
       where.role = query.role;
     }
 
@@ -51,15 +98,10 @@ export class UsersService {
       ];
     }
 
-    const { page, pageSize, skip, take } = normalizePagination(
-      query.page,
-      query.pageSize,
-    );
-
     const [users, total] = await Promise.all([
       this.prisma.user.findMany({
         where,
-        include: { student: { include: { career: true } } },
+        include: USER_RELATIONS_INCLUDE,
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip,
         take,
@@ -75,7 +117,18 @@ export class UsersService {
     );
   }
 
-  async create(dto: CreateUserDto): Promise<AuthUser> {
+  async create(
+    actor: AuthenticatedUser,
+    dto: CreateUserDto,
+  ): Promise<AuthUser> {
+    const scope = await this.scopeService.resolveScope(actor);
+
+    if (scope.isCareerAdmin && dto.role !== Role.STUDENT) {
+      throw new ForbiddenException(
+        'Solo un superadministrador puede crear cuentas administrativas.',
+      );
+    }
+
     this.assertAllowedEmailDomain(dto.email);
 
     if (dto.role === Role.STUDENT && !dto.careerId) {
@@ -84,14 +137,28 @@ export class UsersService {
       );
     }
 
-    if (dto.role === Role.ADMIN && dto.careerId) {
+    if (dto.role === Role.SUPER_ADMIN && (dto.careerId || dto.careerIds?.length)) {
       throw new BadRequestException(
-        'Los administradores no tienen carrera asignada.',
+        'Los superadministradores tienen acceso global y no usan alcance por carrera.',
+      );
+    }
+
+    if (dto.role === Role.CAREER_ADMIN && dto.careerId) {
+      throw new BadRequestException(
+        'Para administradores de carrera usa careerIds en lugar de careerId.',
       );
     }
 
     if (dto.role === Role.STUDENT && dto.careerId) {
+      if (scope.isCareerAdmin) {
+        this.scopeService.assertCareerInScope(scope, dto.careerId);
+      }
       await this.assertActiveCareer(dto.careerId);
+    }
+
+    const uniqueCareerIds = Array.from(new Set(dto.careerIds ?? []));
+    if (dto.role === Role.CAREER_ADMIN && uniqueCareerIds.length > 0) {
+      await this.assertActiveCareers(uniqueCareerIds);
     }
 
     await this.assertUniqueEmailAndCode(dto.email, dto.role, dto.code);
@@ -121,9 +188,19 @@ export class UsersService {
             });
           }
 
+          if (dto.role === Role.CAREER_ADMIN && uniqueCareerIds.length > 0) {
+            await transaction.adminCareerScope.createMany({
+              data: uniqueCareerIds.map((careerId) => ({
+                userId: user.id,
+                careerId,
+                createdBy: actor.id,
+              })),
+            });
+          }
+
           return transaction.user.findUniqueOrThrow({
             where: { id: user.id },
-            include: { student: { include: { career: true } } },
+            include: USER_RELATIONS_INCLUDE,
           });
         },
       );
@@ -135,27 +212,51 @@ export class UsersService {
     }
   }
 
-  async update(targetId: string, dto: UpdateUserDto): Promise<AuthUser> {
+  async update(
+    actor: AuthenticatedUser,
+    targetId: string,
+    dto: UpdateUserDto,
+  ): Promise<AuthUser> {
+    const scope = await this.scopeService.resolveScope(actor);
+
     const existing = await this.prisma.user.findUnique({
       where: { id: targetId },
-      include: { student: { include: { career: true } } },
+      include: USER_RELATIONS_INCLUDE,
     });
 
     if (!existing) {
-      throw new NotFoundException('Usuario no encontrado.');
+      throw new NotFoundException(ANTI_IDOR_NOT_FOUND_MESSAGE);
+    }
+
+    if (scope.isCareerAdmin) {
+      if (existing.role !== Role.STUDENT || !existing.student) {
+        throw new NotFoundException(ANTI_IDOR_NOT_FOUND_MESSAGE);
+      }
+      this.scopeService.assertCareerInScope(scope, existing.student.careerId);
+
+      if (dto.careerId && dto.careerId !== existing.student.careerId) {
+        throw new ForbiddenException(
+          'Solo un superadministrador puede cambiar la carrera de un estudiante.',
+        );
+      }
     }
 
     if (dto.email !== undefined) {
       this.assertAllowedEmailDomain(dto.email);
     }
 
-    if (existing.role === Role.ADMIN && dto.careerId) {
+    if (existing.role !== Role.STUDENT && dto.careerId) {
       throw new BadRequestException(
-        'Los administradores no tienen carrera asignada.',
+        'Los administradores no tienen carrera de estudiante asignada.',
       );
     }
 
-    if (existing.role === Role.STUDENT && dto.careerId) {
+    const isStudentCareerChange =
+      existing.role === Role.STUDENT &&
+      Boolean(dto.careerId) &&
+      dto.careerId !== existing.student?.careerId;
+
+    if (isStudentCareerChange && dto.careerId) {
       await this.assertActiveCareer(dto.careerId);
     }
 
@@ -198,17 +299,30 @@ export class UsersService {
             });
           }
 
-          if (existing.role === Role.STUDENT && dto.careerId) {
+          if (isStudentCareerChange && dto.careerId) {
             await transaction.student.upsert({
               where: { userId: targetId },
               update: { careerId: dto.careerId },
               create: { userId: targetId, careerId: dto.careerId },
             });
+
+            await transaction.auditLog.create({
+              data: {
+                actorId: actor.id,
+                targetId,
+                action: AuditAction.STUDENT_CAREER_CHANGED,
+                careerId: dto.careerId,
+                metadata: {
+                  beforeCareerId: existing.student?.careerId ?? null,
+                  afterCareerId: dto.careerId,
+                },
+              },
+            });
           }
 
           return transaction.user.findUniqueOrThrow({
             where: { id: targetId },
-            include: { student: { include: { career: true } } },
+            include: USER_RELATIONS_INCLUDE,
           });
         },
       );
@@ -221,24 +335,33 @@ export class UsersService {
   }
 
   async updateStatus(
-    actorId: string,
+    actor: AuthenticatedUser,
     targetId: string,
     dto: UpdateUserStatusDto,
   ): Promise<AuthUser> {
+    const scope = await this.scopeService.resolveScope(actor);
+
     const target = await this.prisma.user.findUnique({
       where: { id: targetId },
-      include: { student: { include: { career: true } } },
+      include: USER_RELATIONS_INCLUDE,
     });
 
     if (!target) {
-      throw new NotFoundException('Usuario no encontrado.');
+      throw new NotFoundException(ANTI_IDOR_NOT_FOUND_MESSAGE);
+    }
+
+    if (scope.isCareerAdmin) {
+      if (target.role !== Role.STUDENT || !target.student) {
+        throw new NotFoundException(ANTI_IDOR_NOT_FOUND_MESSAGE);
+      }
+      this.scopeService.assertCareerInScope(scope, target.student.careerId);
     }
 
     if (target.status === dto.status) {
       return toAuthUser(toAuthenticatedUser(target));
     }
 
-    if (dto.status === UserStatus.DISABLED && target.id === actorId) {
+    if (dto.status === UserStatus.DISABLED && target.id === actor.id) {
       throw new ConflictException(
         'No puedes deshabilitar tu propia cuenta.',
       );
@@ -249,26 +372,24 @@ export class UsersService {
 
     const updated = await this.prisma.$transaction(
       async (transaction: Prisma.TransactionClient) => {
-        if (isDisabling && target.role === Role.ADMIN) {
-          // Bloquea a todos los administradores en orden estable para que dos
-          // deshabilitaciones concurrentes no puedan dejar cero admins activos.
-          const admins = await transaction.$queryRaw<
+        if (isDisabling && target.role === Role.SUPER_ADMIN) {
+          const superAdmins = await transaction.$queryRaw<
             Array<{ id: string; status: string }>
           >`
             SELECT id, status::text AS status
             FROM "User"
-            WHERE role = 'ADMIN'::"Role"
+            WHERE role = 'SUPER_ADMIN'::"Role"
             ORDER BY id
             FOR UPDATE
           `;
 
-          const activeAdmins = admins.filter(
+          const activeSuperAdmins = superAdmins.filter(
             (admin) => admin.status === UserStatus.ACTIVE,
           ).length;
 
-          if (activeAdmins <= 1) {
+          if (activeSuperAdmins <= 1) {
             throw new ConflictException(
-              'No se puede deshabilitar al último administrador activo.',
+              'No se puede deshabilitar al último superadministrador activo.',
             );
           }
         } else {
@@ -280,10 +401,10 @@ export class UsersService {
           data: {
             status: dto.status,
             disabledAt: isDisabling ? now : null,
-            disabledById: isDisabling ? actorId : null,
+            disabledById: isDisabling ? actor.id : null,
             sessionVersion: { increment: 1 },
           },
-          include: { student: { include: { career: true } } },
+          include: USER_RELATIONS_INCLUDE,
         });
 
         await transaction.refreshToken.updateMany({
@@ -298,8 +419,9 @@ export class UsersService {
 
         await transaction.auditLog.create({
           data: {
-            actorId,
+            actorId: actor.id,
             targetId,
+            careerId: target.student?.careerId ?? null,
             action: isDisabling
               ? AuditAction.USER_DISABLED
               : AuditAction.USER_ENABLED,
@@ -311,6 +433,207 @@ export class UsersService {
     );
 
     return toAuthUser(toAuthenticatedUser(updated));
+  }
+
+  async updateScopes(
+    actor: AuthenticatedUser,
+    targetId: string,
+    dto: UpdateUserScopesDto,
+  ): Promise<AuthUser> {
+    if (targetId === actor.id) {
+      throw new ConflictException(
+        'No puedes modificar tu propio alcance.',
+      );
+    }
+
+    const uniqueCareerIds = Array.from(new Set(dto.careerIds));
+    if (uniqueCareerIds.length > 0) {
+      await this.assertActiveCareers(uniqueCareerIds);
+    }
+
+    const now = new Date();
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${targetId} FOR UPDATE`;
+
+      const target = await tx.user.findUnique({
+        where: { id: targetId },
+        include: USER_RELATIONS_INCLUDE,
+      });
+
+      if (!target) {
+        throw new NotFoundException(ANTI_IDOR_NOT_FOUND_MESSAGE);
+      }
+
+      if (target.role !== Role.CAREER_ADMIN) {
+        throw new BadRequestException(
+          'Solo las cuentas CAREER_ADMIN tienen alcance por carrera.',
+        );
+      }
+
+      const beforeCareerIds = target.careerScopes.map((s) => s.careerId);
+
+      await tx.adminCareerScope.deleteMany({ where: { userId: targetId } });
+      if (uniqueCareerIds.length > 0) {
+        await tx.adminCareerScope.createMany({
+          data: uniqueCareerIds.map((careerId) => ({
+            userId: targetId,
+            careerId,
+            createdBy: actor.id,
+          })),
+        });
+      }
+
+      await tx.user.update({
+        where: { id: targetId },
+        data: { sessionVersion: { increment: 1 } },
+      });
+
+      await tx.refreshToken.updateMany({
+        where: { userId: targetId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.id,
+          targetId,
+          action: AuditAction.CAREER_SCOPE_CHANGED,
+          careerId: uniqueCareerIds.length === 1 ? uniqueCareerIds[0] : null,
+          metadata: {
+            beforeCareerIds,
+            afterCareerIds: uniqueCareerIds,
+          },
+        },
+      });
+
+      return tx.user.findUniqueOrThrow({
+        where: { id: targetId },
+        include: USER_RELATIONS_INCLUDE,
+      });
+    });
+
+    return toAuthUser(toAuthenticatedUser(updated));
+  }
+
+  async updateRole(
+    actor: AuthenticatedUser,
+    targetId: string,
+    dto: UpdateUserRoleDto,
+  ): Promise<AuthUser> {
+    if (targetId === actor.id) {
+      throw new ConflictException('No puedes cambiar tu propio rol.');
+    }
+
+    if (dto.role === Role.STUDENT && !dto.careerId) {
+      throw new BadRequestException(
+        'La carrera es obligatoria cuando el rol es STUDENT.',
+      );
+    }
+
+    const uniqueCareerIds = Array.from(new Set(dto.careerIds ?? []));
+    if (dto.role === Role.CAREER_ADMIN && uniqueCareerIds.length > 0) {
+      await this.assertActiveCareers(uniqueCareerIds);
+    }
+    if (dto.role === Role.STUDENT && dto.careerId) {
+      await this.assertActiveCareer(dto.careerId);
+    }
+
+    const now = new Date();
+
+    try {
+      const updated = await this.prisma.$transaction(async (tx) => {
+        const superAdmins = await tx.$queryRaw<
+          Array<{ id: string; status: string }>
+        >`
+          SELECT id, status::text AS status
+          FROM "User"
+          WHERE role = 'SUPER_ADMIN'::"Role"
+          ORDER BY id
+          FOR UPDATE
+        `;
+
+        const target = await tx.user.findUnique({
+          where: { id: targetId },
+          include: USER_RELATIONS_INCLUDE,
+        });
+
+        if (!target) {
+          throw new NotFoundException(ANTI_IDOR_NOT_FOUND_MESSAGE);
+        }
+
+        if (
+          target.role === Role.SUPER_ADMIN &&
+          dto.role !== Role.SUPER_ADMIN &&
+          target.status === UserStatus.ACTIVE
+        ) {
+          const activeCount = superAdmins.filter(
+            (a) => a.status === UserStatus.ACTIVE,
+          ).length;
+          if (activeCount <= 1) {
+            throw new ConflictException(
+              'No se puede degradar al último superadministrador activo.',
+            );
+          }
+        }
+
+        const beforeRole = target.role;
+
+        await tx.adminCareerScope.deleteMany({ where: { userId: targetId } });
+        if (dto.role === Role.CAREER_ADMIN && uniqueCareerIds.length > 0) {
+          await tx.adminCareerScope.createMany({
+            data: uniqueCareerIds.map((careerId) => ({
+              userId: targetId,
+              careerId,
+              createdBy: actor.id,
+            })),
+          });
+        }
+
+        if (dto.role === Role.STUDENT && dto.careerId) {
+          await tx.student.upsert({
+            where: { userId: targetId },
+            update: { careerId: dto.careerId },
+            create: { userId: targetId, careerId: dto.careerId },
+          });
+        }
+
+        await tx.user.update({
+          where: { id: targetId },
+          data: {
+            role: dto.role,
+            sessionVersion: { increment: 1 },
+          },
+        });
+
+        await tx.refreshToken.updateMany({
+          where: { userId: targetId, revokedAt: null },
+          data: { revokedAt: now },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.id,
+            targetId,
+            action: AuditAction.ROLE_CHANGED,
+            metadata: {
+              beforeRole,
+              afterRole: dto.role,
+            },
+          },
+        });
+
+        return tx.user.findUniqueOrThrow({
+          where: { id: targetId },
+          include: USER_RELATIONS_INCLUDE,
+        });
+      });
+
+      return toAuthUser(toAuthenticatedUser(updated));
+    } catch (error) {
+      this.rethrowUniqueConflict(error);
+      throw error;
+    }
   }
 
   private assertAllowedEmailDomain(email: string): void {
@@ -327,13 +650,34 @@ export class UsersService {
 
   private async assertActiveCareer(careerId: string): Promise<void> {
     const career = await this.prisma.career.findFirst({
-      where: { id: careerId, isActive: true },
+      where: {
+        id: careerId,
+        isActive: true,
+        status: CatalogStatus.ACTIVE,
+      },
       select: { id: true },
     });
 
     if (!career) {
       throw new BadRequestException(
         'La carrera seleccionada no existe o está inactiva.',
+      );
+    }
+  }
+
+  private async assertActiveCareers(careerIds: string[]): Promise<void> {
+    const found = await this.prisma.career.findMany({
+      where: {
+        id: { in: careerIds },
+        isActive: true,
+        status: CatalogStatus.ACTIVE,
+      },
+      select: { id: true },
+    });
+
+    if (found.length !== careerIds.length) {
+      throw new BadRequestException(
+        'Una o más carreras seleccionadas no existen o están inactivas.',
       );
     }
   }

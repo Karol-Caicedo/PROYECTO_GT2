@@ -17,10 +17,11 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { PaginatedResponse, VacancySummary } from '@up/shared';
+import { isAdminRole, type PaginatedResponse, type VacancySummary } from '@up/shared';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
+import { RequireScope } from '../common/decorators/scope.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { Role } from '../generated/prisma/enums.js';
 import {
@@ -45,10 +46,11 @@ export class VacanciesController {
   constructor(private readonly vacanciesService: VacanciesService) {}
 
   @Get()
+  @RequireScope('AUTHENTICATED')
   @ApiOperation({
     summary: 'Listar vacantes',
     description:
-      'Lista vacantes paginadas con búsqueda opcional. Los administradores pueden incluir vacantes archivadas con includeArchived=true.',
+      'Lista vacantes paginadas con búsqueda opcional dentro del alcance del usuario.',
   })
   @ApiResponse({
     status: 200,
@@ -65,10 +67,11 @@ export class VacanciesController {
     @Query() query: ListVacanciesQueryDto,
   ): Promise<PaginatedResponse<VacancySummary>> {
     const allowArchived =
-      actor.role === Role.ADMIN &&
+      isAdminRole(actor.role) &&
       (query.includeArchived === 'true' || query.includeArchived === '1');
-    return this.vacanciesService.findAll({
+    return this.vacanciesService.findAll(actor, {
       includeArchived: allowArchived,
+      careerId: query.careerId,
       page: query.page,
       pageSize: query.pageSize,
       q: query.q,
@@ -76,7 +79,8 @@ export class VacanciesController {
   }
 
   @Post()
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiHeader({
     name: 'X-CSRF-Token',
     required: true,
@@ -106,15 +110,21 @@ export class VacanciesController {
     description: 'Sin permisos o token CSRF inválido',
     type: ErrorResponseDto,
   })
+  @ApiResponse({
+    status: 404,
+    description: 'Carrera no encontrada o fuera de alcance',
+    type: ErrorResponseDto,
+  })
   create(
     @CurrentUser() actor: AuthenticatedUser,
     @Body() dto: CreateVacancyDto,
   ): Promise<VacancySummary> {
-    return this.vacanciesService.create(actor.id, dto);
+    return this.vacanciesService.create(actor, dto);
   }
 
   @Patch(':id')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiHeader({
     name: 'X-CSRF-Token',
     required: true,
@@ -155,14 +165,16 @@ export class VacanciesController {
     type: ErrorResponseDto,
   })
   update(
+    @CurrentUser() actor: AuthenticatedUser,
     @Param('id', VACANCY_ID_PIPE) vacancyId: string,
     @Body() dto: UpdateVacancyDto,
   ): Promise<VacancySummary> {
-    return this.vacanciesService.update(vacancyId, dto);
+    return this.vacanciesService.update(actor, vacancyId, dto);
   }
 
   @Patch(':id/archive')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiHeader({
     name: 'X-CSRF-Token',
     required: true,
@@ -204,8 +216,9 @@ export class VacanciesController {
     type: ErrorResponseDto,
   })
   archive(
+    @CurrentUser() actor: AuthenticatedUser,
     @Param('id', VACANCY_ID_PIPE) vacancyId: string,
   ): Promise<VacancySummary> {
-    return this.vacanciesService.archive(vacancyId);
+    return this.vacanciesService.archive(actor, vacancyId);
   }
 }

@@ -1,15 +1,31 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
+import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
+import { ScopeService } from '../common/auth/scope.service.js';
+import { Role, UserStatus } from '../generated/prisma/enums.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { AdminStatsService } from './admin-stats.service.js';
+
+const SUPER_ADMIN: AuthenticatedUser = {
+  id: 'admin-1',
+  email: 'admin@gmail.com',
+  fullName: 'Super Admin',
+  role: Role.SUPER_ADMIN,
+  status: UserStatus.ACTIVE,
+  code: 'ADM-1',
+  student: null,
+  careerIds: [],
+  careers: [],
+  sessionVersion: 1,
+};
 
 describe('AdminStatsService', () => {
   it('rechaza un rango de fechas invertido (from > to)', async () => {
     const prisma = { $queryRaw: vi.fn() } as unknown as PrismaService;
-    const service = new AdminStatsService(prisma);
+    const service = new AdminStatsService(prisma, new ScopeService(prisma));
 
     await expect(
-      service.getStats({ from: '2026-12-31', to: '2026-01-01' }),
+      service.getStats(SUPER_ADMIN, { from: '2026-12-31', to: '2026-01-01' }),
     ).rejects.toThrow(BadRequestException);
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
@@ -52,11 +68,12 @@ describe('AdminStatsService', () => {
         },
       ]);
 
-    const service = new AdminStatsService({
+    const prisma = {
       $queryRaw: queryRaw,
-    } as unknown as PrismaService);
+    } as unknown as PrismaService;
+    const service = new AdminStatsService(prisma, new ScopeService(prisma));
 
-    const res = await service.getStats({});
+    const res = await service.getStats(SUPER_ADMIN, {});
     expect(res.summary).toEqual({
       totalApplications: 10,
       unreviewedCount: 3,

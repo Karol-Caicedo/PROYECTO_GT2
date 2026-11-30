@@ -6,6 +6,11 @@ import type {
   CsvImportPreviewResponse,
   CsvImportPreviewRow,
 } from '@up/shared';
+import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
+import {
+  ScopeService,
+  type ResolvedScope,
+} from '../common/auth/scope.service.js';
 import {
   DEFAULT_CSV_MAX_BYTES,
   DEFAULT_CSV_MAX_ROWS,
@@ -49,8 +54,15 @@ function parseRoleValue(raw: string): Role | null {
   if (!normalized || normalized === 'STUDENT' || normalized === 'ESTUDIANTE') {
     return Role.STUDENT;
   }
-  if (normalized === 'ADMIN' || normalized === 'ADMINISTRADOR') {
-    return Role.ADMIN;
+  if (
+    normalized === 'SUPER_ADMIN' ||
+    normalized === 'ADMIN' ||
+    normalized === 'ADMINISTRADOR'
+  ) {
+    return Role.SUPER_ADMIN;
+  }
+  if (normalized === 'CAREER_ADMIN') {
+    return Role.CAREER_ADMIN;
   }
   return null;
 }
@@ -62,10 +74,15 @@ export class CsvImportService {
     private readonly config: ConfigService<AppConfiguration, true>,
     private readonly passwordService: PasswordService,
     private readonly notifications: NotificationsService,
+    private readonly scopeService: ScopeService,
   ) {}
 
-  async previewImport(buffer: Buffer): Promise<CsvImportPreviewResponse> {
-    const { delimiter, rows } = await this.parseAndValidate(buffer);
+  async previewImport(
+    buffer: Buffer,
+    actor?: AuthenticatedUser,
+  ): Promise<CsvImportPreviewResponse> {
+    const scope = actor ? await this.scopeService.resolveScope(actor) : null;
+    const { delimiter, rows } = await this.parseAndValidate(buffer, scope);
     const previewRows: CsvImportPreviewRow[] = rows.map((row) => ({
       rowNumber: row.rowNumber,
       valid: row.errors.length === 0,
@@ -88,10 +105,11 @@ export class CsvImportService {
   }
 
   async confirmImport(
-    actorId: string,
+    actor: AuthenticatedUser,
     buffer: Buffer,
   ): Promise<CsvImportConfirmResponse> {
-    const { rows } = await this.parseAndValidate(buffer);
+    const scope = await this.scopeService.resolveScope(actor);
+    const { rows } = await this.parseAndValidate(buffer, scope);
     const invalidCount = rows.filter((r) => r.errors.length > 0).length;
 
     if (invalidCount > 0 || rows.length === 0) {
@@ -159,9 +177,15 @@ export class CsvImportService {
 
       await tx.auditLog.create({
         data: {
-          actorId,
-          targetId: actorId,
+          actorId: actor.id,
+          targetId: actor.id,
           action: AuditAction.USERS_IMPORTED,
+          careerId:
+            scope.allowedCareerIds !== 'ALL' &&
+            scope.allowedCareerIds.length === 1
+              ? scope.allowedCareerIds[0]
+              : null,
+          metadata: { importedCount: prepared.length },
         },
       });
     });
@@ -174,6 +198,7 @@ export class CsvImportService {
 
   private async parseAndValidate(
     buffer: Buffer,
+    scope: ResolvedScope | null = null,
   ): Promise<{ delimiter: ',' | ';'; rows: ParsedCsvRow[] }> {
     const { delimiter, records } = parseCsvBuffer(buffer, {
       maxBytes: MAX_CSV_BYTES,
@@ -294,7 +319,11 @@ export class CsvImportService {
       }
 
       if (!parsedRole) {
-        errors.push('Rol inválido (usa STUDENT o ADMIN).');
+        errors.push('Rol inválido (usa STUDENT, CAREER_ADMIN o SUPER_ADMIN).');
+      } else if (scope?.isCareerAdmin && parsedRole !== Role.STUDENT) {
+        errors.push(
+          'Un administrador de carrera solo puede importar estudiantes.',
+        );
       }
 
       let careerId: string | null = null;
@@ -308,6 +337,13 @@ export class CsvImportService {
             careerByKey.get(normalizeCatalogText(raw.careerInput).toLowerCase());
           if (!match) {
             errors.push(`Carrera no encontrada o inactiva: ${raw.careerInput}.`);
+          } else if (
+            scope?.isCareerAdmin &&
+            !scope.allowedCareerIds.includes(match.id)
+          ) {
+            errors.push(
+              'No tienes permiso para importar estudiantes en esta carrera.',
+            );
           } else {
             careerId = match.id;
             careerCode = match.code;

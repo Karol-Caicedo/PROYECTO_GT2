@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { AdminApplicationView } from '@up/shared';
 import ExcelJS from 'exceljs';
+import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
+import { ScopeService } from '../common/auth/scope.service.js';
 import {
   ApplicationStatus,
   AuditAction,
@@ -139,10 +141,13 @@ export async function buildXlsxBuffer(rows: ExportRow[]): Promise<Buffer> {
 
 @Injectable()
 export class ApplicationsExportService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly scopeService: ScopeService,
+  ) {}
 
   async exportApplications(
-    actorId: string,
+    actor: AuthenticatedUser,
     options: {
       format: ExportFormat;
       view?: AdminApplicationView;
@@ -150,7 +155,12 @@ export class ApplicationsExportService {
       q?: string;
     },
   ): Promise<{ buffer: Buffer; contentType: string; fileName: string }> {
-    const where: Prisma.ApplicationWhereInput = {};
+    const scope = await this.scopeService.resolveScope(actor);
+    const scopeWhere = this.scopeService.applicationWhere(
+      scope,
+      options.careerId,
+    );
+    const where: Prisma.ApplicationWhereInput = { ...scopeWhere };
 
     if (options.view === 'UNREVIEWED') {
       where.criteriaStatus = CriteriaStatus.UNREVIEWED;
@@ -158,10 +168,6 @@ export class ApplicationsExportService {
       where.criteriaStatus = CriteriaStatus.MET;
     } else if (options.view === 'APPROVED') {
       where.status = ApplicationStatus.APPROVED;
-    }
-
-    if (options.careerId) {
-      where.student = { careerId: options.careerId };
     }
 
     if (options.q) {
@@ -189,9 +195,20 @@ export class ApplicationsExportService {
 
     await this.prisma.auditLog.create({
       data: {
-        actorId,
-        targetId: actorId,
+        actorId: actor.id,
+        targetId: actor.id,
         action: AuditAction.EXPORT_PERFORMED,
+        careerId:
+          options.careerId ??
+          (scope.allowedCareerIds !== 'ALL' &&
+          scope.allowedCareerIds.length === 1
+            ? scope.allowedCareerIds[0]
+            : null),
+        metadata: {
+          format: options.format,
+          view: options.view ?? 'ALL',
+          rowCount: items.length,
+        },
       },
     });
 

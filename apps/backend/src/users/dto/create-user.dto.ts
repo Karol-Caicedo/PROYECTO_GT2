@@ -7,6 +7,7 @@ import {
 } from '@up/shared';
 import { Transform } from 'class-transformer';
 import {
+  IsArray,
   IsEmail,
   IsIn,
   IsNotEmpty,
@@ -28,7 +29,9 @@ export class CreateUserDto implements CreateUserRequest {
     example: 'STUDENT',
     description: 'Rol de la cuenta a crear',
   })
-  @IsIn(ROLES, { message: 'El rol debe ser ADMIN o STUDENT.' })
+  @IsIn(ROLES, {
+    message: 'El rol debe ser SUPER_ADMIN, CAREER_ADMIN o STUDENT.',
+  })
   role!: Role;
 
   @ApiProperty({
@@ -87,4 +90,14 @@ export class CreateUserDto implements CreateUserRequest {
   @IsOptional()
   @IsUUID('4', { message: 'La carrera seleccionada no es válida.' })
   careerId?: string | null;
+
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    description: 'Carreras asignadas cuando el rol es CAREER_ADMIN',
+  })
+  @IsOptional()
+  @IsArray({ message: 'Las carreras deben enviarse como una lista.' })
+  @IsUUID('4', { each: true, message: 'Cada carrera debe ser un UUID válido.' })
+  careerIds?: string[];
 }

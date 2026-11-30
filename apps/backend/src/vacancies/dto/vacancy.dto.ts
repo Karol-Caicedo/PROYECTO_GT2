@@ -11,6 +11,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   Min,
   ValidateIf,
@@ -72,6 +73,14 @@ export class CreateVacancyDto implements CreateVacancyRequest {
   @IsString({ message: 'La descripción del perfil es obligatoria.' })
   @IsNotEmpty({ message: 'La descripción del perfil es obligatoria.' })
   description!: string;
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description: 'Identificador de la carrera a la que pertenece la vacante',
+  })
+  @IsUUID('4', { message: 'La carrera seleccionada no es válida.' })
+  careerId!: string;
 
   @ApiPropertyOptional({
     type: String,
@@ -168,6 +177,12 @@ export class VacancySummaryDto implements VacancySummary {
   })
   description!: string;
 
+  @ApiProperty({ type: String, format: 'uuid' })
+  careerId!: string;
+
+  @ApiPropertyOptional({ type: String, example: 'Ingeniería de Sistemas' })
+  careerName?: string;
+
   @ApiProperty({ type: Boolean, example: false })
   isArchived!: boolean;
 
@@ -205,6 +220,12 @@ export class ListVacanciesQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   includeArchived?: string;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsUUID('4', { message: 'La carrera seleccionada no es válida.' })
+  careerId?: string;
 }
 
 export class PaginatedVacanciesDto

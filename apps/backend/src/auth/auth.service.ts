@@ -62,7 +62,13 @@ export class AuthService {
   async login(dto: LoginDto, response: Response): Promise<LoginResponse> {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
-      include: { student: { include: { career: true } } },
+      include: {
+        student: { include: { career: true } },
+        careerScopes: {
+          include: { career: { select: { id: true, name: true } } },
+          orderBy: { career: { name: 'asc' } },
+        },
+      },
     });
 
     if (!user) {
@@ -121,7 +127,15 @@ export class AuthService {
     const stored = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: this.tokenService.hash(rawRefreshToken) },
       include: {
-        user: { include: { student: { include: { career: true } } } },
+        user: {
+          include: {
+            student: { include: { career: true } },
+            careerScopes: {
+              include: { career: { select: { id: true, name: true } } },
+              orderBy: { career: { name: 'asc' } },
+            },
+          },
+        },
       },
     });
 

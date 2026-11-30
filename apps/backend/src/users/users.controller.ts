@@ -35,6 +35,7 @@ import { Role } from '../generated/prisma/enums.js';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
+import { RequireScope } from '../common/decorators/scope.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { AuthUserDto } from '../auth/dto/auth-response.dto.js';
 import { CsvImportService, MAX_CSV_BYTES } from './csv-import.service.js';
@@ -47,6 +48,10 @@ import {
   ListUsersQueryDto,
   PaginatedUsersDto,
 } from './dto/list-users-query.dto.js';
+import {
+  UpdateUserRoleDto,
+  UpdateUserScopesDto,
+} from './dto/update-user-scope.dto.js';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UsersService } from './users.service.js';
@@ -67,7 +72,8 @@ export class UsersController {
   ) {}
 
   @Get()
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiOperation({
     summary: 'Listar usuarios',
     description:
@@ -89,13 +95,15 @@ export class UsersController {
     type: ErrorResponseDto,
   })
   findAll(
+    @CurrentUser() actor: AuthenticatedUser,
     @Query() query: ListUsersQueryDto,
   ): Promise<PaginatedResponse<AuthUser>> {
-    return this.usersService.findAll(query);
+    return this.usersService.findAll(actor, query);
   }
 
   @Post()
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiHeader({
     name: 'X-CSRF-Token',
     required: true,
@@ -131,12 +139,16 @@ export class UsersController {
     description: 'Correo o código ya registrado',
     type: ErrorResponseDto,
   })
-  create(@Body() dto: CreateUserDto): Promise<AuthUser> {
-    return this.usersService.create(dto);
+  create(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Body() dto: CreateUserDto,
+  ): Promise<AuthUser> {
+    return this.usersService.create(actor, dto);
   }
 
   @Patch(':id')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiHeader({
     name: 'X-CSRF-Token',
     required: true,
@@ -183,14 +195,16 @@ export class UsersController {
     type: ErrorResponseDto,
   })
   update(
+    @CurrentUser() actor: AuthenticatedUser,
     @Param('id', USER_ID_PIPE) targetId: string,
     @Body() dto: UpdateUserDto,
   ): Promise<AuthUser> {
-    return this.usersService.update(targetId, dto);
+    return this.usersService.update(actor, targetId, dto);
   }
 
   @Patch(':id/status')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiHeader({
     name: 'X-CSRF-Token',
     required: true,
@@ -241,11 +255,68 @@ export class UsersController {
     @Param('id', USER_ID_PIPE) targetId: string,
     @Body() dto: UpdateUserStatusDto,
   ): Promise<AuthUser> {
-    return this.usersService.updateStatus(actor.id, targetId, dto);
+    return this.usersService.updateStatus(actor, targetId, dto);
+  }
+
+  @Patch(':id/scopes')
+  @Roles(Role.SUPER_ADMIN)
+  @RequireScope('SUPER_ADMIN_ONLY')
+  @ApiHeader({
+    name: 'X-CSRF-Token',
+    required: true,
+    description: 'Token CSRF obtenido desde GET /api/auth/csrf',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Asignar carreras a un administrador de carrera',
+    description:
+      'Reemplaza el alcance por carrera de un CAREER_ADMIN e invalida sus sesiones vigentes.',
+  })
+  @ApiResponse({ status: 200, type: AuthUserDto })
+  @ApiResponse({ status: 400, type: ErrorResponseDto })
+  @ApiResponse({ status: 401, type: ErrorResponseDto })
+  @ApiResponse({ status: 403, type: ErrorResponseDto })
+  @ApiResponse({ status: 404, type: ErrorResponseDto })
+  @ApiResponse({ status: 409, type: ErrorResponseDto })
+  updateScopes(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id', USER_ID_PIPE) targetId: string,
+    @Body() dto: UpdateUserScopesDto,
+  ): Promise<AuthUser> {
+    return this.usersService.updateScopes(actor, targetId, dto);
+  }
+
+  @Patch(':id/role')
+  @Roles(Role.SUPER_ADMIN)
+  @RequireScope('SUPER_ADMIN_ONLY')
+  @ApiHeader({
+    name: 'X-CSRF-Token',
+    required: true,
+    description: 'Token CSRF obtenido desde GET /api/auth/csrf',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Cambiar rol de un usuario',
+    description:
+      'Permite cambiar el rol entre STUDENT, CAREER_ADMIN y SUPER_ADMIN invalidando sesiones vigentes.',
+  })
+  @ApiResponse({ status: 200, type: AuthUserDto })
+  @ApiResponse({ status: 400, type: ErrorResponseDto })
+  @ApiResponse({ status: 401, type: ErrorResponseDto })
+  @ApiResponse({ status: 403, type: ErrorResponseDto })
+  @ApiResponse({ status: 404, type: ErrorResponseDto })
+  @ApiResponse({ status: 409, type: ErrorResponseDto })
+  updateRole(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id', USER_ID_PIPE) targetId: string,
+    @Body() dto: UpdateUserRoleDto,
+  ): Promise<AuthUser> {
+    return this.usersService.updateRole(actor, targetId, dto);
   }
 
   @Post('import/preview')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(
@@ -296,16 +367,18 @@ export class UsersController {
     type: ErrorResponseDto,
   })
   previewImport(
+    @CurrentUser() actor: AuthenticatedUser,
     @UploadedFile() file?: { buffer: Buffer },
   ): Promise<CsvImportPreviewResponse> {
     if (!file) {
       throw new BadRequestException('Debes adjuntar un archivo CSV.');
     }
-    return this.csvImportService.previewImport(file.buffer);
+    return this.csvImportService.previewImport(file.buffer, actor);
   }
 
   @Post('import/confirm')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(
@@ -362,6 +435,6 @@ export class UsersController {
     if (!file) {
       throw new BadRequestException('Debes adjuntar un archivo CSV.');
     }
-    return this.csvImportService.confirmImport(actor.id, file.buffer);
+    return this.csvImportService.confirmImport(actor, file.buffer);
   }
 }

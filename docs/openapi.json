@@ -677,6 +677,198 @@
         ]
       }
     },
+    "/api/users/{id}/scopes": {
+      "patch": {
+        "description": "Reemplaza el alcance por carrera de un CAREER_ADMIN e invalida sus sesiones vigentes.",
+        "operationId": "UsersController_updateScopes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Token CSRF obtenido desde GET /api/auth/csrf",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-cookie": []
+          }
+        ],
+        "summary": "Asignar carreras a un administrador de carrera",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/role": {
+      "patch": {
+        "description": "Permite cambiar el rol entre STUDENT, CAREER_ADMIN y SUPER_ADMIN invalidando sesiones vigentes.",
+        "operationId": "UsersController_updateRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Token CSRF obtenido desde GET /api/auth/csrf",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-cookie": []
+          }
+        ],
+        "summary": "Cambiar rol de un usuario",
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/api/users/import/preview": {
       "post": {
         "operationId": "UsersController_previewImport",
@@ -1015,7 +1207,8 @@
       "Role": {
         "type": "string",
         "enum": [
-          "ADMIN",
+          "SUPER_ADMIN",
+          "CAREER_ADMIN",
           "STUDENT"
         ]
       },
@@ -1099,6 +1292,20 @@
                 "$ref": "#/components/schemas/CareerSummaryDto"
               }
             ]
+          },
+          "careerIds": {
+            "description": "IDs de carreras asignadas cuando el rol es CAREER_ADMIN",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "careers": {
+            "description": "Carreras asignadas cuando el rol es CAREER_ADMIN",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CareerSummaryDto"
+            }
           }
         },
         "required": [
@@ -1110,7 +1317,9 @@
           "studentCode",
           "adminCode",
           "status",
-          "career"
+          "career",
+          "careerIds",
+          "careers"
         ]
       },
       "LoginResponseDto": {
@@ -1203,7 +1412,8 @@
           "role": {
             "type": "string",
             "enum": [
-              "ADMIN",
+              "SUPER_ADMIN",
+              "CAREER_ADMIN",
               "STUDENT"
             ],
             "example": "STUDENT"

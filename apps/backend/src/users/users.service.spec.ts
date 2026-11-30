@@ -1,6 +1,8 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
+import { ScopeService } from '../common/auth/scope.service.js';
 import type { PasswordService } from '../common/security/password.service.js';
 import type { AppConfiguration } from '../config/configuration.js';
 import { AuditAction, Role, UserStatus } from '../generated/prisma/enums.js';
@@ -24,6 +26,18 @@ describe('UsersService', () => {
   let passwordService: PasswordService;
 
   const actorId = '22222222-2222-4222-8222-222222222222';
+  const actorUser: AuthenticatedUser = {
+    id: actorId,
+    email: 'superadmin@gmail.com',
+    fullName: 'Super Admin',
+    role: Role.SUPER_ADMIN,
+    status: UserStatus.ACTIVE,
+    code: 'ADM-000',
+    student: null,
+    careerIds: [],
+    careers: [],
+    sessionVersion: 1,
+  };
   const targetId = '11111111-1111-4111-8111-111111111111';
 
   const targetUser = {
@@ -34,6 +48,7 @@ describe('UsersService', () => {
     code: 'EST-001',
     status: UserStatus.ACTIVE,
     sessionVersion: 0,
+    careerScopes: [],
     student: {
       id: '33333333-3333-4333-8333-333333333333',
       careerId: '44444444-4444-4444-8444-444444444444',
@@ -89,6 +104,7 @@ describe('UsersService', () => {
       prisma as unknown as PrismaService,
       config,
       passwordService,
+      new ScopeService(prisma as unknown as PrismaService),
     );
 
     vi.mocked(prisma.user.findUnique).mockResolvedValue(targetUser);
@@ -104,7 +120,7 @@ describe('UsersService', () => {
 
   it('bloquea la fila y revoca sesiones, refresh tokens y reset tokens al deshabilitar', async () => {
     const result = await service.updateStatus(
-      actorId,
+      actorUser,
       targetId,
       { status: UserStatus.DISABLED } as UpdateUserStatusDto,
     );
@@ -131,7 +147,12 @@ describe('UsersService', () => {
       data: { usedAt: expect.any(Date) },
     });
     expect(transaction.auditLog.create).toHaveBeenCalledWith({
-      data: { actorId, targetId, action: AuditAction.USER_DISABLED },
+      data: {
+        actorId,
+        targetId,
+        action: AuditAction.USER_DISABLED,
+        careerId: targetUser.student.careerId,
+      },
     });
     expect(result.status).toBe(UserStatus.DISABLED);
   });
@@ -141,7 +162,7 @@ describe('UsersService', () => {
       ...targetUser,
       email: 'admin@example.com',
       fullName: 'Admin Example',
-      role: Role.ADMIN,
+      role: Role.SUPER_ADMIN,
       code: 'ADM-001',
       student: null,
     });
@@ -150,7 +171,7 @@ describe('UsersService', () => {
     ]);
 
     await expect(
-      service.updateStatus(actorId, targetId, {
+      service.updateStatus(actorUser, targetId, {
         status: UserStatus.DISABLED,
       } as UpdateUserStatusDto),
     ).rejects.toThrow(ConflictException);
@@ -164,7 +185,7 @@ describe('UsersService', () => {
       ...targetUser,
       email: 'admin@example.com',
       fullName: 'Admin Example',
-      role: Role.ADMIN,
+      role: Role.SUPER_ADMIN,
       code: 'ADM-001',
       student: null,
     });
@@ -173,7 +194,7 @@ describe('UsersService', () => {
       { id: targetId, status: UserStatus.ACTIVE },
     ]);
 
-    await service.updateStatus(actorId, targetId, {
+    await service.updateStatus(actorUser, targetId, {
       status: UserStatus.DISABLED,
     } as UpdateUserStatusDto);
 
@@ -190,13 +211,13 @@ describe('UsersService', () => {
       id: actorId,
       email: 'admin@example.com',
       fullName: 'Admin Example',
-      role: Role.ADMIN,
+      role: Role.SUPER_ADMIN,
       code: 'ADM-001',
       student: null,
     });
 
     await expect(
-      service.updateStatus(actorId, actorId, {
+      service.updateStatus(actorUser, actorId, {
         status: UserStatus.DISABLED,
       } as UpdateUserStatusDto),
     ).rejects.toThrow(ConflictException);
@@ -206,8 +227,8 @@ describe('UsersService', () => {
 
   it('rechaza crear o editar usuario con dominio de correo no permitido', async () => {
     await expect(
-      service.create({
-        role: Role.ADMIN,
+      service.create(actorUser, {
+        role: Role.SUPER_ADMIN,
         code: 'ADM-999',
         fullName: 'Admin Fuera de Dominio',
         email: 'admin@externo.org',
@@ -216,7 +237,7 @@ describe('UsersService', () => {
     ).rejects.toThrow(BadRequestException);
 
     await expect(
-      service.update(targetId, {
+      service.update(actorUser, targetId, {
         email: 'student@externo.org',
       }),
     ).rejects.toThrow(BadRequestException);

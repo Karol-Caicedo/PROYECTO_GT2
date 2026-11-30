@@ -40,6 +40,7 @@ import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { DEFAULT_CSV_MAX_BYTES } from '../common/csv/csv-parser.util.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
+import { RequireScope } from '../common/decorators/scope.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { Role } from '../generated/prisma/enums.js';
 import { CatalogService } from './catalog.service.js';
@@ -70,7 +71,8 @@ export class CatalogController {
   constructor(private readonly catalogService: CatalogService) {}
 
   @Get('careers')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiOperation({ summary: 'Listar carreras del catálogo (paginado)' })
   @ApiResponse({
     status: 200,
@@ -88,13 +90,15 @@ export class CatalogController {
     type: ErrorResponseDto,
   })
   listCareers(
+    @CurrentUser() actor: AuthenticatedUser,
     @Query() query: ListCatalogCareersQueryDto,
   ): Promise<PaginatedResponse<CareerCatalogItem>> {
-    return this.catalogService.listCareers(query);
+    return this.catalogService.listCareers(actor, query);
   }
 
   @Patch('careers/:id/status')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN)
+  @RequireScope('SUPER_ADMIN_ONLY')
   @ApiHeader({ name: 'X-CSRF-Token', required: true })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({ summary: 'Archivar o restaurar una carrera' })
@@ -137,7 +141,8 @@ export class CatalogController {
   }
 
   @Get('subjects')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
   @ApiOperation({ summary: 'Listar asignaturas del catálogo (paginado)' })
   @ApiResponse({
     status: 200,
@@ -155,13 +160,15 @@ export class CatalogController {
     type: ErrorResponseDto,
   })
   listSubjects(
+    @CurrentUser() actor: AuthenticatedUser,
     @Query() query: ListCatalogSubjectsQueryDto,
   ): Promise<PaginatedResponse<SubjectCatalogItem>> {
-    return this.catalogService.listSubjects(query);
+    return this.catalogService.listSubjects(actor, query);
   }
 
   @Patch('subjects/:id/status')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN)
+  @RequireScope('SUPER_ADMIN_ONLY')
   @ApiHeader({ name: 'X-CSRF-Token', required: true })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({ summary: 'Archivar o restaurar una asignatura' })
@@ -204,7 +211,8 @@ export class CatalogController {
   }
 
   @Post('import/preview')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN)
+  @RequireScope('SUPER_ADMIN_ONLY')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 15, ttl: 60_000 } })
   @UseInterceptors(
@@ -260,7 +268,8 @@ export class CatalogController {
   }
 
   @Post('import/confirm')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN)
+  @RequireScope('SUPER_ADMIN_ONLY')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 15, ttl: 60_000 } })
   @UseInterceptors(
@@ -326,7 +335,8 @@ export class CatalogController {
   }
 
   @Post('import/error-report')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN)
+  @RequireScope('SUPER_ADMIN_ONLY')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiHeader({ name: 'X-CSRF-Token', required: true })

@@ -16,6 +16,8 @@ export interface AuthenticatedUser {
       name: string;
     };
   } | null;
+  careerIds: string[];
+  careers: Array<{ id: string; name: string }>;
 }
 
 export interface UserWithStudentCareer {
@@ -34,11 +36,23 @@ export interface UserWithStudentCareer {
       name: string;
     };
   } | null;
+  careerScopes?: Array<{
+    careerId: string;
+    career: {
+      id: string;
+      name: string;
+    };
+  }>;
 }
 
 export function toAuthenticatedUser(
   user: UserWithStudentCareer,
 ): AuthenticatedUser {
+  const careers = (user.careerScopes ?? []).map((scope) => ({
+    id: scope.career.id,
+    name: scope.career.name,
+  }));
+
   return {
     id: user.id,
     email: user.email,
@@ -57,5 +71,7 @@ export function toAuthenticatedUser(
           },
         }
       : null,
+    careerIds: careers.map((c) => c.id),
+    careers,
   };
 }
