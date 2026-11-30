@@ -28,7 +28,6 @@
     "db:reset": "prisma migrate reset --force",
     "docs:openapi": "tsx scripts/generate-openapi.ts",
     "prebuild": "prisma generate",
-    "predev": "prisma generate",
     "prelint": "prisma generate",
     "pretest": "prisma generate",
     "pretypecheck": "prisma generate"

@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @up/backend --filter @up/frontend dev",
     "shared:build": "pnpm --filter @up/shared build",
-    "predev": "pnpm shared:build",
+    "predev": "pnpm shared:build && pnpm --filter @up/backend db:generate",
     "prelint": "pnpm shared:build",
     "pretypecheck": "pnpm shared:build",
     "pretest": "pnpm shared:build",
