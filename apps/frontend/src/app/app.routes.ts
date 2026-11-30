@@ -124,11 +124,8 @@ export const routes: Routes = [
       },
       {
         path: 'enviar-hojas-de-vida',
-        loadComponent: () =>
-          import('./features/admin/send-resumes/send-resumes-page').then(
-            (module) => module.SendResumesPage,
-          ),
-        title: 'Enviar hojas de vida | Sistema de Gestión de Pasantías',
+        redirectTo: 'dashboard',
+        pathMatch: 'full',
       },
       {
         path: 'aprobados',

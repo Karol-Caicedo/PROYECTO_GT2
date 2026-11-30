@@ -8,9 +8,11 @@
     </div>
     @if (activeTab() === 'users') {
       <div class="users__actions">
-        <button type="button" class="btn btn--ghost" (click)="openImport()">
-          Importar CSV
-        </button>
+        @if (isSuperAdmin()) {
+          <button type="button" class="btn btn--ghost" (click)="openImport()">
+            Importar CSV
+          </button>
+        }
         <button type="button" class="btn btn--primary" (click)="openCreate('STUDENT')">
           Nuevo estudiante
         </button>
@@ -57,7 +59,7 @@
     <p class="alert alert--success" role="status">{{ success() }}</p>
   }
 
-  @if (importOpen()) {
+  @if (isSuperAdmin() && importOpen()) {
     <section class="users__form" aria-label="Importación masiva CSV">
       <h3 class="users__form-title">Importar usuarios desde CSV</h3>
       <p class="users__subtitle">
@@ -200,14 +202,24 @@
         @if (isStudentRole()) {
           <div class="field">
             <label for="user-career">Carrera</label>
-            <select id="user-career" formControlName="careerId">
-              <option value="">Selecciona una carrera</option>
-              @for (career of careers(); track career.id) {
-                <option [value]="career.id">{{ career.name }}</option>
+            @if (isSuperAdmin()) {
+              <select id="user-career" formControlName="careerId">
+                <option value="">Selecciona una carrera</option>
+                @for (career of careers(); track career.id) {
+                  <option [value]="career.id">{{ career.name }}</option>
+                }
+              </select>
+              @if (form.controls.careerId.touched && form.controls.careerId.invalid) {
+                <span class="field__error">La carrera es obligatoria.</span>
               }
-            </select>
-            @if (form.controls.careerId.touched && form.controls.careerId.invalid) {
-              <span class="field__error">La carrera es obligatoria.</span>
+            } @else {
+              <input
+                id="user-career"
+                type="text"
+                [value]="currentAdminCareer()?.name || editingUser()?.career?.name || 'Ingeniería de Sistemas'"
+                disabled
+                readonly
+              />
             }
           </div>
         } @else if (isCareerAdminRole() && !editingUser()) {

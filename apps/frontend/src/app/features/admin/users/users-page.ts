@@ -67,6 +67,13 @@ export class UsersPage implements OnInit {
   readonly isSuperAdmin = computed(
     () => this.auth?.currentUser()?.role === 'SUPER_ADMIN',
   );
+  readonly currentAdminCareer = computed<CareerSummary | null>(() => {
+    const user = this.auth?.currentUser();
+    if (user?.role === 'CAREER_ADMIN') {
+      return user.careers?.[0] ?? user.career ?? null;
+    }
+    return null;
+  });
   readonly users = signal<AuthUser[]>([]);
   readonly activeTab = signal<'users' | 'catalog'>('users');
   readonly careers = signal<CareerSummary[]>([]);
@@ -244,20 +251,24 @@ export class UsersPage implements OnInit {
     this.selectedCareerIds.set([]);
     this.error.set('');
     this.success.set('');
+    const defaultCareerId = this.isSuperAdmin()
+      ? (this.careers()[0]?.id ?? '')
+      : (this.currentAdminCareer()?.id ?? this.careers()[0]?.id ?? '');
     this.form.reset({
       role,
       code: '',
       fullName: '',
       email: '',
-      careerId: this.careers()[0]?.id ?? '',
+      careerId: defaultCareerId,
       password: '',
     });
     if (this.isSuperAdmin()) {
       this.form.controls.role.enable();
+      this.form.controls.careerId.enable();
     } else {
       this.form.controls.role.disable();
+      this.form.controls.careerId.disable();
     }
-    this.form.controls.careerId.enable();
     this.syncCareerValidator(role);
     this.form.controls.password.updateValueAndValidity();
     this.formOpen.set(true);
@@ -377,6 +388,9 @@ export class UsersPage implements OnInit {
     }
 
     const raw = this.form.getRawValue();
+    const studentCareerId = this.isSuperAdmin()
+      ? raw.careerId
+      : (this.currentAdminCareer()?.id || raw.careerId);
     const editing = this.editingUser();
     this.saving.set(true);
     this.error.set('');
@@ -418,7 +432,7 @@ export class UsersPage implements OnInit {
         fullName: raw.fullName.trim(),
         email: raw.email.trim().toLowerCase(),
         password: raw.password,
-        ...(raw.role === 'STUDENT' ? { careerId: raw.careerId } : {}),
+        ...(raw.role === 'STUDENT' ? { careerId: studentCareerId } : {}),
         ...(raw.role === 'CAREER_ADMIN' ? { careerIds: this.selectedCareerIds() } : {}),
       })
       .subscribe({

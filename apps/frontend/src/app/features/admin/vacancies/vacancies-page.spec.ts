@@ -102,7 +102,6 @@ describe('VacanciesPage', () => {
       companyName: 'Banco del Pacífico',
       description: 'Análisis financiero',
       closesAt: '2026-12-31',
-      slots: '3',
     });
     component.onSubmit();
     expect(apiMock.createVacancy).toHaveBeenCalledWith({
@@ -110,7 +109,6 @@ describe('VacanciesPage', () => {
       companyName: 'Banco del Pacífico',
       description: 'Análisis financiero',
       closesAt: '2026-12-31',
-      slots: 3,
     });
     expect(component.vacancies()).toHaveLength(2);
 

@@ -88,7 +88,6 @@ export class VacanciesPage implements OnInit {
     companyName: ['', [Validators.required, Validators.maxLength(160)]],
     description: ['', [Validators.required]],
     closesAt: [''],
-    slots: ['', [Validators.pattern(/^[1-9]\d*$/)]],
   });
 
   ngOnInit(): void {
@@ -203,7 +202,6 @@ export class VacanciesPage implements OnInit {
       companyName: '',
       description: '',
       closesAt: '',
-      slots: '',
     });
     if (this.auth?.currentUser()?.role === 'CAREER_ADMIN' && careers.length === 1) {
       this.form.controls.careerId.disable();
@@ -222,7 +220,6 @@ export class VacanciesPage implements OnInit {
       companyName: vacancy.companyName,
       description: vacancy.description,
       closesAt: this.toDateInputValue(vacancy.closesAt),
-      slots: vacancy.slots !== null && vacancy.slots !== undefined ? String(vacancy.slots) : '',
     });
     this.form.controls.careerId.disable();
     this.formOpen.set(true);
@@ -241,12 +238,10 @@ export class VacanciesPage implements OnInit {
 
     const raw = this.form.getRawValue();
     const closesAtTrimmed = raw.closesAt.trim();
-    const slotsTrimmed = String(raw.slots ?? '').trim();
     const basePayload = {
       companyName: raw.companyName.trim(),
       description: raw.description.trim(),
       closesAt: closesAtTrimmed ? closesAtTrimmed : null,
-      slots: slotsTrimmed ? Number.parseInt(slotsTrimmed, 10) : null,
     };
     const editing = this.editingVacancy();
     this.saving.set(true);

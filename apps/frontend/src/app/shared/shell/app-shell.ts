@@ -22,7 +22,6 @@ const ADMIN_NAV: readonly NavItem[] = [
     label: 'LISTADO POSTULANTES QUE CUMPLEN CON CRITERIOS DEL PERFIL',
     route: '/admin/postulantes-cumplen',
   },
-  { label: 'ENVIAR HOJAS DE VIDA', route: '/admin/enviar-hojas-de-vida' },
   { label: 'POSTULANTES APROBADOS', route: '/admin/aprobados' },
   { label: 'USUARIOS', route: '/admin/usuarios' },
 ];

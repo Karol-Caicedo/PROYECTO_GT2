@@ -94,21 +94,6 @@
           <label for="vacancy-closes-at">Fecha de cierre (opcional)</label>
           <input id="vacancy-closes-at" type="date" formControlName="closesAt" />
         </div>
-
-        <div class="field">
-          <label for="vacancy-slots">Cupos disponibles (opcional)</label>
-          <input
-            id="vacancy-slots"
-            type="number"
-            min="1"
-            step="1"
-            placeholder="Sin límite"
-            formControlName="slots"
-          />
-          @if (form.controls.slots.touched && form.controls.slots.invalid) {
-            <span class="field__error">Ingresa un entero mayor o igual a 1.</span>
-          }
-        </div>
       </div>
 
       <div class="vacancies__form-actions">
@@ -151,16 +136,7 @@
             @if (vacancy.careerName) {
               <span>Carrera: {{ vacancy.careerName }} · </span>
             }
-            @if (vacancy.slots !== null && vacancy.slots !== undefined) {
-              <span>
-                Cupos: {{ vacancy.approvedCount ?? 0 }} / {{ vacancy.slots }}
-                @if (vacancy.slotsFull) {
-                  <strong>(Completos)</strong>
-                }
-              </span>
-            } @else {
-              <span>Aprobados: {{ vacancy.approvedCount ?? 0 }} (sin límite)</span>
-            }
+            <span>Aprobados: {{ vacancy.approvedCount ?? 0 }}</span>
             @if (vacancy.closesAt) {
               <span> · Cierre: {{ formatDate(vacancy.closesAt) }}</span>
             }
