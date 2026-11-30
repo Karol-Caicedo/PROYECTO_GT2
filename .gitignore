@@ -14,7 +14,8 @@ coverage/
 !.env.example
 
 # Archivos privados subidos por estudiantes
-storage/
+/storage/
+/apps/backend/storage/
 
 # Carpeta de entrega/exportación local
 PROYECTO_GT2/
