@@ -18,7 +18,9 @@ import { UpIcon, type UpIconName } from './icon';
               <time class="up-timeline__date">{{ formatDate(ev.createdAt) }}</time>
             </div>
             @if (ev.reason) {
-              <p class="up-timeline__reason">{{ ev.reason }}</p>
+              <p class="up-timeline__reason">
+                Observación del administrador: {{ ev.reason }}
+              </p>
             }
           </div>
         </li>
@@ -101,7 +103,7 @@ export class UpTimeline {
   labelFor(ev: ApplicationEventSummary): string {
     switch (ev.eventType) {
       case 'SUBMITTED':
-        return 'Postulación enviada';
+        return 'Postulación enviada (Pendiente)';
       case 'CRITERIA_MET':
         return 'Cumple con criterios del perfil';
       case 'CRITERIA_NOT_MET':

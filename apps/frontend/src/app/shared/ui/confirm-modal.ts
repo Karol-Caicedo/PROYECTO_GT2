@@ -14,7 +14,12 @@ import { UpIcon } from './icon';
   imports: [UpIcon],
   template: `
     @if (open()) {
-      <div class="up-modal-backdrop" (click)="onBackdropClick($event)">
+      <div
+        class="up-modal-backdrop"
+        tabindex="-1"
+        (click)="onBackdropClick($event)"
+        (keydown.escape)="!busy() && closed.emit()"
+      >
         <div
           #dialogEl
           class="up-modal"
@@ -30,7 +35,7 @@ import { UpIcon } from './icon';
               class="up-modal__close"
               aria-label="Cerrar diálogo"
               [disabled]="busy()"
-              (click)="cancel.emit()"
+              (click)="closed.emit()"
             >
               <up-icon name="close" [size]="18" />
             </button>
@@ -49,7 +54,7 @@ import { UpIcon } from './icon';
               type="button"
               class="up-btn up-btn--ghost"
               [disabled]="busy()"
-              (click)="cancel.emit()"
+              (click)="closed.emit()"
             >
               {{ cancelLabel() }}
             </button>
@@ -155,7 +160,7 @@ export class UpConfirmModal {
   readonly confirmDisabled = input(false);
 
   readonly confirm = output<void>();
-  readonly cancel = output<void>();
+  readonly closed = output<void>();
 
   constructor() {
     effect(() => {
@@ -178,14 +183,15 @@ export class UpConfirmModal {
 
   onBackdropClick(event: MouseEvent): void {
     if (event.target === event.currentTarget && !this.busy()) {
-      this.cancel.emit();
+      this.closed.emit();
     }
   }
 
   onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape' && !this.busy()) {
       event.preventDefault();
-      this.cancel.emit();
+      event.stopPropagation();
+      this.closed.emit();
       return;
     }
     if (event.key !== 'Tab') {

@@ -84,7 +84,7 @@ describe('UI Design System Components (M11)', () => {
           message="Esta acción es irreversible."
           [danger]="true"
           (confirm)="onConfirm()"
-          (cancel)="onCancel()"
+          (closed)="onCancel()"
         />
       `,
     })
