@@ -65,11 +65,11 @@
   </form>
 
   @if (error()) {
-    <p class="alert alert--error" role="alert">{{ error() }}</p>
+    <up-error-state [message]="error()" (retry)="loadStats()" />
   }
 
   @if (loading() && !stats()) {
-    <p class="dashboard__empty">Cargando estadísticas...</p>
+    <up-skeleton variant="stats" [count]="5" label="Cargando estadísticas..." />
   } @else if (stats(); as data) {
     <div class="dashboard__kpis">
       <article class="kpi-card">
@@ -113,14 +113,14 @@
                 preserveAspectRatio="none"
                 aria-hidden="true"
               >
-                <rect x="0" y="0" width="100" height="10" rx="2" fill="#e2e8f0" />
+                <rect class="bar-row__track" x="0" y="0" width="100" height="10" rx="2" />
                 <rect
+                  class="bar-row__fill bar-row__fill--primary"
                   x="0"
                   y="0"
                   [attr.width]="barWidthPercent(item.count, maxStatusCount())"
                   height="10"
                   rx="2"
-                  fill="#0f4c81"
                 />
               </svg>
               <span class="bar-row__value">{{ item.count }}</span>
@@ -150,14 +150,14 @@
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 >
-                  <rect x="0" y="0" width="100" height="10" rx="2" fill="#e2e8f0" />
+                  <rect class="bar-row__track" x="0" y="0" width="100" height="10" rx="2" />
                   <rect
+                    class="bar-row__fill bar-row__fill--secondary"
                     x="0"
                     y="0"
                     [attr.width]="barWidthPercent(item.count, maxCareerCount())"
                     height="10"
                     rx="2"
-                    fill="#0d9488"
                   />
                 </svg>
                 <span class="bar-row__value">{{ item.count }} ({{ item.approvedCount }} apr.)</span>

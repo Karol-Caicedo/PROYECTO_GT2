@@ -9,7 +9,7 @@
 
   &__subtitle {
     margin: 0.25rem 0 0;
-    color: #475569;
+    color: var(--up-muted);
   }
 
   &__filters {
@@ -18,8 +18,8 @@
     gap: 1rem;
     align-items: end;
     padding: 1rem;
-    background: #fff;
-    border: 1px solid #e2e8f0;
+    background: var(--up-surface);
+    border: 1px solid var(--up-border);
     border-radius: 0.75rem;
   }
 
@@ -40,25 +40,25 @@
   display: grid;
   gap: 0.35rem;
   padding: 1rem;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--up-surface);
+  border: 1px solid var(--up-border);
   border-radius: 0.75rem;
 
   &__label {
     font-size: 0.85rem;
-    color: #475569;
+    color: var(--up-muted);
   }
 
   &__value {
     font-size: 1.75rem;
-    color: #0f172a;
+    color: var(--up-neutral-900);
   }
 }
 
 .chart-card {
   padding: 1.25rem;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--up-surface);
+  border: 1px solid var(--up-border);
   border-radius: 0.75rem;
 
   &__title {
@@ -80,7 +80,7 @@
 
   &__label {
     font-size: 0.9rem;
-    color: #1e293b;
+    color: var(--up-text-soft);
   }
 
   &__svg {
@@ -88,9 +88,21 @@
     height: 14px;
   }
 
+  &__track {
+    fill: var(--up-neutral-200);
+  }
+
+  &__fill--primary {
+    fill: var(--up-primary);
+  }
+
+  &__fill--secondary {
+    fill: var(--up-secondary-dark);
+  }
+
   &__value {
     font-size: 0.85rem;
     font-weight: 600;
-    color: #0f172a;
+    color: var(--up-neutral-900);
   }
 }

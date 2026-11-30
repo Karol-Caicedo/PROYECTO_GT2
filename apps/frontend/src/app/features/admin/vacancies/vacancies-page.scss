@@ -40,7 +40,7 @@
 }
 
 .vacancies__form {
-  background: #ffffff;
+  background: var(--up-surface);
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-md);
   padding: 1.25rem;
@@ -71,7 +71,7 @@
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-sm);
-  background: #ffffff;
+  background: var(--up-surface);
 }
 
 .field__error {
@@ -91,7 +91,7 @@
 }
 
 .vacancy-card {
-  background: #ffffff;
+  background: var(--up-surface);
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-md);
   padding: 1rem;
@@ -137,12 +137,12 @@
 }
 
 .status-pill--active {
-  background: #e6f6ef;
-  color: #096842;
+  background: var(--up-secondary-50);
+  color: var(--up-secondary-text);
 }
 
 .status-pill--archived {
-  background: #edf2f7;
+  background: var(--up-neutral-100);
   color: var(--up-muted);
 }
 
@@ -157,7 +157,7 @@
 
 .btn--primary {
   background: var(--up-primary);
-  color: #ffffff;
+  color: var(--up-surface);
 }
 
 .btn--ghost {
@@ -171,7 +171,7 @@
 }
 
 .btn--danger {
-  background: #fdecec;
+  background: var(--up-error-50);
   color: var(--up-error);
 }
 
@@ -183,13 +183,13 @@
 }
 
 .alert--error {
-  background: #fdecec;
+  background: var(--up-error-50);
   color: var(--up-error);
 }
 
 .alert--success {
-  background: #e6f6ef;
-  color: #096842;
+  background: var(--up-secondary-50);
+  color: var(--up-secondary-text);
 }
 
 .vacancies__empty {

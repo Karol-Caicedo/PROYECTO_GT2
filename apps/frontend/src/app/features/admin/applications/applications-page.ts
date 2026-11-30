@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import type {
   AdminApplicationView,
@@ -12,10 +12,22 @@ import { ApplicationsApiService } from '../../../core/applications/applications.
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
+import {
+  UpConfirmModal,
+  UpEmptyState,
+  UpErrorState,
+  UpSkeleton,
+} from '../../../shared/ui';
 
 @Component({
   selector: 'up-admin-applications-page',
-  imports: [PaginatedControls],
+  imports: [
+    PaginatedControls,
+    UpConfirmModal,
+    UpEmptyState,
+    UpErrorState,
+    UpSkeleton,
+  ],
   templateUrl: './applications-page.html',
   styleUrl: './applications-page.scss',
 })
@@ -56,6 +68,11 @@ export class AdminApplicationsPage implements OnInit {
       }
     | null
   >(null);
+
+  readonly isRejectingAction = computed(() => {
+    const action = this.pendingAction();
+    return action?.kind === 'status' && action.status === 'REJECTED';
+  });
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;

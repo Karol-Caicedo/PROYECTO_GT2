@@ -10,10 +10,11 @@ import type {
 } from '@up/shared';
 import { AdminMailApiService } from '../../../core/admin-mail/admin-mail.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
+import { UpErrorState, UpStatusBadge } from '../../../shared/ui';
 
 @Component({
   selector: 'up-send-resumes-page',
-  imports: [ReactiveFormsModule, DatePipe, PaginatedControls],
+  imports: [ReactiveFormsModule, DatePipe, PaginatedControls, UpErrorState, UpStatusBadge],
   templateUrl: './send-resumes-page.html',
   styleUrl: './send-resumes-page.scss',
 })

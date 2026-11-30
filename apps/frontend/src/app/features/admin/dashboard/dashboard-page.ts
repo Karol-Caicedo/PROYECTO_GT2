@@ -8,9 +8,11 @@ import type {
 import { AdminStatsApiService } from '../../../core/admin-stats/admin-stats.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
+import { UpErrorState, UpSkeleton } from '../../../shared/ui';
 
 @Component({
   selector: 'up-admin-dashboard-page',
+  imports: [UpErrorState, UpSkeleton],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
 })

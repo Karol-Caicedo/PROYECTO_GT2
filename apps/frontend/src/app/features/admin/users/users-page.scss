@@ -31,7 +31,7 @@
 }
 
 .users__form {
-  background: #ffffff;
+  background: var(--up-surface);
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-md);
   padding: 1.25rem;
@@ -68,7 +68,7 @@
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-sm);
-  background: #ffffff;
+  background: var(--up-surface);
 }
 
 .field__error {
@@ -96,7 +96,7 @@
 
 .tab {
   border: 1px solid var(--up-border);
-  background: #ffffff;
+  background: var(--up-surface);
   padding: 0.4rem 0.8rem;
   border-radius: var(--up-radius-sm);
   cursor: pointer;
@@ -106,7 +106,7 @@
 
 .tab--active {
   background: var(--up-primary);
-  color: #ffffff;
+  color: var(--up-surface);
   border-color: var(--up-primary);
 }
 
@@ -115,11 +115,11 @@
   padding: 0.45rem 0.75rem;
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-sm);
-  background: #ffffff;
+  background: var(--up-surface);
 }
 
 .users__table-wrap {
-  background: #ffffff;
+  background: var(--up-surface);
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-md);
   overflow-x: auto;
@@ -139,7 +139,7 @@
 }
 
 .users__table th {
-  background: #f8fafc;
+  background: var(--up-neutral-50);
   font-weight: 700;
 }
 
@@ -151,7 +151,7 @@
 
 .icon-btn {
   border: 1px solid var(--up-border);
-  background: #ffffff;
+  background: var(--up-surface);
   border-radius: var(--up-radius-sm);
   padding: 0.25rem 0.5rem;
   cursor: pointer;
@@ -166,12 +166,12 @@
 }
 
 .status-pill--active {
-  background: #e6f6ef;
-  color: #096842;
+  background: var(--up-secondary-50);
+  color: var(--up-secondary-text);
 }
 
 .status-pill--disabled {
-  background: #fdecec;
+  background: var(--up-error-50);
   color: var(--up-error);
 }
 
@@ -186,11 +186,11 @@
 
 .btn--primary {
   background: var(--up-primary);
-  color: #ffffff;
+  color: var(--up-surface);
 }
 
 .btn--secondary {
-  background: #e2eef4;
+  background: var(--up-primary-100);
   color: var(--up-primary-dark);
 }
 
@@ -205,13 +205,13 @@
 }
 
 .btn--danger {
-  background: #fdecec;
+  background: var(--up-error-50);
   color: var(--up-error);
 }
 
 .btn--success {
-  background: #e6f6ef;
-  color: #096842;
+  background: var(--up-secondary-50);
+  color: var(--up-secondary-text);
 }
 
 .alert {
@@ -222,13 +222,13 @@
 }
 
 .alert--error {
-  background: #fdecec;
+  background: var(--up-error-50);
   color: var(--up-error);
 }
 
 .alert--success {
-  background: #e6f6ef;
-  color: #096842;
+  background: var(--up-secondary-50);
+  color: var(--up-secondary-text);
 }
 
 .users__empty {

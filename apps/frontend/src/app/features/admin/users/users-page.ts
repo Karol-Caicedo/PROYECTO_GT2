@@ -18,6 +18,12 @@ import {
 import { AuthService } from '../../../core/auth/auth.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
+import {
+  UpEmptyState,
+  UpErrorState,
+  UpSkeleton,
+  UpStatusBadge,
+} from '../../../shared/ui';
 import { CatalogTab } from './catalog-tab';
 
 function passwordPolicyValidator(
@@ -35,7 +41,15 @@ function passwordPolicyValidator(
 
 @Component({
   selector: 'up-users-page',
-  imports: [ReactiveFormsModule, PaginatedControls, CatalogTab],
+  imports: [
+    ReactiveFormsModule,
+    PaginatedControls,
+    CatalogTab,
+    UpEmptyState,
+    UpErrorState,
+    UpSkeleton,
+    UpStatusBadge,
+  ],
   templateUrl: './users-page.html',
   styleUrl: './users-page.scss',
 })

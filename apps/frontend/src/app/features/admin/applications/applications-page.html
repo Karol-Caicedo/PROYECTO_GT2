@@ -51,16 +51,28 @@
   />
 
   @if (error()) {
-    <p class="alert alert--error" role="alert">{{ error() }}</p>
+    <up-error-state [message]="error()" (retry)="loadApplications()" />
   }
   @if (success()) {
     <p class="alert alert--success" role="status">{{ success() }}</p>
   }
 
-  @if (pendingAction(); as action) {
-    <div class="confirm-panel" role="dialog" aria-modal="true" aria-label="Confirmar decisión">
-      <h3 class="confirm-panel__title">{{ action.label }}</h3>
-      <label class="confirm-panel__label" for="decision-reason">
+  <up-confirm-modal
+    [open]="pendingAction() !== null"
+    [title]="pendingAction()?.label ?? 'Confirmar decisión'"
+    [message]="
+      isRejectingAction()
+        ? 'Esta decisión es definitiva y notificará al estudiante que ha sido rechazado.'
+        : 'Confirma la decisión sobre esta postulación.'
+    "
+    [danger]="isRejectingAction()"
+    confirmLabel="Confirmar"
+    [busy]="pendingAction() ? busyId() === pendingAction()!.app.id : false"
+    (confirm)="confirmPendingAction()"
+    (closed)="cancelConfirm()"
+  >
+    <div class="field">
+      <label for="decision-reason">
         Motivo / observación (opcional salvo configuración obligatoria, máx. 500 caracteres)
       </label>
       <textarea
@@ -70,36 +82,26 @@
         [value]="reasonInput()"
         (input)="reasonInput.set($any($event.target).value)"
       ></textarea>
-      <div class="confirm-panel__actions">
-        <button
-          type="button"
-          class="btn btn--success btn--small"
-          [disabled]="busyId() === action.app.id"
-          (click)="confirmPendingAction()"
-        >
-          Confirmar
-        </button>
-        <button type="button" class="btn btn--ghost btn--small" (click)="cancelConfirm()">
-          Cancelar
-        </button>
-      </div>
     </div>
-  }
+  </up-confirm-modal>
 
   @if (loading()) {
-    <p class="admin-apps__empty">Cargando postulantes...</p>
+    <up-skeleton variant="table" [count]="3" label="Cargando postulantes..." />
   } @else if (applications().length === 0) {
-    <p class="admin-apps__empty">No hay postulaciones en esta vista.</p>
+    <up-empty-state
+      title="No hay postulaciones en esta vista"
+      description="Ajusta el filtro de carrera o búsqueda, o espera nuevas postulaciones."
+    />
   } @else {
-    <div class="admin-apps__table-wrap">
-      <table class="admin-apps__table">
+    <div class="up-table-wrap admin-apps__table-wrap">
+      <table class="up-table admin-apps__table">
         <thead>
           <tr>
             <th>id_estudiante</th>
             <th>Nombre completo</th>
             <th>Carrera</th>
             <th>Vacante / Empresa</th>
-            <th>Promedio</th>
+            <th class="up-table__num">Promedio</th>
             @if (view !== 'APPROVED') {
               <th>Documentos PDF</th>
             }
@@ -113,7 +115,7 @@
               <td>{{ app.student.fullName }}</td>
               <td>{{ app.student.career.name }}</td>
               <td>{{ app.vacancy.companyName }}</td>
-              <td><strong>{{ app.average }}</strong></td>
+              <td class="up-table__num"><strong>{{ app.average }}</strong></td>
               @if (view !== 'APPROVED') {
                 <td>
                   <div class="doc-list">

@@ -7,10 +7,23 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
+import {
+  UpEmptyState,
+  UpErrorState,
+  UpSkeleton,
+  UpStatusBadge,
+} from '../../../shared/ui';
 
 @Component({
   selector: 'up-vacancies-page',
-  imports: [ReactiveFormsModule, PaginatedControls],
+  imports: [
+    ReactiveFormsModule,
+    PaginatedControls,
+    UpEmptyState,
+    UpErrorState,
+    UpSkeleton,
+    UpStatusBadge,
+  ],
   templateUrl: './vacancies-page.html',
   styleUrl: './vacancies-page.scss',
 })

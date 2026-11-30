@@ -48,7 +48,7 @@
   />
 
   @if (error()) {
-    <p class="alert alert--error" role="alert">{{ error() }}</p>
+    <up-error-state [message]="error()" (retry)="loadVacancies()" />
   }
   @if (success()) {
     <p class="alert alert--success" role="status">{{ success() }}</p>
@@ -123,28 +123,28 @@
   }
 
   @if (loading()) {
-    <p class="vacancies__empty">Cargando vacantes...</p>
+    <up-skeleton variant="cards" [count]="3" label="Cargando vacantes..." />
   } @else if (visibleVacancies().length === 0) {
-    <p class="vacancies__empty">No hay vacantes registradas.</p>
+    <up-empty-state
+      title="No hay vacantes registradas"
+      description="Crea una nueva vacante para iniciar el proceso de postulación."
+    />
   } @else {
     <div class="vacancies__grid">
       @for (vacancy of visibleVacancies(); track vacancy.id) {
         <article class="vacancy-card" [class.vacancy-card--archived]="vacancy.isArchived">
           <div class="vacancy-card__top">
             <h3 class="vacancy-card__company">{{ vacancy.companyName }}</h3>
-            <span
-              class="status-pill"
-              [class.status-pill--active]="!vacancy.isArchived && !vacancy.isClosed"
-              [class.status-pill--archived]="vacancy.isArchived || vacancy.isClosed"
-            >
-              {{
+            <up-status-badge
+              [tone]="vacancy.isArchived || vacancy.isClosed ? 'archived' : 'active'"
+              [label]="
                 vacancy.isArchived
                   ? 'Archivada'
                   : vacancy.isClosed
                     ? 'Cerrada'
                     : 'Activa'
-              }}
-            </span>
+              "
+            />
           </div>
           <p class="vacancy-card__description">{{ vacancy.description }}</p>
           <p class="vacancy-card__meta">

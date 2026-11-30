@@ -16,37 +16,29 @@
   </div>
 
   @if (error()) {
-    <p class="alert alert--error" role="alert" aria-live="polite">{{ error() }}</p>
+    <up-error-state [message]="error()" (retry)="loadCareers(); loadSubjects()" />
   }
   @if (success()) {
     <p class="alert alert--success" role="status" aria-live="polite">{{ success() }}</p>
   }
 
-  @if (archiveConfirmCareer(); as careerToArchive) {
-    <div class="confirm-panel" role="dialog" aria-modal="true" aria-label="Confirmar archivo de carrera">
-      <p>
-        La carrera <strong>{{ careerToArchive.name }}</strong> tiene
-        {{ careerToArchive.activeSubjectsCount }} asignatura(s) activa(s).
-        ¿Deseas archivarla de todas formas?
-      </p>
-      <div class="catalog-tab__actions">
-        <button
-          type="button"
-          class="btn btn--primary btn--small"
-          (click)="toggleCareerStatus(careerToArchive, true)"
-        >
-          Confirmar archivo
-        </button>
-        <button
-          type="button"
-          class="btn btn--ghost btn--small"
-          (click)="archiveConfirmCareer.set(null)"
-        >
-          Cancelar
-        </button>
-      </div>
-    </div>
-  }
+  <up-confirm-modal
+    [open]="archiveConfirmCareer() !== null"
+    title="Confirmar archivo de carrera"
+    [message]="
+      archiveConfirmCareer()
+        ? 'La carrera ' +
+          archiveConfirmCareer()!.name +
+          ' tiene ' +
+          archiveConfirmCareer()!.activeSubjectsCount +
+          ' asignatura(s) activa(s). ¿Deseas archivarla de todas formas?'
+        : ''
+    "
+    confirmLabel="Confirmar archivo"
+    [danger]="true"
+    (confirm)="toggleCareerStatus(archiveConfirmCareer()!, true)"
+    (closed)="archiveConfirmCareer.set(null)"
+  />
 
   @if (wizardOpen()) {
     <section class="catalog-wizard" aria-label="Asistente de importación CSV de catálogo">

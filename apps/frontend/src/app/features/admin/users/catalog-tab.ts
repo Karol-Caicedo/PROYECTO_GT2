@@ -10,12 +10,13 @@ import type {
 } from '@up/shared';
 import { CatalogApiService } from '../../../core/catalog/catalog.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
+import { UpConfirmModal, UpErrorState } from '../../../shared/ui';
 
 type ImportWizardStep = 'upload' | 'preview' | 'summary';
 
 @Component({
   selector: 'up-catalog-tab',
-  imports: [PaginatedControls],
+  imports: [PaginatedControls, UpConfirmModal, UpErrorState],
   templateUrl: './catalog-tab.html',
   styleUrl: './catalog-tab.scss',
 })

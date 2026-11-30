@@ -11,7 +11,7 @@
   padding: 0.45rem 0.75rem;
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-sm);
-  background: #ffffff;
+  background: var(--up-surface);
 }
 
 .pager__controls {
@@ -36,7 +36,7 @@
   padding: 0.3rem 0.5rem;
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-sm);
-  background: #ffffff;
+  background: var(--up-surface);
 }
 
 .pager__buttons {
@@ -47,7 +47,7 @@
 
 .pager__btn {
   border: 1px solid var(--up-border);
-  background: #ffffff;
+  background: var(--up-surface);
   border-radius: var(--up-radius-sm);
   padding: 0.35rem 0.7rem;
   font-weight: 600;
