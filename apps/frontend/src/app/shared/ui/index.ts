@@ -7,3 +7,4 @@ export { UpStatusBadge, type UpStatusTone } from './status-badge';
 export { UpTimeline } from './timeline';
 export { UpToastRegion } from './toast';
 export { UpToastService, type UpToastMessage } from './toast.service';
+export { UpLowercaseEmailDirective } from './lowercase-email.directive';

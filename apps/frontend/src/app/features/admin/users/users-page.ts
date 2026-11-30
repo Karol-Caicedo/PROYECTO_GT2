@@ -23,6 +23,7 @@ import {
   UpErrorState,
   UpSkeleton,
   UpStatusBadge,
+  UpLowercaseEmailDirective,
 } from '../../../shared/ui';
 import { CatalogTab } from './catalog-tab';
 
@@ -49,6 +50,7 @@ function passwordPolicyValidator(
     UpErrorState,
     UpSkeleton,
     UpStatusBadge,
+    UpLowercaseEmailDirective,
   ],
   templateUrl: './users-page.html',
   styleUrl: './users-page.scss',
@@ -109,6 +111,28 @@ export class UsersPage implements OnInit {
     () => this.selectedRole() === 'CAREER_ADMIN',
   );
   readonly selectedRole = signal<Role>('STUDENT');
+
+  constructor() {
+    this.form.controls.email.valueChanges.subscribe((val) => {
+      if (val && /[A-Z]/.test(val)) {
+        this.form.controls.email.setValue(val.toLowerCase(), { emitEvent: false });
+      }
+    });
+  }
+
+  protected onEmailInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input?.value && /[A-Z]/.test(input.value)) {
+      const lower = input.value.toLowerCase();
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      input.value = lower;
+      if (start !== null && end !== null) {
+        input.setSelectionRange(start, end);
+      }
+      this.form.controls.email.setValue(lower, { emitEvent: false });
+    }
+  }
 
   ngOnInit(): void {
     const params = this.route?.snapshot.queryParamMap;

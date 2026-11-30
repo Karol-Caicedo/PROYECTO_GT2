@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Router, type CanActivateFn } from '@angular/router';
 import { isAdminRole, type Role } from '@up/shared';
 import { AuthService } from './auth.service';
+import { UpToastService } from '../../shared/ui';
 
 export function defaultRouteForRole(role: Role): string {
   return isAdminRole(role) ? '/admin/inicio' : '/estudiante/vacantes';
@@ -11,6 +12,7 @@ export function roleGuard(...allowedRoles: Role[]): CanActivateFn {
   return () => {
     const auth = inject(AuthService);
     const router = inject(Router);
+    const toast = inject(UpToastService);
     const user = auth.currentUser();
 
     if (!user) {
@@ -18,7 +20,8 @@ export function roleGuard(...allowedRoles: Role[]): CanActivateFn {
     }
 
     if (!allowedRoles.includes(user.role)) {
-      return router.createUrlTree([defaultRouteForRole(user.role)]);
+      toast.error('Error 403: No tienes permisos para acceder a esta sección.');
+      return router.createUrlTree(['/403']);
     }
 
     return true;

@@ -1,4 +1,4 @@
-<up-auth-layout title="Sistema de gestión de pasantías">
+<up-auth-layout title="Sistema de pasantías">
   <form class="auth__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
     <label class="auth__label" for="login-email">Correo electrónico</label>
     <input
@@ -8,6 +8,7 @@
       autocomplete="email"
       formControlName="email"
       placeholder="correo@up.edu.pe"
+      (input)="onEmailInput($event)"
       [attr.aria-invalid]="showEmailError()"
       [attr.aria-describedby]="showEmailError() ? 'login-email-error' : null"
     />

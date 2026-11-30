@@ -7,13 +7,13 @@
 
 .auth {
   position: relative;
-  display: grid;
-  align-items: center;
-  justify-items: end;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: clamp(2rem, 5vw, 4rem) clamp(1.5rem, 6vw, 5.5rem);
+  padding: 0;
   overflow: hidden;
   background: var(--up-neutral-900);
 }
@@ -37,24 +37,39 @@
 .auth__card {
   position: relative;
   z-index: 1;
-  width: min(100%, 24.5rem);
-  padding: clamp(1.75rem, 3.5vw, 2.35rem) clamp(1.5rem, 3vw, 2.1rem);
+  width: min(100%, clamp(26rem, 36vw, 34rem));
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(2rem, 5vh, 4rem) clamp(2rem, 3.5vw, 3.5rem);
   background: var(--up-surface);
-  border-radius: var(--up-radius-md);
-  box-shadow: var(--up-shadow-modal);
+  box-shadow: -12px 0 36px rgba(0, 30, 66, 0.18);
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: 0;
+  overflow-y: auto;
+}
+
+.auth__card-inner {
+  width: 100%;
+  max-width: 25rem;
+  margin: auto auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .auth__crest {
   width: 4.5rem;
   height: auto;
+  margin: 0 auto;
 }
 
 .auth__title {
-  margin: 0.65rem auto 0.25rem;
-  max-width: 15ch;
+  margin: 0.75rem auto 0.25rem;
+  max-width: 16ch;
   color: var(--up-primary);
-  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+  font-size: clamp(1.4rem, 2.2vw, 1.75rem);
   font-weight: 800;
   line-height: 1.18;
   text-transform: uppercase;
@@ -68,7 +83,21 @@
 
 @media (max-width: 56rem) {
   .auth {
-    justify-items: center;
+    justify-content: center;
+    align-items: center;
     padding: 2rem 1.25rem;
+  }
+
+  .auth__card {
+    min-height: auto;
+    width: min(100%, 26rem);
+    border-radius: var(--up-radius-md);
+    box-shadow: var(--up-shadow-modal);
+    padding: clamp(1.75rem, 3.5vw, 2.35rem) clamp(1.5rem, 3vw, 2.1rem);
+  }
+
+  .auth__card-inner {
+    max-width: 100%;
+    margin: 0;
   }
 }

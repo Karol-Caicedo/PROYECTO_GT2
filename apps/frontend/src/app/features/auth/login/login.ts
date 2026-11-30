@@ -8,11 +8,11 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthLayout } from '../auth-layout/auth-layout';
 import { AuthService } from '../../../core/auth/auth.service';
-import { UpIcon } from '../../../shared/ui';
+import { UpIcon, UpLowercaseEmailDirective } from '../../../shared/ui';
 
 @Component({
   selector: 'up-login',
-  imports: [AuthLayout, ReactiveFormsModule, RouterLink, UpIcon],
+  imports: [AuthLayout, ReactiveFormsModule, RouterLink, UpIcon, UpLowercaseEmailDirective],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -21,6 +21,14 @@ export class Login {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+
+  constructor() {
+    this.email.valueChanges.subscribe((val) => {
+      if (val && /[A-Z]/.test(val)) {
+        this.email.setValue(val.toLowerCase(), { emitEvent: false });
+      }
+    });
+  }
 
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -47,7 +55,7 @@ export class Login {
       return;
     }
 
-    this.email.setValue((this.email.value ?? '').trim());
+    this.email.setValue((this.email.value ?? '').trim().toLowerCase());
     this.submitted.set(true);
     this.form.markAllAsTouched();
 
@@ -75,6 +83,20 @@ export class Login {
     return this.email.invalid && (this.email.touched || this.submitted());
   }
 
+  protected onEmailInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input?.value && /[A-Z]/.test(input.value)) {
+      const lower = input.value.toLowerCase();
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      input.value = lower;
+      if (start !== null && end !== null) {
+        input.setSelectionRange(start, end);
+      }
+      this.email.setValue(lower, { emitEvent: false });
+    }
+  }
+
   protected showPasswordError(): boolean {
     return this.password.invalid && (this.password.touched || this.submitted());
   }
@@ -89,6 +111,12 @@ export class Login {
 
   private getErrorMessage(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
+      if (error.status === 401) {
+        return (
+          (error.error as { message?: string } | null)?.message ??
+          'Credenciales inválidas.'
+        );
+      }
       const message = (error.error as { message?: string } | null)?.message;
       return message ?? 'No pudimos iniciar sesión.';
     }

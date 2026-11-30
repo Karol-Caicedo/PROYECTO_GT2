@@ -75,7 +75,7 @@ describe('Auth (e2e)', () => {
       .send({ email: ADMIN.email, password: 'ClaveIncorrecta123' })
       .expect(401);
 
-    expect(response.body.message).toBe('Correo o contraseña incorrectos.');
+    expect(response.body.message).toBe('Credenciales inválidas.');
   });
 
   it('devuelve errores de validación, no encontrado y permisos en español', async () => {
@@ -143,9 +143,7 @@ describe('Auth (e2e)', () => {
         .post('/api/auth/login')
         .send(STUDENT)
         .expect(401);
-      expect(disabledLogin.body.message).toBe(
-        'Correo o contraseña incorrectos.',
-      );
+      expect(disabledLogin.body.message).toBe('Credenciales inválidas.');
 
       const studentRefreshCsrf = await studentAgent
         .get('/api/auth/csrf')

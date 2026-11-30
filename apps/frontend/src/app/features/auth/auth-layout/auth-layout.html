@@ -2,18 +2,20 @@
   <img class="auth__background" src="images/Campus.png" alt="" aria-hidden="true" />
 
   <main class="auth__card">
-    <img
-      class="auth__crest"
-      src="images/escudo.png"
-      alt="Escudo de la Universidad del Pacífico"
-      width="74"
-      height="78"
-    />
-    <h1 class="auth__title">{{ title() }}</h1>
-    @if (subtitle()) {
-      <p class="auth__subtitle">{{ subtitle() }}</p>
-    }
+    <div class="auth__card-inner">
+      <img
+        class="auth__crest"
+        src="images/escudo.png"
+        alt="Escudo de la Universidad del Pacífico"
+        width="74"
+        height="78"
+      />
+      <h1 class="auth__title">{{ title() }}</h1>
+      @if (subtitle()) {
+        <p class="auth__subtitle">{{ subtitle() }}</p>
+      }
 
-    <ng-content />
+      <ng-content />
+    </div>
   </main>
 </div>

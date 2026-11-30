@@ -7,6 +7,7 @@ import {
 } from '@angular/common/http';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
+import { UpToastService } from '../../shared/ui';
 import { CSRF_COOKIE, CSRF_HEADER, readCookie } from './csrf';
 
 export const AUTH_REFRESH_CONTEXT = new HttpContextToken<boolean>(
@@ -18,6 +19,7 @@ export const authInterceptor: HttpInterceptorFn = (
   next: HttpHandlerFn,
 ) => {
   const auth = inject(AuthService);
+  const toast = inject(UpToastService);
 
   let request = req.clone({ withCredentials: true });
 
@@ -39,6 +41,9 @@ export const authInterceptor: HttpInterceptorFn = (
   return next(request).pipe(
     catchError((error: unknown) => {
       const status = (error as { status?: number })?.status;
+      if (status === 403) {
+        toast.error('Error 403: No tienes permisos para realizar esta acción.');
+      }
       const shouldRefresh =
         status === 401 &&
         !req.url.includes('/auth/login') &&

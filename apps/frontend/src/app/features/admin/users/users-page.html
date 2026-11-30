@@ -184,7 +184,7 @@
 
         <div class="field">
           <label for="user-email">Correo electrónico</label>
-          <input id="user-email" type="email" formControlName="email" />
+          <input id="user-email" type="email" formControlName="email" (input)="onEmailInput($event)" />
           @if (form.controls.email.touched && form.controls.email.invalid) {
             <span class="field__error">Ingresa un correo electrónico válido.</span>
           }

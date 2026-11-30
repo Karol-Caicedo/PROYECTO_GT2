@@ -21,6 +21,18 @@ export class UpToastService {
     }
   }
 
+  success(text: string, durationMs = 4500): void {
+    this.show(text, 'success', durationMs);
+  }
+
+  error(text: string, durationMs = 4500): void {
+    this.show(text, 'error', durationMs);
+  }
+
+  info(text: string, durationMs = 4500): void {
+    this.show(text, 'info', durationMs);
+  }
+
   dismiss(id: number): void {
     this.messages.update((list) => list.filter((m) => m.id !== id));
   }

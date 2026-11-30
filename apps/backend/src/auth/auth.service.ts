@@ -27,7 +27,7 @@ import type { ResetPasswordDto } from './dto/reset-password.dto.js';
 import type { MessageResponseDto } from './dto/auth-response.dto.js';
 import type { AuthUser, LoginResponse } from '@up/shared';
 
-const INVALID_CREDENTIALS = 'Correo o contraseña incorrectos.';
+const INVALID_CREDENTIALS = 'Credenciales inválidas.';
 const INVALID_SESSION =
   'Tu sesión expiró o ya no es válida. Inicia sesión nuevamente.';
 

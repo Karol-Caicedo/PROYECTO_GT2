@@ -38,6 +38,15 @@ export const routes: Routes = [
       ),
   },
   {
+    path: '403',
+    loadComponent: () =>
+      import('./features/shared/forbidden-page').then(
+        (module) => module.ForbiddenPage,
+      ),
+    title: '403 - Acceso Denegado | Sistema de Pasantías',
+    canActivate: [authGuard],
+  },
+  {
     path: 'estudiante',
     loadComponent: () =>
       import('./shared/shell/app-shell').then((module) => module.AppShell),

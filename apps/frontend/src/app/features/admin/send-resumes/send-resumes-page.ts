@@ -57,6 +57,19 @@ export class SendResumesPage implements OnInit {
     body: ['', [Validators.required, Validators.maxLength(10000)]],
   });
 
+  constructor() {
+    this.connectionForm.controls.username.valueChanges.subscribe((val) => {
+      if (val && /[A-Z]/.test(val)) {
+        this.connectionForm.controls.username.setValue(val.toLowerCase(), { emitEvent: false });
+      }
+    });
+    this.composeForm.controls.recipients.valueChanges.subscribe((val) => {
+      if (val && /[A-Z]/.test(val)) {
+        this.composeForm.controls.recipients.setValue(val.toLowerCase(), { emitEvent: false });
+      }
+    });
+  }
+
   ngOnInit(): void {
     const params = this.route?.snapshot.queryParamMap;
     if (params) {
@@ -272,7 +285,7 @@ export class SendResumesPage implements OnInit {
 
     this.mailApi
       .sendMail(
-        raw.recipients.trim(),
+        raw.recipients.trim().toLowerCase(),
         raw.subject.trim(),
         raw.greeting.trim(),
         raw.body.trim(),

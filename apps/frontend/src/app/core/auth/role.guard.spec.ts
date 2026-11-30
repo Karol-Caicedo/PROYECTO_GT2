@@ -47,7 +47,7 @@ describe('roleGuard', () => {
     );
     expect(adminResult).toBeInstanceOf(UrlTree);
     expect(router.serializeUrl(adminResult as UrlTree)).toBe(
-      '/estudiante/vacantes',
+      '/403',
     );
 
     userSignal.set(makeUser('CAREER_ADMIN'));
