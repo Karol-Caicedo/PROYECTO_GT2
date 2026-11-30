@@ -6,18 +6,45 @@
         Gestión de estudiantes y administradores del sistema.
       </p>
     </div>
-    <div class="users__actions">
-      <button type="button" class="btn btn--ghost" (click)="openImport()">
-        Importar CSV
-      </button>
-      <button type="button" class="btn btn--primary" (click)="openCreate('STUDENT')">
-        Nuevo estudiante
-      </button>
-      <button type="button" class="btn btn--secondary" (click)="openCreate('ADMIN')">
-        Nuevo administrador
-      </button>
-    </div>
+    @if (activeTab() === 'users') {
+      <div class="users__actions">
+        <button type="button" class="btn btn--ghost" (click)="openImport()">
+          Importar CSV
+        </button>
+        <button type="button" class="btn btn--primary" (click)="openCreate('STUDENT')">
+          Nuevo estudiante
+        </button>
+        <button type="button" class="btn btn--secondary" (click)="openCreate('ADMIN')">
+          Nuevo administrador
+        </button>
+      </div>
+    }
   </header>
+
+  <nav class="users__tabs" aria-label="Secciones de usuarios y catálogo">
+    <button
+      type="button"
+      class="btn btn--small"
+      [class.btn--primary]="activeTab() === 'users'"
+      [class.btn--ghost]="activeTab() !== 'users'"
+      (click)="activeTab.set('users')"
+    >
+      Usuarios
+    </button>
+    <button
+      type="button"
+      class="btn btn--small"
+      [class.btn--primary]="activeTab() === 'catalog'"
+      [class.btn--ghost]="activeTab() !== 'catalog'"
+      (click)="activeTab.set('catalog')"
+    >
+      Carreras y asignaturas
+    </button>
+  </nav>
+
+  @if (activeTab() === 'catalog') {
+    <up-catalog-tab />
+  } @else {
 
   @if (error()) {
     <p class="alert alert--error" role="alert">{{ error() }}</p>
@@ -302,5 +329,6 @@
         </tbody>
       </table>
     </div>
+  }
   }
 </section>

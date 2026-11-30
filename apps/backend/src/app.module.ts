@@ -11,6 +11,7 @@ import { ApplicationsModule } from './applications/applications.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BootstrapModule } from './bootstrap/bootstrap.module.js';
 import { CareersModule } from './careers/careers.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { SecurityModule } from './common/security/security.module.js';
 import { CsrfGuard } from './common/guards/csrf.guard.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
@@ -49,6 +50,7 @@ import { VacanciesModule } from './vacancies/vacancies.module.js';
     AuthModule,
     UsersModule,
     CareersModule,
+    CatalogModule,
     VacanciesModule,
     ApplicationsModule,
     DocumentsModule,

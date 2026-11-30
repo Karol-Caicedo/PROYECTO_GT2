@@ -347,3 +347,71 @@ export interface AdminStatsResponse {
   byCareer: AdminStatsByCareer[];
   byVacancy: AdminStatsByVacancy[];
 }
+
+export const CATALOG_STATUSES = ['ACTIVE', 'ARCHIVED'] as const;
+export type CatalogStatus = (typeof CATALOG_STATUSES)[number];
+
+export const CATALOG_IMPORT_TYPES = ['careers', 'subjects'] as const;
+export type CatalogImportType = (typeof CATALOG_IMPORT_TYPES)[number];
+
+export type CatalogImportRowAction =
+  | 'CREATE'
+  | 'UPDATE'
+  | 'UNCHANGED'
+  | 'WARNING'
+  | 'ERROR';
+
+export interface CareerCatalogItem {
+  id: string;
+  code: string | null;
+  name: string;
+  status: CatalogStatus;
+  archivedAt: string | null;
+  activeSubjectsCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SubjectCatalogItem {
+  id: string;
+  code: string;
+  name: string;
+  careerId: string;
+  careerCode: string | null;
+  careerName: string;
+  status: CatalogStatus;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CatalogImportPreviewRow {
+  rowNumber: number;
+  action: CatalogImportRowAction;
+  code: string;
+  name: string;
+  careerCode: string | null;
+  errors: string[];
+  warnings: string[];
+}
+
+export interface CatalogImportPreviewResponse {
+  type: CatalogImportType;
+  delimiter: ',' | ';';
+  totalRows: number;
+  createCount: number;
+  updateCount: number;
+  unchangedCount: number;
+  warningCount: number;
+  errorCount: number;
+  rows: CatalogImportPreviewRow[];
+}
+
+export interface CatalogImportConfirmResponse {
+  type: CatalogImportType;
+  createdCount: number;
+  updatedCount: number;
+  unchangedCount: number;
+  skippedCount: number;
+  errorRows: CatalogImportPreviewRow[];
+}

@@ -76,4 +76,16 @@ export const validationSchema = Joi.object({
   ADMIN_BOOTSTRAP_CODE: requiredUnlessTest(Joi.string().max(50)),
   ADMIN_BOOTSTRAP_RESET: Joi.boolean().default(false),
   NOTIFICATIONS_ENABLED: Joi.boolean().default(true),
+  CATALOG_CODE_PATTERN: Joi.string()
+    .default('^[A-Z0-9-]{2,20}$')
+    .custom((value: string, helpers) => {
+      try {
+        new RegExp(value);
+        return value;
+      } catch {
+        return helpers.error('any.invalid');
+      }
+    }),
+  CSV_MAX_BYTES: Joi.number().integer().min(1024).max(10_485_760).default(1_048_576),
+  CSV_MAX_ROWS: Joi.number().integer().min(1).max(10_000).default(1000),
 }).unknown(true);

@@ -49,6 +49,11 @@ export interface AppConfiguration {
   notifications: {
     enabled: boolean;
   };
+  catalog: {
+    codePattern: string;
+    csvMaxBytes: number;
+    csvMaxRows: number;
+  };
 }
 
 function parseList(value: string | undefined, fallback: string[]): string[] {
@@ -175,6 +180,15 @@ export default function configuration(): AppConfiguration {
     },
     notifications: {
       enabled: parseBoolean(process.env.NOTIFICATIONS_ENABLED, true),
+    },
+    catalog: {
+      codePattern:
+        process.env.CATALOG_CODE_PATTERN?.trim() || '^[A-Z0-9-]{2,20}$',
+      csvMaxBytes: Number.parseInt(
+        process.env.CSV_MAX_BYTES ?? '1048576',
+        10,
+      ),
+      csvMaxRows: Number.parseInt(process.env.CSV_MAX_ROWS ?? '1000', 10),
     },
   };
 }

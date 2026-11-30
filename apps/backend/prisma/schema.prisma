@@ -30,6 +30,13 @@ enum AuditAction {
   OUTGOING_EMAIL_FAILED
   USERS_IMPORTED
   EXPORT_PERFORMED
+  CATALOG_IMPORTED
+  CATALOG_STATUS_CHANGED
+}
+
+enum CatalogStatus {
+  ACTIVE
+  ARCHIVED
 }
 
 enum CriteriaStatus {
@@ -106,15 +113,37 @@ model User {
 }
 
 model Career {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String   @unique @db.VarChar(120)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String        @id @default(uuid()) @db.Uuid
+  code       String?       @unique @db.VarChar(20)
+  name       String        @unique @db.VarChar(120)
+  isActive   Boolean       @default(true)
+  status     CatalogStatus @default(ACTIVE)
+  archivedAt DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
 
   students Student[]
+  subjects Subject[]
 
   @@index([isActive])
+  @@index([status])
+}
+
+model Subject {
+  id         String        @id @default(uuid()) @db.Uuid
+  code       String        @db.VarChar(20)
+  name       String        @db.VarChar(120)
+  careerId   String        @db.Uuid
+  status     CatalogStatus @default(ACTIVE)
+  archivedAt DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  career Career @relation(fields: [careerId], references: [id], onDelete: Restrict)
+
+  @@unique([careerId, code])
+  @@index([careerId, status])
+  @@index([status])
 }
 
 model Student {

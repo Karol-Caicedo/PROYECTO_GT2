@@ -17,6 +17,7 @@ import {
 } from '@up/shared';
 import { UsersApiService } from '../../../core/users/users.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
+import { CatalogTab } from './catalog-tab';
 
 function passwordPolicyValidator(
   isRequired: () => boolean,
@@ -33,7 +34,7 @@ function passwordPolicyValidator(
 
 @Component({
   selector: 'up-users-page',
-  imports: [ReactiveFormsModule, PaginatedControls],
+  imports: [ReactiveFormsModule, PaginatedControls, CatalogTab],
   templateUrl: './users-page.html',
   styleUrl: './users-page.scss',
 })
@@ -44,6 +45,7 @@ export class UsersPage implements OnInit {
   private readonly router = inject(Router, { optional: true });
 
   readonly users = signal<AuthUser[]>([]);
+  readonly activeTab = signal<'users' | 'catalog'>('users');
   readonly careers = signal<CareerSummary[]>([]);
   readonly loading = signal(false);
   readonly saving = signal(false);

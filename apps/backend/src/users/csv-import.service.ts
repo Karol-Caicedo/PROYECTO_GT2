@@ -6,16 +6,30 @@ import type {
   CsvImportPreviewResponse,
   CsvImportPreviewRow,
 } from '@up/shared';
-import { parse } from 'csv-parse/sync';
+import {
+  DEFAULT_CSV_MAX_BYTES,
+  DEFAULT_CSV_MAX_ROWS,
+  detectCsvDelimiter,
+  normalizeCatalogCode,
+  normalizeCatalogText,
+  parseCsvBuffer,
+  pickCsvField,
+} from '../common/csv/csv-parser.util.js';
 import { PasswordService } from '../common/security/password.service.js';
 import type { AppConfiguration } from '../config/configuration.js';
-import { AuditAction, Role, UserStatus } from '../generated/prisma/enums.js';
+import {
+  AuditAction,
+  CatalogStatus,
+  Role,
+  UserStatus,
+} from '../generated/prisma/enums.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isAllowedEmailDomain } from './email-domain.js';
 
-export const MAX_CSV_BYTES = 1024 * 1024;
-export const MAX_CSV_ROWS = 1000;
+export const MAX_CSV_BYTES = DEFAULT_CSV_MAX_BYTES;
+export const MAX_CSV_ROWS = DEFAULT_CSV_MAX_ROWS;
+export { detectCsvDelimiter };
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface ParsedCsvRow {
@@ -28,36 +42,6 @@ interface ParsedCsvRow {
   careerId: string | null;
   careerCode: string | null;
   errors: string[];
-}
-
-export function detectCsvDelimiter(csvText: string): ',' | ';' {
-  const clean = csvText.replace(/^\uFEFF/, '');
-  const firstLine = clean.split(/\r?\n/, 1)[0] ?? '';
-  const semicolons = (firstLine.match(/;/g) ?? []).length;
-  const commas = (firstLine.match(/,/g) ?? []).length;
-  return semicolons > commas ? ';' : ',';
-}
-
-function normalizeHeader(header: string): string {
-  return header
-    .replace(/^\uFEFF/, '')
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]/g, '');
-}
-
-function pickField(
-  record: Record<string, string>,
-  aliases: string[],
-): string {
-  for (const [key, value] of Object.entries(record)) {
-    if (aliases.includes(normalizeHeader(key))) {
-      return (value ?? '').trim();
-    }
-  }
-  return '';
 }
 
 function parseRoleValue(raw: string): Role | null {
@@ -191,76 +175,49 @@ export class CsvImportService {
   private async parseAndValidate(
     buffer: Buffer,
   ): Promise<{ delimiter: ',' | ';'; rows: ParsedCsvRow[] }> {
-    if (!buffer || buffer.length === 0) {
-      throw new BadRequestException('Debes adjuntar un archivo CSV válido.');
-    }
-    if (buffer.length > MAX_CSV_BYTES) {
-      throw new BadRequestException(
-        'El archivo CSV supera el tamaño máximo permitido de 1 MB.',
-      );
-    }
-
-    const csvText = buffer.toString('utf8');
-    const delimiter = detectCsvDelimiter(csvText);
-
-    let records: Array<Record<string, string>>;
-    try {
-      records = parse(csvText, {
-        bom: true,
-        columns: true,
-        delimiter,
-        skip_empty_lines: true,
-        trim: true,
-        relax_column_count: true,
-      }) as Array<Record<string, string>>;
-    } catch {
-      throw new BadRequestException(
-        'No se pudo interpretar el archivo CSV. Verifica el formato y las comillas.',
-      );
-    }
-
-    if (records.length === 0) {
-      throw new BadRequestException(
-        'El archivo CSV no contiene registros para importar.',
-      );
-    }
-    if (records.length > MAX_CSV_ROWS) {
-      throw new BadRequestException(
-        `El archivo CSV supera el máximo de ${MAX_CSV_ROWS} filas por importación.`,
-      );
-    }
+    const { delimiter, records } = parseCsvBuffer(buffer, {
+      maxBytes: MAX_CSV_BYTES,
+      maxRows: MAX_CSV_ROWS,
+    });
 
     const allowedDomains = this.config.get('auth.allowedEmailDomains', {
       infer: true,
     });
 
     const careers = await this.prisma.career.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true },
+      where: { isActive: true, status: CatalogStatus.ACTIVE },
+      select: { id: true, code: true, name: true },
     });
     const careerByKey = new Map<string, { id: string; code: string }>();
     for (const career of careers) {
-      careerByKey.set(career.name.trim().toLowerCase(), {
+      const displayCode = career.code ?? career.name;
+      if (career.code) {
+        careerByKey.set(normalizeCatalogCode(career.code), {
+          id: career.id,
+          code: displayCode,
+        });
+      }
+      careerByKey.set(normalizeCatalogText(career.name).toLowerCase(), {
         id: career.id,
-        code: career.name,
+        code: displayCode,
       });
     }
 
     const rawRows = records.map((record, index) => {
-      const fullName = pickField(record, [
+      const fullName = pickCsvField(record, [
         'fullname',
         'nombre',
         'nombrecompleto',
         'nombres',
       ]);
-      const email = pickField(record, [
+      const email = pickCsvField(record, [
         'email',
         'correo',
         'correoelectronico',
       ]).toLowerCase();
-      const code = pickField(record, ['code', 'codigo']);
-      const roleRaw = pickField(record, ['role', 'rol']);
-      const careerInput = pickField(record, [
+      const code = pickCsvField(record, ['code', 'codigo']);
+      const roleRaw = pickCsvField(record, ['role', 'rol']);
+      const careerInput = pickCsvField(record, [
         'career',
         'carrera',
         'careercode',
@@ -346,7 +303,9 @@ export class CsvImportService {
         if (!raw.careerInput) {
           errors.push('La carrera es obligatoria para estudiantes.');
         } else {
-          const match = careerByKey.get(raw.careerInput.toLowerCase());
+          const match =
+            careerByKey.get(normalizeCatalogCode(raw.careerInput)) ??
+            careerByKey.get(normalizeCatalogText(raw.careerInput).toLowerCase());
           if (!match) {
             errors.push(`Carrera no encontrada o inactiva: ${raw.careerInput}.`);
           } else {

@@ -1,0 +1,312 @@
+<section class="catalog-tab">
+  <div class="catalog-tab__toolbar">
+    <div>
+      <h3 class="catalog-tab__heading">Catálogo académico</h3>
+      <p class="catalog-tab__hint">
+        Importa primero las carreras y luego sus asignaturas mediante CSV. Los registros en desuso se archivan sin eliminarse.
+      </p>
+    </div>
+    <div class="catalog-tab__actions">
+      <button type="button" class="btn btn--primary" (click)="openWizard('careers')">
+        Importar CSV
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="alert alert--error" role="alert" aria-live="polite">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="alert alert--success" role="status" aria-live="polite">{{ success() }}</p>
+  }
+
+  @if (archiveConfirmCareer(); as careerToArchive) {
+    <div class="confirm-panel" role="dialog" aria-modal="true" aria-label="Confirmar archivo de carrera">
+      <p>
+        La carrera <strong>{{ careerToArchive.name }}</strong> tiene
+        {{ careerToArchive.activeSubjectsCount }} asignatura(s) activa(s).
+        ¿Deseas archivarla de todas formas?
+      </p>
+      <div class="catalog-tab__actions">
+        <button
+          type="button"
+          class="btn btn--primary btn--small"
+          (click)="toggleCareerStatus(careerToArchive, true)"
+        >
+          Confirmar archivo
+        </button>
+        <button
+          type="button"
+          class="btn btn--ghost btn--small"
+          (click)="archiveConfirmCareer.set(null)"
+        >
+          Cancelar
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (wizardOpen()) {
+    <section class="catalog-wizard" aria-label="Asistente de importación CSV de catálogo">
+      <div class="catalog-wizard__header">
+        <h4>Importar catálogo desde CSV</h4>
+        <button type="button" class="btn btn--ghost btn--small" (click)="closeWizard()">
+          Cerrar
+        </button>
+      </div>
+
+      <div class="catalog-wizard__controls">
+        <div class="field">
+          <label for="catalog-import-type">Tipo de catálogo</label>
+          <select
+            id="catalog-import-type"
+            [value]="importType()"
+            (change)="importType.set($any($event.target).value); wizardStep.set('upload'); previewResult.set(null)"
+          >
+            <option value="careers">Carreras (codigo_carrera, nombre_carrera)</option>
+            <option value="subjects">Asignaturas (codigo_carrera, codigo_asignatura, nombre_asignatura)</option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn--ghost btn--small"
+          (click)="downloadTemplate(importType())"
+        >
+          Descargar plantilla CSV
+        </button>
+      </div>
+
+      @if (wizardStep() === 'upload' || wizardStep() === 'preview') {
+        <div class="field">
+          <label for="catalog-csv-file">Archivo CSV (UTF-8, delimitador coma o punto y coma)</label>
+          <input
+            id="catalog-csv-file"
+            type="file"
+            accept=".csv,text/csv"
+            (change)="onFileSelected($event)"
+          />
+        </div>
+      }
+
+      @if (importLoading()) {
+        <p aria-live="polite">Validando archivo CSV...</p>
+      }
+
+      @if (wizardStep() === 'preview' && previewResult(); as preview) {
+        <div class="catalog-wizard__preview" aria-live="polite">
+          <p>
+            Total: <strong>{{ preview.totalRows }}</strong> ·
+            Crear: <strong>{{ preview.createCount }}</strong> ·
+            Actualizar: <strong>{{ preview.updateCount }}</strong> ·
+            Sin cambios: <strong>{{ preview.unchangedCount }}</strong> ·
+            Advertencias: <strong>{{ preview.warningCount }}</strong> ·
+            Errores: <strong>{{ preview.errorCount }}</strong>
+          </p>
+
+          <div class="users__table-wrap">
+            <table class="users__table">
+              <thead>
+                <tr>
+                  <th>Fila</th>
+                  <th>Acción</th>
+                  <th>Carrera</th>
+                  <th>Código</th>
+                  <th>Nombre</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of preview.rows; track row.rowNumber) {
+                  <tr>
+                    <td>{{ row.rowNumber }}</td>
+                    <td>{{ row.action }}</td>
+                    <td>{{ row.careerCode || '—' }}</td>
+                    <td>{{ row.code }}</td>
+                    <td>{{ row.name }}</td>
+                    <td>
+                      @if (row.errors.length > 0) {
+                        <span>{{ row.errors.join(' ') }}</span>
+                      } @else if (row.warnings.length > 0) {
+                        <span>{{ row.warnings.join(' ') }}</span>
+                      } @else {
+                        <span>OK</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="catalog-tab__actions">
+            <button
+              type="button"
+              class="btn btn--primary"
+              [disabled]="importConfirming() || (preview.createCount === 0 && preview.updateCount === 0)"
+              (click)="confirmImport()"
+            >
+              {{ importConfirming() ? 'Aplicando...' : 'Confirmar importación' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (wizardStep() === 'summary' && confirmResult(); as summary) {
+        <div class="catalog-wizard__summary" aria-live="polite">
+          <p>
+            Importación completada:
+            <strong>{{ summary.createdCount }}</strong> creadas,
+            <strong>{{ summary.updatedCount }}</strong> actualizadas,
+            <strong>{{ summary.unchangedCount }}</strong> sin cambios,
+            <strong>{{ summary.skippedCount }}</strong> omitidas.
+          </p>
+          @if (summary.errorRows.length > 0) {
+            <button
+              type="button"
+              class="btn btn--secondary btn--small"
+              (click)="downloadErrorReport()"
+            >
+              Descargar reporte de errores ({{ summary.errorRows.length }})
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <div class="catalog-section">
+    <div class="catalog-section__head">
+      <h4>Carreras</h4>
+      <button type="button" class="btn btn--ghost btn--small" (click)="openWizard('careers')">
+        Importar CSV de carreras
+      </button>
+    </div>
+
+    <up-paginated-controls
+      [page]="careersPage()"
+      [pageSize]="careersPageSize()"
+      [total]="careersTotal()"
+      [query]="careersQuery()"
+      [loading]="careersLoading()"
+      placeholder="Buscar carrera por código o nombre..."
+      (queryChange)="careersQuery.set($event); careersPage.set(1); loadCareers()"
+      (pageChange)="careersPage.set($event); loadCareers()"
+      (pageSizeChange)="careersPageSize.set($event); careersPage.set(1); loadCareers()"
+    />
+
+    @if (careersLoading()) {
+      <p>Cargando carreras...</p>
+    } @else if (careers().length === 0) {
+      <p>No hay carreras registradas.</p>
+    } @else {
+      <div class="users__table-wrap">
+        <table class="users__table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Nombre</th>
+              <th>Asignaturas activas</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (career of careers(); track career.id) {
+              <tr>
+                <td>{{ career.code || '—' }}</td>
+                <td>{{ career.name }}</td>
+                <td>{{ career.activeSubjectsCount }}</td>
+                <td>{{ career.status === 'ACTIVE' ? 'Activa' : 'Archivada' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn--ghost btn--small"
+                    [disabled]="busyCareerId() === career.id"
+                    (click)="toggleCareerStatus(career)"
+                  >
+                    {{ career.status === 'ACTIVE' ? 'Archivar' : 'Restaurar' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div class="catalog-section">
+    <div class="catalog-section__head">
+      <h4>Asignaturas</h4>
+      <div class="catalog-tab__actions">
+        <label for="subjects-career-filter">Carrera</label>
+        <select
+          id="subjects-career-filter"
+          [value]="subjectsCareerFilter()"
+          (change)="subjectsCareerFilter.set($any($event.target).value); subjectsPage.set(1); loadSubjects()"
+        >
+          <option value="">Todas</option>
+          @for (career of careers(); track career.id) {
+            <option [value]="career.id">{{ career.name }}</option>
+          }
+        </select>
+        <button type="button" class="btn btn--ghost btn--small" (click)="openWizard('subjects')">
+          Importar CSV de asignaturas
+        </button>
+      </div>
+    </div>
+
+    <up-paginated-controls
+      [page]="subjectsPage()"
+      [pageSize]="subjectsPageSize()"
+      [total]="subjectsTotal()"
+      [query]="subjectsQuery()"
+      [loading]="subjectsLoading()"
+      placeholder="Buscar asignatura por código, nombre o carrera..."
+      (queryChange)="subjectsQuery.set($event); subjectsPage.set(1); loadSubjects()"
+      (pageChange)="subjectsPage.set($event); loadSubjects()"
+      (pageSizeChange)="subjectsPageSize.set($event); subjectsPage.set(1); loadSubjects()"
+    />
+
+    @if (subjectsLoading()) {
+      <p>Cargando asignaturas...</p>
+    } @else if (subjects().length === 0) {
+      <p>No hay asignaturas registradas.</p>
+    } @else {
+      <div class="users__table-wrap">
+        <table class="users__table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Nombre</th>
+              <th>Carrera</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (subject of subjects(); track subject.id) {
+              <tr>
+                <td>{{ subject.code }}</td>
+                <td>{{ subject.name }}</td>
+                <td>{{ subject.careerCode ? subject.careerCode + ' — ' + subject.careerName : subject.careerName }}</td>
+                <td>{{ subject.status === 'ACTIVE' ? 'Activa' : 'Archivada' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn--ghost btn--small"
+                    [disabled]="busySubjectId() === subject.id"
+                    (click)="toggleSubjectStatus(subject)"
+                  >
+                    {{ subject.status === 'ACTIVE' ? 'Archivar' : 'Restaurar' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>
