@@ -284,3 +284,27 @@ export interface PaginatedResponse<T> {
   pageSize: number;
   total: number;
 }
+
+export interface CsvImportPreviewRow {
+  rowNumber: number;
+  valid: boolean;
+  fullName: string;
+  email: string;
+  code: string;
+  role: Role;
+  careerCode: string | null;
+  errors: string[];
+}
+
+export interface CsvImportPreviewResponse {
+  totalRows: number;
+  validCount: number;
+  errorCount: number;
+  delimiter: ',' | ';';
+  rows: CsvImportPreviewRow[];
+}
+
+export interface CsvImportConfirmResponse {
+  importedCount: number;
+  invitedCount: number;
+}

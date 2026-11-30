@@ -3,13 +3,20 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
+  ApiBody,
+  ApiConsumes,
   ApiCookieAuth,
   ApiHeader,
   ApiOperation,
@@ -17,13 +24,24 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { AuthUser, PaginatedResponse } from '@up/shared';
+import { Throttle } from '@nestjs/throttler';
+import type {
+  AuthUser,
+  CsvImportConfirmResponse,
+  CsvImportPreviewResponse,
+  PaginatedResponse,
+} from '@up/shared';
 import { Role } from '../generated/prisma/enums.js';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { AuthUserDto } from '../auth/dto/auth-response.dto.js';
+import { CsvImportService, MAX_CSV_BYTES } from './csv-import.service.js';
+import {
+  CsvImportConfirmResponseDto,
+  CsvImportPreviewResponseDto,
+} from './dto/csv-import.dto.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import {
   ListUsersQueryDto,
@@ -43,7 +61,10 @@ const USER_ID_PIPE = new ParseUUIDPipe({
 @ApiCookieAuth('access-cookie')
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly csvImportService: CsvImportService,
+  ) {}
 
   @Get()
   @Roles(Role.ADMIN)
@@ -221,5 +242,126 @@ export class UsersController {
     @Body() dto: UpdateUserStatusDto,
   ): Promise<AuthUser> {
     return this.usersService.updateStatus(actor.id, targetId, dto);
+  }
+
+  @Post('import/preview')
+  @Roles(Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_CSV_BYTES } }),
+  )
+  @ApiOperation({
+    summary: 'Previsualizar importación masiva de usuarios desde CSV',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiHeader({ name: 'X-CSRF-Token', required: true })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Resultado de validación fila por fila',
+    type: CsvImportPreviewResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Archivo CSV faltante, inválido o supera 1000 filas',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Sesión ausente, vencida o inválida',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Sin permisos o token CSRF inválido',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 413,
+    description: 'Archivo CSV supera el máximo de 1 MB',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Demasiadas solicitudes de importación',
+    type: ErrorResponseDto,
+  })
+  previewImport(
+    @UploadedFile() file?: { buffer: Buffer },
+  ): Promise<CsvImportPreviewResponse> {
+    if (!file) {
+      throw new BadRequestException('Debes adjuntar un archivo CSV.');
+    }
+    return this.csvImportService.previewImport(file.buffer);
+  }
+
+  @Post('import/confirm')
+  @Roles(Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_CSV_BYTES } }),
+  )
+  @ApiOperation({
+    summary: 'Confirmar importación masiva de usuarios e invitaciones',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiHeader({ name: 'X-CSRF-Token', required: true })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Usuarios creados e invitaciones encoladas',
+    type: CsvImportConfirmResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Archivo CSV faltante o contiene filas inválidas',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Sesión ausente, vencida o inválida',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Sin permisos o token CSRF inválido',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 413,
+    description: 'Archivo CSV supera el máximo de 1 MB',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Demasiadas solicitudes de importación',
+    type: ErrorResponseDto,
+  })
+  confirmImport(
+    @CurrentUser() actor: AuthenticatedUser,
+    @UploadedFile() file?: { buffer: Buffer },
+  ): Promise<CsvImportConfirmResponse> {
+    if (!file) {
+      throw new BadRequestException('Debes adjuntar un archivo CSV.');
+    }
+    return this.csvImportService.confirmImport(actor.id, file.buffer);
   }
 }

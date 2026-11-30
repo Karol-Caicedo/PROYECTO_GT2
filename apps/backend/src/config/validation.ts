@@ -28,6 +28,7 @@ export const validationSchema = Joi.object({
   JWT_REFRESH_TTL_DAYS: Joi.number().integer().min(1).default(7),
   CSRF_SECRET: Joi.string().min(32).required(),
   PASSWORD_RESET_TTL_MINUTES: Joi.number().integer().min(5).max(1440).default(30),
+  INVITE_TOKEN_TTL_HOURS: Joi.number().integer().min(1).max(720).default(72),
   RESEND_API_KEY: Joi.string().allow('').optional(),
   MAIL_FROM: Joi.string().default('Pasantías UP <no-reply@example.com>'),
   MAIL_CREDENTIALS_ENCRYPTION_KEY: Joi.string()

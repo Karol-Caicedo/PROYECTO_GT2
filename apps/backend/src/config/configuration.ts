@@ -15,6 +15,7 @@ export interface AppConfiguration {
     accessTtlSeconds: number;
     refreshTtlDays: number;
     resetTtlMinutes: number;
+    inviteTtlHours: number;
     csrfSecret: string;
     cookieSecure: boolean;
     allowedEmailDomains: string[];
@@ -121,6 +122,10 @@ export default function configuration(): AppConfiguration {
       ),
       resetTtlMinutes: Number.parseInt(
         process.env.PASSWORD_RESET_TTL_MINUTES ?? '30',
+        10,
+      ),
+      inviteTtlHours: Number.parseInt(
+        process.env.INVITE_TOKEN_TTL_HOURS ?? '72',
         10,
       ),
       csrfSecret: process.env.CSRF_SECRET ?? '',

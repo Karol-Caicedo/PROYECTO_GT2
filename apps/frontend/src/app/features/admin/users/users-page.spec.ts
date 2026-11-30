@@ -91,4 +91,56 @@ describe('UsersPage', () => {
       'DISABLED',
     );
   });
+
+  it('previsualiza y confirma importación CSV en dos pasos', async () => {
+    const file = new File(['fullName,email,code,role,career\nAna,a@gmail.com,1,STUDENT,SIS'], 'users.csv', {
+      type: 'text/csv',
+    });
+    const apiMock = {
+      listUsers: vi.fn(() =>
+        of({ items: INITIAL_USERS, page: 1, pageSize: 20, total: 1 }),
+      ),
+      listCareers: vi.fn(() => of([{ id: 'c1', code: 'SIS', name: 'Sistemas' }])),
+      previewImport: vi.fn(() =>
+        of({
+          totalRows: 1,
+          validCount: 1,
+          errorCount: 0,
+          delimiter: ',' as const,
+          rows: [
+            {
+              rowNumber: 2,
+              valid: true,
+              fullName: 'Ana',
+              email: 'a@gmail.com',
+              code: '1',
+              role: 'STUDENT' as const,
+              careerCode: 'SIS',
+              errors: [],
+            },
+          ],
+        }),
+      ),
+      confirmImport: vi.fn(() => of({ importedCount: 1, invitedCount: 1 })),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [UsersPage],
+      providers: [{ provide: UsersApiService, useValue: apiMock }],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(UsersPage);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.openImport();
+    component.onCsvFileSelected({ target: { files: [file] } } as unknown as Event);
+    expect(apiMock.previewImport).toHaveBeenCalledWith(file);
+    expect(component.importPreview()?.validCount).toBe(1);
+
+    component.confirmCsvImport();
+    expect(apiMock.confirmImport).toHaveBeenCalledWith(file);
+    expect(component.importOpen()).toBe(false);
+    expect(component.success()).toContain('Se importaron 1 usuarios');
+  });
 });

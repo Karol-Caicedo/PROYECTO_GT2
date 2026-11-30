@@ -677,6 +677,216 @@
         ]
       }
     },
+    "/api/users/import/preview": {
+      "post": {
+        "operationId": "UsersController_previewImport",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado de validación fila por fila",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsvImportPreviewResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Archivo CSV faltante, inválido o supera 1000 filas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión ausente, vencida o inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permisos o token CSRF inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Archivo CSV supera el máximo de 1 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes de importación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-cookie": []
+          }
+        ],
+        "summary": "Previsualizar importación masiva de usuarios desde CSV",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/import/confirm": {
+      "post": {
+        "operationId": "UsersController_confirmImport",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Usuarios creados e invitaciones encoladas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsvImportConfirmResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Archivo CSV faltante o contiene filas inválidas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión ausente, vencida o inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permisos o token CSRF inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Archivo CSV supera el máximo de 1 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes de importación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-cookie": []
+          }
+        ],
+        "summary": "Confirmar importación masiva de usuarios e invitaciones",
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "HealthController_check",
@@ -965,6 +1175,116 @@
           "pageSize",
           "total",
           "items"
+        ]
+      },
+      "CsvImportPreviewRowDto": {
+        "type": "object",
+        "properties": {
+          "rowNumber": {
+            "type": "number",
+            "example": 2
+          },
+          "valid": {
+            "type": "boolean",
+            "example": true
+          },
+          "fullName": {
+            "type": "string",
+            "example": "María Pérez"
+          },
+          "email": {
+            "type": "string",
+            "example": "maria.perez@gmail.com"
+          },
+          "code": {
+            "type": "string",
+            "example": "20261001"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "STUDENT"
+            ],
+            "example": "STUDENT"
+          },
+          "careerCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "SIS"
+          },
+          "errors": {
+            "example": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "rowNumber",
+          "valid",
+          "fullName",
+          "email",
+          "code",
+          "role",
+          "careerCode",
+          "errors"
+        ]
+      },
+      "CsvImportPreviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "totalRows": {
+            "type": "number",
+            "example": 10
+          },
+          "validCount": {
+            "type": "number",
+            "example": 9
+          },
+          "errorCount": {
+            "type": "number",
+            "example": 1
+          },
+          "delimiter": {
+            "type": "string",
+            "enum": [
+              ",",
+              ";"
+            ],
+            "example": ","
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CsvImportPreviewRowDto"
+            }
+          }
+        },
+        "required": [
+          "totalRows",
+          "validCount",
+          "errorCount",
+          "delimiter",
+          "rows"
+        ]
+      },
+      "CsvImportConfirmResponseDto": {
+        "type": "object",
+        "properties": {
+          "importedCount": {
+            "type": "number",
+            "example": 9
+          },
+          "invitedCount": {
+            "type": "number",
+            "example": 9
+          }
+        },
+        "required": [
+          "importedCount",
+          "invitedCount"
         ]
       },
       "HealthStatusDto": {

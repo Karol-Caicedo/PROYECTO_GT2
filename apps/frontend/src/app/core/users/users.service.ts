@@ -4,6 +4,8 @@ import type {
   AuthUser,
   CareerSummary,
   CreateUserRequest,
+  CsvImportConfirmResponse,
+  CsvImportPreviewResponse,
   PaginatedResponse,
   Role,
   UpdateUserRequest,
@@ -64,5 +66,23 @@ export class UsersApiService {
     return this.http.patch<AuthUser>(`${this.baseUrl}/users/${id}/status`, {
       status,
     });
+  }
+
+  previewImport(file: File): Observable<CsvImportPreviewResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<CsvImportPreviewResponse>(
+      `${this.baseUrl}/users/import/preview`,
+      formData,
+    );
+  }
+
+  confirmImport(file: File): Observable<CsvImportConfirmResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<CsvImportConfirmResponse>(
+      `${this.baseUrl}/users/import/confirm`,
+      formData,
+    );
   }
 }
