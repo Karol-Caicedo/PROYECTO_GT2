@@ -15,6 +15,7 @@ const STUDENT_NAV: readonly NavItem[] = [
 ];
 
 const ADMIN_NAV: readonly NavItem[] = [
+  { label: 'DASHBOARD', route: '/admin/dashboard' },
   { label: 'VACANTES', route: '/admin/vacantes' },
   { label: 'LISTADO POSTULANTES', route: '/admin/postulantes' },
   {

@@ -41,13 +41,6 @@ export class ThemeService {
       // Ignore
     }
 
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-color-scheme: dark)').matches
-    ) {
-      return 'dark';
-    }
-
     return 'light';
   }
 
@@ -56,13 +49,27 @@ export class ThemeService {
       return;
     }
     const root = document.documentElement;
+    const body = document.body;
+
     root.setAttribute('data-theme', theme);
+    if (body) {
+      body.setAttribute('data-theme', theme);
+    }
+
     if (theme === 'dark') {
       root.classList.add('dark');
       root.classList.remove('light');
+      if (body) {
+        body.classList.add('dark');
+        body.classList.remove('light');
+      }
     } else {
       root.classList.add('light');
       root.classList.remove('dark');
+      if (body) {
+        body.classList.add('light');
+        body.classList.remove('dark');
+      }
     }
   }
 

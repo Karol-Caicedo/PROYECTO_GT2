@@ -19,9 +19,19 @@ export class App {
     ),
     { initialValue: this.router.url },
   );
-  protected readonly showAppShell = computed(() =>
-    !this.isAuthRoute(this.currentUrl()),
-  );
+  protected readonly showAppShell = computed(() => {
+    const url = this.currentUrl();
+    return !this.isAuthRoute(url) && !this.isAppShellRoute(url);
+  });
+
+  protected isAppShellRoute(url: string): boolean {
+    const path = url.split('?')[0] ?? '';
+    return (
+      path.startsWith('/admin') ||
+      path.startsWith('/estudiante') ||
+      path === '/403'
+    );
+  }
 
   protected isAuthRoute(url: string): boolean {
     const path = url.split('?')[0] ?? '';

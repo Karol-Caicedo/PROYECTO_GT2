@@ -54,7 +54,7 @@ describe('AppShell', () => {
     ]);
   });
 
-  it('muestra las 6 vistas requeridas para ADMINISTRADOR y alterna el menú hamburguesa', async () => {
+  it('muestra las 7 vistas requeridas para ADMINISTRADOR y alterna el menú hamburguesa', async () => {
     const userSignal = signal<AuthUser | null>(makeUser('SUPER_ADMIN'));
 
     await TestBed.configureTestingModule({
@@ -79,6 +79,7 @@ describe('AppShell', () => {
     ).map((el) => el.textContent?.trim());
 
     expect(links).toEqual([
+      'DASHBOARD',
       'VACANTES',
       'LISTADO POSTULANTES',
       'LISTADO POSTULANTES QUE CUMPLEN CON CRITERIOS DEL PERFIL',

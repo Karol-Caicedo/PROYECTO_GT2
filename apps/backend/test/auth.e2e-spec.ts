@@ -69,13 +69,22 @@ describe('Auth (e2e)', () => {
     await agent.get('/api/auth/me').expect(401);
   });
 
-  it('rechaza credenciales inválidas con un mensaje genérico', async () => {
+  it('rechaza usuario no registrado con credenciales inválidas', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'no-registrado@up.edu.pe', password: 'ClaveIncorrecta123' })
+      .expect(401);
+
+    expect(response.body.message).toBe('Credenciales inválidas.');
+  });
+
+  it('rechaza contraseña incorrecta de usuario registrado', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ email: ADMIN.email, password: 'ClaveIncorrecta123' })
       .expect(401);
 
-    expect(response.body.message).toBe('Credenciales inválidas.');
+    expect(response.body.message).toBe('Correo o contraseña incorrectos.');
   });
 
   it('devuelve errores de validación, no encontrado y permisos en español', async () => {
@@ -143,7 +152,7 @@ describe('Auth (e2e)', () => {
         .post('/api/auth/login')
         .send(STUDENT)
         .expect(401);
-      expect(disabledLogin.body.message).toBe('Credenciales inválidas.');
+      expect(disabledLogin.body.message).toBe('Correo o contraseña incorrectos.');
 
       const studentRefreshCsrf = await studentAgent
         .get('/api/auth/csrf')

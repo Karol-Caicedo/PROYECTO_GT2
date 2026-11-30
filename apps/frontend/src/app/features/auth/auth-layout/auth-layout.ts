@@ -1,9 +1,8 @@
 import { Component, input } from '@angular/core';
-import { UpThemeToggle } from '../../../shared/ui';
 
 @Component({
   selector: 'up-auth-layout',
-  imports: [UpThemeToggle],
+  imports: [],
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })

@@ -30,17 +30,29 @@ import { UpIcon } from './icon';
       align-items: center;
     }
 
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     .up-theme-toggle {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 2.5rem;
-      height: 2.5rem;
+      width: 2.25rem;
+      height: 2.25rem;
       padding: 0;
-      border: 1px solid var(--up-border);
-      border-radius: var(--up-radius-sm);
-      background: var(--up-surface);
-      color: var(--up-text);
+      border: 1px solid var(--theme-toggle-border, var(--up-border));
+      border-radius: var(--up-radius-pill);
+      background: var(--theme-toggle-bg, var(--up-surface));
+      color: var(--theme-toggle-color, var(--up-text));
       cursor: pointer;
       transition:
         background-color var(--up-transition-fast),
@@ -50,13 +62,13 @@ import { UpIcon } from './icon';
     }
 
     .up-theme-toggle:hover {
-      background: var(--up-surface-hover);
-      border-color: var(--up-border-strong);
-      transform: scale(1.04);
+      background: var(--theme-toggle-bg-hover, var(--up-surface-hover));
+      border-color: var(--theme-toggle-border-hover, var(--up-border-strong));
+      transform: scale(1.05);
     }
 
     .up-theme-toggle:active {
-      transform: scale(0.96);
+      transform: scale(0.95);
     }
   `,
 })

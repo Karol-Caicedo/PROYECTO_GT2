@@ -143,4 +143,33 @@ describe('Login', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Credenciales inválidas.');
   });
+
+  it('muestra mensaje de correo o contraseña incorrectos cuando el backend lo indica para usuario existente', () => {
+    const fixture = TestBed.createComponent(Login);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance as unknown as {
+      email: { setValue: (v: string) => void };
+      password: { setValue: (v: string) => void };
+      onSubmit: () => void;
+      error: () => string | null;
+    };
+
+    component.email.setValue('ana.torres@gmail.com');
+    component.password.setValue('WrongPassword!');
+    component.onSubmit();
+
+    const request = httpMock.expectOne((req) =>
+      req.url.includes('/auth/login'),
+    );
+    request.flush(
+      { message: 'Correo o contraseña incorrectos.' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+    fixture.detectChanges();
+
+    expect(component.error()).toBe('Correo o contraseña incorrectos.');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Correo o contraseña incorrectos.');
+  });
 });

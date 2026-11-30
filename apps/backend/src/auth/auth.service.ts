@@ -27,7 +27,8 @@ import type { ResetPasswordDto } from './dto/reset-password.dto.js';
 import type { MessageResponseDto } from './dto/auth-response.dto.js';
 import type { AuthUser, LoginResponse } from '@up/shared';
 
-const INVALID_CREDENTIALS = 'Credenciales inválidas.';
+const USER_NOT_FOUND_MESSAGE = 'Credenciales inválidas.';
+const INCORRECT_PASSWORD_MESSAGE = 'Correo o contraseña incorrectos.';
 const INVALID_SESSION =
   'Tu sesión expiró o ya no es válida. Inicia sesión nuevamente.';
 
@@ -73,7 +74,7 @@ export class AuthService {
 
     if (!user) {
       await this.passwordService.verifyDummy(dto.password);
-      throw new UnauthorizedException(INVALID_CREDENTIALS);
+      throw new UnauthorizedException(USER_NOT_FOUND_MESSAGE);
     }
 
     const passwordMatches = await this.passwordService.verify(
@@ -82,7 +83,7 @@ export class AuthService {
     );
 
     if (!passwordMatches || user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedException(INVALID_CREDENTIALS);
+      throw new UnauthorizedException(INCORRECT_PASSWORD_MESSAGE);
     }
 
     const accessToken = await this.signAccessToken(

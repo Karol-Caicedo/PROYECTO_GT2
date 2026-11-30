@@ -99,8 +99,10 @@
 /* Tema Oscuro */
 :root[data-theme='dark'],
 body[data-theme='dark'],
+[data-theme='dark'],
 :root.dark,
-body.dark {
+body.dark,
+.dark {
   /* Marca adaptada a modo oscuro */
   --up-primary: #38bdf8;
   --up-primary-hover: #7dd3fc;
