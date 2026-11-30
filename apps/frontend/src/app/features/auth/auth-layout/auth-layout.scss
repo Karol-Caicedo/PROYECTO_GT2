@@ -1,6 +1,8 @@
 :host {
   display: block;
   min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
 }
 
 .auth {
@@ -10,6 +12,7 @@
   justify-items: end;
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   padding: clamp(2rem, 5vw, 4rem) clamp(1.5rem, 6vw, 5.5rem);
   overflow: hidden;
   background: var(--up-neutral-900);
