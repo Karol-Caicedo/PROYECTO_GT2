@@ -1,0 +1,60 @@
+.pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.pager__search {
+  min-width: 16rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--up-border);
+  border-radius: var(--up-radius-sm);
+  background: #ffffff;
+}
+
+.pager__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+}
+
+.pager__count {
+  color: var(--up-muted);
+}
+
+.pager__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pager__size select {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--up-border);
+  border-radius: var(--up-radius-sm);
+  background: #ffffff;
+}
+
+.pager__buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.pager__btn {
+  border: 1px solid var(--up-border);
+  background: #ffffff;
+  border-radius: var(--up-radius-sm);
+  padding: 0.35rem 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pager__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

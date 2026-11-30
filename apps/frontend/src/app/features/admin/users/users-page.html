@@ -116,7 +116,7 @@
         type="button"
         class="tab"
         [class.tab--active]="roleFilter() === 'ALL'"
-        (click)="roleFilter.set('ALL')"
+        (click)="setRoleFilter('ALL')"
       >
         Todos
       </button>
@@ -124,7 +124,7 @@
         type="button"
         class="tab"
         [class.tab--active]="roleFilter() === 'STUDENT'"
-        (click)="roleFilter.set('STUDENT')"
+        (click)="setRoleFilter('STUDENT')"
       >
         Estudiantes
       </button>
@@ -132,21 +132,24 @@
         type="button"
         class="tab"
         [class.tab--active]="roleFilter() === 'ADMIN'"
-        (click)="roleFilter.set('ADMIN')"
+        (click)="setRoleFilter('ADMIN')"
       >
         Administradores
       </button>
     </div>
-
-    <input
-      type="search"
-      class="users__search"
-      placeholder="Buscar por nombre, correo o código..."
-      [value]="searchTerm()"
-      (input)="searchTerm.set($any($event.target).value)"
-      aria-label="Buscar usuarios"
-    />
   </div>
+
+  <up-paginated-controls
+    [page]="page()"
+    [pageSize]="pageSize()"
+    [total]="total()"
+    [query]="searchTerm()"
+    [loading]="loading()"
+    placeholder="Buscar por nombre, correo o código..."
+    (queryChange)="onQueryChange($event)"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)"
+  />
 
   @if (loading()) {
     <p class="users__empty">Cargando usuarios...</p>

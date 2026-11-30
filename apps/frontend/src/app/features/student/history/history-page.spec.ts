@@ -87,7 +87,9 @@ describe('HistoryPage', () => {
         {
           provide: ApplicationsApiService,
           useValue: {
-            getMyApplications: vi.fn(() => of(SAMPLE_APPS)),
+            getMyApplications: vi.fn(() =>
+              of({ items: SAMPLE_APPS, page: 1, pageSize: 20, total: 2 }),
+            ),
           },
         },
         {

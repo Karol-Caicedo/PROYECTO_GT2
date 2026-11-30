@@ -34,7 +34,9 @@ const SAMPLE_APP: ApplicationSummary = {
 describe('AdminApplicationsPage', () => {
   it('evalúa cumple_criterio en vista UNREVIEWED y filtra por carrera en servidor', async () => {
     const appsApi = {
-      listForAdmin: vi.fn(() => of([SAMPLE_APP])),
+      listForAdmin: vi.fn(() =>
+        of({ items: [SAMPLE_APP], page: 1, pageSize: 20, total: 1 }),
+      ),
       reviewCriteria: vi.fn(() => of(SAMPLE_APP)),
       updateStatus: vi.fn(() => of(SAMPLE_APP)),
     };
@@ -67,7 +69,12 @@ describe('AdminApplicationsPage', () => {
     expect(component.applications()).toHaveLength(1);
 
     component.onCareerChange('c1');
-    expect(appsApi.listForAdmin).toHaveBeenCalledWith('UNREVIEWED', 'c1');
+    expect(appsApi.listForAdmin).toHaveBeenCalledWith('UNREVIEWED', {
+      careerId: 'c1',
+      page: 1,
+      pageSize: 20,
+      q: undefined,
+    });
 
     component.reviewCriteria(SAMPLE_APP, true);
     expect(appsApi.reviewCriteria).toHaveBeenCalledWith('a1', true);

@@ -7,6 +7,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   validatePasswordPolicy,
   type AuthUser,
@@ -14,6 +15,7 @@ import {
   type Role,
 } from '@up/shared';
 import { UsersApiService } from '../../../core/users/users.service';
+import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
 
 function passwordPolicyValidator(
   isRequired: () => boolean,
@@ -30,13 +32,15 @@ function passwordPolicyValidator(
 
 @Component({
   selector: 'up-users-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginatedControls],
   templateUrl: './users-page.html',
   styleUrl: './users-page.scss',
 })
 export class UsersPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly usersApi = inject(UsersApiService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly router = inject(Router, { optional: true });
 
   readonly users = signal<AuthUser[]>([]);
   readonly careers = signal<CareerSummary[]>([]);
@@ -46,29 +50,15 @@ export class UsersPage implements OnInit {
   readonly error = signal('');
   readonly success = signal('');
 
+  readonly page = signal(1);
+  readonly pageSize = signal(20);
+  readonly total = signal(0);
   readonly roleFilter = signal<'ALL' | Role>('ALL');
   readonly searchTerm = signal('');
   readonly formOpen = signal(false);
   readonly editingUser = signal<AuthUser | null>(null);
 
-  readonly filteredUsers = computed(() => {
-    const role = this.roleFilter();
-    const search = this.searchTerm().trim().toLowerCase();
-
-    return this.users().filter((user) => {
-      if (role !== 'ALL' && user.role !== role) {
-        return false;
-      }
-      if (!search) {
-        return true;
-      }
-      return (
-        user.fullName.toLowerCase().includes(search) ||
-        user.email.toLowerCase().includes(search) ||
-        user.code.toLowerCase().includes(search)
-      );
-    });
-  });
+  readonly filteredUsers = this.users;
 
   readonly form = this.fb.nonNullable.group({
     role: ['STUDENT' as Role, [Validators.required]],
@@ -88,27 +78,101 @@ export class UsersPage implements OnInit {
   readonly selectedRole = signal<Role>('STUDENT');
 
   ngOnInit(): void {
-    this.loadInitialData();
+    const params = this.route?.snapshot.queryParamMap;
+    if (params) {
+      const page = Number.parseInt(params.get('page') ?? '1', 10);
+      const pageSize = Number.parseInt(params.get('pageSize') ?? '20', 10);
+      const q = params.get('q') ?? '';
+      const role = params.get('role');
+      this.page.set(Number.isNaN(page) || page < 1 ? 1 : page);
+      this.pageSize.set(
+        Number.isNaN(pageSize) || pageSize < 1 ? 20 : Math.min(100, pageSize),
+      );
+      this.searchTerm.set(q);
+      if (role === 'STUDENT' || role === 'ADMIN') {
+        this.roleFilter.set(role);
+      }
+    }
+    this.loadCareers();
+    this.loadUsers();
   }
 
-  loadInitialData(): void {
-    this.loading.set(true);
-    this.error.set('');
-
+  loadCareers(): void {
     this.usersApi.listCareers().subscribe({
       next: (careers) => this.careers.set(careers),
       error: () => this.error.set('No se pudieron cargar las carreras.'),
     });
+  }
 
-    this.usersApi.listUsers().subscribe({
-      next: (users) => {
-        this.users.set(users);
-        this.loading.set(false);
+  loadUsers(): void {
+    this.loading.set(true);
+    this.error.set('');
+    const role = this.roleFilter();
+
+    this.usersApi
+      .listUsers({
+        ...(role !== 'ALL' ? { role } : {}),
+        ...(this.searchTerm() ? { q: this.searchTerm() } : {}),
+        page: this.page(),
+        pageSize: this.pageSize(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.users.set(res.items);
+          this.page.set(res.page);
+          this.pageSize.set(res.pageSize);
+          this.total.set(res.total);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.error.set('No se pudo cargar el listado de usuarios.');
+        },
+      });
+  }
+
+  setRoleFilter(role: 'ALL' | Role): void {
+    this.roleFilter.set(role);
+    this.page.set(1);
+    this.syncQueryParams();
+    this.loadUsers();
+  }
+
+  onQueryChange(q: string): void {
+    this.searchTerm.set(q);
+    this.page.set(1);
+    this.syncQueryParams();
+    this.loadUsers();
+  }
+
+  onPageChange(page: number): void {
+    this.page.set(page);
+    this.syncQueryParams();
+    this.loadUsers();
+  }
+
+  onPageSizeChange(pageSize: number): void {
+    this.pageSize.set(pageSize);
+    this.page.set(1);
+    this.syncQueryParams();
+    this.loadUsers();
+  }
+
+  private syncQueryParams(): void {
+    if (!this.router || !this.route) {
+      return;
+    }
+    const role = this.roleFilter();
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        page: this.page() > 1 ? this.page() : null,
+        pageSize: this.pageSize() !== 20 ? this.pageSize() : null,
+        q: this.searchTerm() || null,
+        role: role !== 'ALL' ? role : null,
       },
-      error: () => {
-        this.loading.set(false);
-        this.error.set('No se pudo cargar el listado de usuarios.');
-      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 

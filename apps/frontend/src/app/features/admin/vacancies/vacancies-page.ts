@@ -1,21 +1,29 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { VacancySummary } from '@up/shared';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
+import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
 
 @Component({
   selector: 'up-vacancies-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginatedControls],
   templateUrl: './vacancies-page.html',
   styleUrl: './vacancies-page.scss',
 })
 export class VacanciesPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly vacanciesApi = inject(VacanciesApiService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly router = inject(Router, { optional: true });
 
   readonly vacancies = signal<VacancySummary[]>([]);
   readonly includeArchived = signal(false);
+  readonly page = signal(1);
+  readonly pageSize = signal(20);
+  readonly total = signal(0);
+  readonly searchTerm = signal('');
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly archivingId = signal<string | null>(null);
@@ -24,11 +32,7 @@ export class VacanciesPage implements OnInit {
   readonly error = signal('');
   readonly success = signal('');
 
-  readonly visibleVacancies = computed(() =>
-    this.includeArchived()
-      ? this.vacancies()
-      : this.vacancies().filter((v) => !v.isArchived),
-  );
+  readonly visibleVacancies = this.vacancies;
 
   readonly form = this.fb.nonNullable.group({
     companyName: ['', [Validators.required, Validators.maxLength(160)]],
@@ -36,21 +40,86 @@ export class VacanciesPage implements OnInit {
   });
 
   ngOnInit(): void {
+    const params = this.route?.snapshot.queryParamMap;
+    if (params) {
+      const page = Number.parseInt(params.get('page') ?? '1', 10);
+      const pageSize = Number.parseInt(params.get('pageSize') ?? '20', 10);
+      this.page.set(Number.isNaN(page) || page < 1 ? 1 : page);
+      this.pageSize.set(
+        Number.isNaN(pageSize) || pageSize < 1 ? 20 : Math.min(100, pageSize),
+      );
+      this.searchTerm.set(params.get('q') ?? '');
+      this.includeArchived.set(params.get('includeArchived') === 'true');
+    }
     this.loadVacancies();
   }
 
   loadVacancies(): void {
     this.loading.set(true);
     this.error.set('');
-    this.vacanciesApi.listVacancies(true).subscribe({
-      next: (items) => {
-        this.vacancies.set(items);
-        this.loading.set(false);
+    this.vacanciesApi
+      .listVacancies({
+        includeArchived: this.includeArchived(),
+        page: this.page(),
+        pageSize: this.pageSize(),
+        q: this.searchTerm() || undefined,
+      })
+      .subscribe({
+        next: (res) => {
+          this.vacancies.set(res.items);
+          this.page.set(res.page);
+          this.pageSize.set(res.pageSize);
+          this.total.set(res.total);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.error.set('No se pudieron cargar las vacantes.');
+        },
+      });
+  }
+
+  onToggleArchived(checked: boolean): void {
+    this.includeArchived.set(checked);
+    this.page.set(1);
+    this.syncQueryParams();
+    this.loadVacancies();
+  }
+
+  onQueryChange(q: string): void {
+    this.searchTerm.set(q);
+    this.page.set(1);
+    this.syncQueryParams();
+    this.loadVacancies();
+  }
+
+  onPageChange(page: number): void {
+    this.page.set(page);
+    this.syncQueryParams();
+    this.loadVacancies();
+  }
+
+  onPageSizeChange(pageSize: number): void {
+    this.pageSize.set(pageSize);
+    this.page.set(1);
+    this.syncQueryParams();
+    this.loadVacancies();
+  }
+
+  private syncQueryParams(): void {
+    if (!this.router || !this.route) {
+      return;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        page: this.page() > 1 ? this.page() : null,
+        pageSize: this.pageSize() !== 20 ? this.pageSize() : null,
+        q: this.searchTerm() || null,
+        includeArchived: this.includeArchived() ? 'true' : null,
       },
-      error: () => {
-        this.loading.set(false);
-        this.error.set('No se pudieron cargar las vacantes.');
-      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 

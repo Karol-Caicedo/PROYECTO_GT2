@@ -170,6 +170,17 @@
 
   <section class="panel">
     <h3>Registro de envíos</h3>
+    <up-paginated-controls
+      [page]="outboxPage()"
+      [pageSize]="outboxPageSize()"
+      [total]="outboxTotal()"
+      [query]="outboxQuery()"
+      [loading]="loadingOutbox()"
+      placeholder="Buscar por asunto o contenido..."
+      (queryChange)="onOutboxQueryChange($event)"
+      (pageChange)="onOutboxPageChange($event)"
+      (pageSizeChange)="onOutboxPageSizeChange($event)"
+    />
     @if (outbox().length === 0) {
       <p class="empty">No hay envíos registrados.</p>
     } @else {

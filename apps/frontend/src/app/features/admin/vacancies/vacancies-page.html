@@ -11,7 +11,7 @@
         <input
           type="checkbox"
           [checked]="includeArchived()"
-          (change)="includeArchived.set($any($event.target).checked)"
+          (change)="onToggleArchived($any($event.target).checked)"
         />
         Mostrar archivadas
       </label>
@@ -20,6 +20,18 @@
       </button>
     </div>
   </header>
+
+  <up-paginated-controls
+    [page]="page()"
+    [pageSize]="pageSize()"
+    [total]="total()"
+    [query]="searchTerm()"
+    [loading]="loading()"
+    placeholder="Buscar por empresa o descripción..."
+    (queryChange)="onQueryChange($event)"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)"
+  />
 
   @if (error()) {
     <p class="alert alert--error" role="alert">{{ error() }}</p>

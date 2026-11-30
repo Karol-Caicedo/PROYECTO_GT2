@@ -5,6 +5,7 @@ import type {
   ApplicationStatus,
   ApplicationSummary,
   AvailableVacanciesResponse,
+  PaginatedResponse,
 } from '@up/shared';
 import type { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -28,12 +29,26 @@ export class ApplicationsApiService {
     );
   }
 
-  getMyApplications(careerId?: string): Observable<ApplicationSummary[]> {
+  getMyApplications(options?: {
+    careerId?: string;
+    page?: number;
+    pageSize?: number;
+    q?: string;
+  }): Observable<PaginatedResponse<ApplicationSummary>> {
     let params = new HttpParams();
-    if (careerId) {
-      params = params.set('careerId', careerId);
+    if (options?.careerId) {
+      params = params.set('careerId', options.careerId);
     }
-    return this.http.get<ApplicationSummary[]>(
+    if (options?.page) {
+      params = params.set('page', String(options.page));
+    }
+    if (options?.pageSize) {
+      params = params.set('pageSize', String(options.pageSize));
+    }
+    if (options?.q) {
+      params = params.set('q', options.q);
+    }
+    return this.http.get<PaginatedResponse<ApplicationSummary>>(
       `${this.baseUrl}/applications/mine`,
       { params },
     );
@@ -59,15 +74,30 @@ export class ApplicationsApiService {
 
   listForAdmin(
     view: AdminApplicationView,
-    careerId?: string,
-  ): Observable<ApplicationSummary[]> {
+    options?: {
+      careerId?: string;
+      page?: number;
+      pageSize?: number;
+      q?: string;
+    },
+  ): Observable<PaginatedResponse<ApplicationSummary>> {
     let params = new HttpParams().set('view', view);
-    if (careerId) {
-      params = params.set('careerId', careerId);
+    if (options?.careerId) {
+      params = params.set('careerId', options.careerId);
     }
-    return this.http.get<ApplicationSummary[]>(`${this.baseUrl}/applications`, {
-      params,
-    });
+    if (options?.page) {
+      params = params.set('page', String(options.page));
+    }
+    if (options?.pageSize) {
+      params = params.set('pageSize', String(options.pageSize));
+    }
+    if (options?.q) {
+      params = params.set('q', options.q);
+    }
+    return this.http.get<PaginatedResponse<ApplicationSummary>>(
+      `${this.baseUrl}/applications`,
+      { params },
+    );
   }
 
   reviewCriteria(id: string, met: boolean): Observable<ApplicationSummary> {

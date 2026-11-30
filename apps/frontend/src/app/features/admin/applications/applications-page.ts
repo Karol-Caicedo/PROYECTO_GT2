@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import type {
   AdminApplicationView,
   ApplicationStatus,
@@ -11,14 +11,17 @@ import type {
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
+import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
 
 @Component({
   selector: 'up-admin-applications-page',
+  imports: [PaginatedControls],
   templateUrl: './applications-page.html',
   styleUrl: './applications-page.scss',
 })
 export class AdminApplicationsPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router, { optional: true });
   private readonly applicationsApi = inject(ApplicationsApiService);
   private readonly usersApi = inject(UsersApiService);
   private readonly vacanciesApi = inject(VacanciesApiService);
@@ -33,12 +36,27 @@ export class AdminApplicationsPage implements OnInit {
   readonly applications = signal<ApplicationSummary[]>([]);
   readonly careers = signal<CareerSummary[]>([]);
   readonly selectedCareerId = signal('');
+  readonly page = signal(1);
+  readonly pageSize = signal(20);
+  readonly total = signal(0);
+  readonly searchTerm = signal('');
   readonly loading = signal(false);
   readonly busyId = signal<string | null>(null);
   readonly error = signal('');
   readonly success = signal('');
 
   ngOnInit(): void {
+    const params = this.route.snapshot.queryParamMap;
+    if (params) {
+      const page = Number.parseInt(params.get('page') ?? '1', 10);
+      const pageSize = Number.parseInt(params.get('pageSize') ?? '20', 10);
+      this.page.set(Number.isNaN(page) || page < 1 ? 1 : page);
+      this.pageSize.set(
+        Number.isNaN(pageSize) || pageSize < 1 ? 20 : Math.min(100, pageSize),
+      );
+      this.searchTerm.set(params.get('q') ?? '');
+      this.selectedCareerId.set(params.get('careerId') ?? '');
+    }
     this.usersApi.listCareers().subscribe({
       next: (careers) => this.careers.set(careers),
     });
@@ -47,6 +65,28 @@ export class AdminApplicationsPage implements OnInit {
 
   onCareerChange(careerId: string): void {
     this.selectedCareerId.set(careerId);
+    this.page.set(1);
+    this.syncQueryParams();
+    this.loadApplications();
+  }
+
+  onQueryChange(q: string): void {
+    this.searchTerm.set(q);
+    this.page.set(1);
+    this.syncQueryParams();
+    this.loadApplications();
+  }
+
+  onPageChange(page: number): void {
+    this.page.set(page);
+    this.syncQueryParams();
+    this.loadApplications();
+  }
+
+  onPageSizeChange(pageSize: number): void {
+    this.pageSize.set(pageSize);
+    this.page.set(1);
+    this.syncQueryParams();
     this.loadApplications();
   }
 
@@ -54,15 +94,42 @@ export class AdminApplicationsPage implements OnInit {
     this.loading.set(true);
     this.error.set('');
     const careerId = this.selectedCareerId() || undefined;
-    this.applicationsApi.listForAdmin(this.view, careerId).subscribe({
-      next: (items) => {
-        this.applications.set(items);
-        this.loading.set(false);
+    this.applicationsApi
+      .listForAdmin(this.view, {
+        careerId,
+        page: this.page(),
+        pageSize: this.pageSize(),
+        q: this.searchTerm() || undefined,
+      })
+      .subscribe({
+        next: (res) => {
+          this.applications.set(res.items);
+          this.page.set(res.page);
+          this.pageSize.set(res.pageSize);
+          this.total.set(res.total);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.error.set('No se pudo cargar el listado de postulantes.');
+        },
+      });
+  }
+
+  private syncQueryParams(): void {
+    if (!this.router) {
+      return;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        page: this.page() > 1 ? this.page() : null,
+        pageSize: this.pageSize() !== 20 ? this.pageSize() : null,
+        q: this.searchTerm() || null,
+        careerId: this.selectedCareerId() || null,
       },
-      error: () => {
-        this.loading.set(false);
-        this.error.set('No se pudo cargar el listado de postulantes.');
-      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 

@@ -14,18 +14,23 @@ describe('SendResumesPage', () => {
         }),
       ),
       listOutbox: vi.fn(() =>
-        of([
-          {
-            id: 'e1',
-            recipients: ['empresa@example.com'],
-            subject: 'Hojas de vida',
-            body: 'Adjunto',
-            status: 'SENT' as const,
-            errorMessage: null,
-            createdAt: '2026-11-29T10:00:00.000Z',
-            attachments: [],
-          },
-        ]),
+        of({
+          items: [
+            {
+              id: 'e1',
+              recipients: ['empresa@example.com'],
+              subject: 'Hojas de vida',
+              body: 'Adjunto',
+              status: 'SENT' as const,
+              errorMessage: null,
+              createdAt: '2026-11-29T10:00:00.000Z',
+              attachments: [],
+            },
+          ],
+          page: 1,
+          pageSize: 20,
+          total: 1,
+        }),
       ),
       upsertConnection: vi.fn(() =>
         of({

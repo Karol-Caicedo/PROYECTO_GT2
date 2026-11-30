@@ -1,0 +1,56 @@
+<div class="pager">
+  <div class="pager__search-wrap">
+    <input
+      type="search"
+      class="pager__search"
+      [value]="localQuery()"
+      [placeholder]="placeholder()"
+      [attr.aria-label]="placeholder()"
+      (input)="onSearchInput($any($event.target).value)"
+    />
+  </div>
+
+  <div class="pager__controls">
+    <span class="pager__count" aria-live="polite">
+      {{ loading() ? 'Cargando...' : rangeLabel() }}
+    </span>
+
+    <label class="pager__size">
+      <span>Por página</span>
+      <select
+        aria-label="Elementos por página"
+        [value]="pageSize()"
+        (change)="onPageSizeSelect($any($event.target).value)"
+      >
+        <option [value]="10">10</option>
+        <option [value]="20">20</option>
+        <option [value]="50">50</option>
+        <option [value]="100">100</option>
+      </select>
+    </label>
+
+    <div class="pager__buttons">
+      <button
+        type="button"
+        class="pager__btn"
+        aria-label="Página anterior"
+        [disabled]="loading() || page() <= 1"
+        (click)="goToPrevious()"
+      >
+        Anterior
+      </button>
+      <span class="pager__page">
+        {{ page() }} / {{ totalPages() }}
+      </span>
+      <button
+        type="button"
+        class="pager__btn"
+        aria-label="Página siguiente"
+        [disabled]="loading() || page() >= totalPages()"
+        (click)="goToNext()"
+      >
+        Siguiente
+      </button>
+    </div>
+  </div>
+</div>

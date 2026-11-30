@@ -38,7 +38,9 @@ describe('UsersPage', () => {
     };
 
     const apiMock = {
-      listUsers: vi.fn(() => of(INITIAL_USERS)),
+      listUsers: vi.fn(() =>
+        of({ items: INITIAL_USERS, page: 1, pageSize: 20, total: 1 }),
+      ),
       listCareers: vi.fn(() => of(CAREERS)),
       createUser: vi.fn(() => of(createdStudent)),
       updateUser: vi.fn(() =>

@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   CreateVacancyRequest,
+  PaginatedResponse,
   UpdateVacancyRequest,
   VacancySummary,
 } from '@up/shared';
@@ -15,14 +16,29 @@ export class VacanciesApiService {
   private readonly baseUrl = environment.apiUrl;
   private readonly http = inject(HttpClient);
 
-  listVacancies(includeArchived = false): Observable<VacancySummary[]> {
+  listVacancies(options?: {
+    includeArchived?: boolean;
+    page?: number;
+    pageSize?: number;
+    q?: string;
+  }): Observable<PaginatedResponse<VacancySummary>> {
     let params = new HttpParams();
-    if (includeArchived) {
+    if (options?.includeArchived) {
       params = params.set('includeArchived', 'true');
     }
-    return this.http.get<VacancySummary[]>(`${this.baseUrl}/vacancies`, {
-      params,
-    });
+    if (options?.page) {
+      params = params.set('page', String(options.page));
+    }
+    if (options?.pageSize) {
+      params = params.set('pageSize', String(options.pageSize));
+    }
+    if (options?.q) {
+      params = params.set('q', options.q);
+    }
+    return this.http.get<PaginatedResponse<VacancySummary>>(
+      `${this.baseUrl}/vacancies`,
+      { params },
+    );
   }
 
   createVacancy(payload: CreateVacancyRequest): Observable<VacancySummary> {

@@ -2,26 +2,35 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import type {
   OutgoingEmailSummary,
   SmtpConnectionSummary,
   SmtpPreset,
 } from '@up/shared';
 import { AdminMailApiService } from '../../../core/admin-mail/admin-mail.service';
+import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
 
 @Component({
   selector: 'up-send-resumes-page',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, PaginatedControls],
   templateUrl: './send-resumes-page.html',
   styleUrl: './send-resumes-page.scss',
 })
 export class SendResumesPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly mailApi = inject(AdminMailApiService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly router = inject(Router, { optional: true });
 
   readonly configured = signal(false);
   readonly connection = signal<SmtpConnectionSummary | null>(null);
   readonly outbox = signal<OutgoingEmailSummary[]>([]);
+  readonly outboxPage = signal(1);
+  readonly outboxPageSize = signal(20);
+  readonly outboxTotal = signal(0);
+  readonly outboxQuery = signal('');
+  readonly loadingOutbox = signal(false);
   readonly selectedPreset = signal<SmtpPreset>('GMAIL');
   readonly attachments = signal<File[]>([]);
 
@@ -48,6 +57,16 @@ export class SendResumesPage implements OnInit {
   });
 
   ngOnInit(): void {
+    const params = this.route?.snapshot.queryParamMap;
+    if (params) {
+      const page = Number.parseInt(params.get('page') ?? '1', 10);
+      const pageSize = Number.parseInt(params.get('pageSize') ?? '20', 10);
+      this.outboxPage.set(Number.isNaN(page) || page < 1 ? 1 : page);
+      this.outboxPageSize.set(
+        Number.isNaN(pageSize) || pageSize < 1 ? 20 : Math.min(100, pageSize),
+      );
+      this.outboxQuery.set(params.get('q') ?? '');
+    }
     this.loadData();
   }
 
@@ -71,9 +90,65 @@ export class SendResumesPage implements OnInit {
       error: () => this.error.set('No se pudo cargar la configuración SMTP.'),
     });
 
-    this.mailApi.listOutbox().subscribe({
-      next: (items) => this.outbox.set(items),
-      error: () => this.error.set('No se pudo cargar el registro de envíos.'),
+    this.loadOutbox();
+  }
+
+  loadOutbox(): void {
+    this.loadingOutbox.set(true);
+    this.mailApi
+      .listOutbox({
+        page: this.outboxPage(),
+        pageSize: this.outboxPageSize(),
+        q: this.outboxQuery() || undefined,
+      })
+      .subscribe({
+        next: (res) => {
+          this.outbox.set(res.items);
+          this.outboxPage.set(res.page);
+          this.outboxPageSize.set(res.pageSize);
+          this.outboxTotal.set(res.total);
+          this.loadingOutbox.set(false);
+        },
+        error: () => {
+          this.loadingOutbox.set(false);
+          this.error.set('No se pudo cargar el registro de envíos.');
+        },
+      });
+  }
+
+  onOutboxQueryChange(q: string): void {
+    this.outboxQuery.set(q);
+    this.outboxPage.set(1);
+    this.syncQueryParams();
+    this.loadOutbox();
+  }
+
+  onOutboxPageChange(page: number): void {
+    this.outboxPage.set(page);
+    this.syncQueryParams();
+    this.loadOutbox();
+  }
+
+  onOutboxPageSizeChange(pageSize: number): void {
+    this.outboxPageSize.set(pageSize);
+    this.outboxPage.set(1);
+    this.syncQueryParams();
+    this.loadOutbox();
+  }
+
+  private syncQueryParams(): void {
+    if (!this.router || !this.route) {
+      return;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        page: this.outboxPage() > 1 ? this.outboxPage() : null,
+        pageSize: this.outboxPageSize() !== 20 ? this.outboxPageSize() : null,
+        q: this.outboxQuery() || null,
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 

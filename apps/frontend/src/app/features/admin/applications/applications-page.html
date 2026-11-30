@@ -22,6 +22,18 @@
     </div>
   </header>
 
+  <up-paginated-controls
+    [page]="page()"
+    [pageSize]="pageSize()"
+    [total]="total()"
+    [query]="searchTerm()"
+    [loading]="loading()"
+    placeholder="Buscar por estudiante, código, correo o empresa..."
+    (queryChange)="onQueryChange($event)"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)"
+  />
+
   @if (error()) {
     <p class="alert alert--error" role="alert">{{ error() }}</p>
   }

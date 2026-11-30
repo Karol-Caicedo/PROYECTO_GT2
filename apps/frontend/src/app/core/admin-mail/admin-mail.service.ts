@@ -1,8 +1,9 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   MessageResponse,
   OutgoingEmailSummary,
+  PaginatedResponse,
   SmtpConnectionStateResponse,
   UpsertSmtpConnectionRequest,
 } from '@up/shared';
@@ -44,9 +45,24 @@ export class AdminMailApiService {
     );
   }
 
-  listOutbox(): Observable<OutgoingEmailSummary[]> {
-    return this.http.get<OutgoingEmailSummary[]>(
+  listOutbox(options?: {
+    page?: number;
+    pageSize?: number;
+    q?: string;
+  }): Observable<PaginatedResponse<OutgoingEmailSummary>> {
+    let params = new HttpParams();
+    if (options?.page) {
+      params = params.set('page', String(options.page));
+    }
+    if (options?.pageSize) {
+      params = params.set('pageSize', String(options.pageSize));
+    }
+    if (options?.q) {
+      params = params.set('q', options.q);
+    }
+    return this.http.get<PaginatedResponse<OutgoingEmailSummary>>(
       `${this.baseUrl}/admin-mail/outbox`,
+      { params },
     );
   }
 

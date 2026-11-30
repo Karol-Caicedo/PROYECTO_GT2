@@ -4,6 +4,7 @@ import type {
   AuthUser,
   CareerSummary,
   CreateUserRequest,
+  PaginatedResponse,
   Role,
   UpdateUserRequest,
   UserStatus,
@@ -21,8 +22,10 @@ export class UsersApiService {
   listUsers(filters?: {
     role?: Role;
     status?: UserStatus;
-    search?: string;
-  }): Observable<AuthUser[]> {
+    q?: string;
+    page?: number;
+    pageSize?: number;
+  }): Observable<PaginatedResponse<AuthUser>> {
     let params = new HttpParams();
     if (filters?.role) {
       params = params.set('role', filters.role);
@@ -30,10 +33,19 @@ export class UsersApiService {
     if (filters?.status) {
       params = params.set('status', filters.status);
     }
-    if (filters?.search) {
-      params = params.set('search', filters.search);
+    if (filters?.q) {
+      params = params.set('q', filters.q);
     }
-    return this.http.get<AuthUser[]>(`${this.baseUrl}/users`, { params });
+    if (filters?.page) {
+      params = params.set('page', String(filters.page));
+    }
+    if (filters?.pageSize) {
+      params = params.set('pageSize', String(filters.pageSize));
+    }
+    return this.http.get<PaginatedResponse<AuthUser>>(
+      `${this.baseUrl}/users`,
+      { params },
+    );
   }
 
   listCareers(): Observable<CareerSummary[]> {

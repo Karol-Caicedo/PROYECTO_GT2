@@ -26,7 +26,9 @@ describe('VacanciesPage', () => {
     };
 
     const apiMock = {
-      listVacancies: vi.fn(() => of(INITIAL_VACANCIES)),
+      listVacancies: vi.fn(() =>
+        of({ items: INITIAL_VACANCIES, page: 1, pageSize: 20, total: 1 }),
+      ),
       createVacancy: vi.fn(() => of(created)),
       updateVacancy: vi.fn(() =>
         of({ ...INITIAL_VACANCIES[0], companyName: 'TechAndes Editado' }),
