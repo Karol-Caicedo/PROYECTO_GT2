@@ -1,14 +1,50 @@
 <div class="auth">
-  <img class="auth__background" src="images/universidad.jpg" alt="" aria-hidden="true" />
-  <div class="auth__overlay" aria-hidden="true"></div>
+  <img class="auth__background" src="images/Campus.png" alt="" aria-hidden="true" />
+
+  <div class="auth__top-wave" aria-hidden="true">
+    <svg viewBox="0 0 460 150" preserveAspectRatio="none">
+      <path d="M0,0 L455,0 C395,75 290,135 0,148 Z" fill="#00b4f0" />
+      <path d="M0,0 L390,0 C335,70 230,122 0,132 Z" fill="#002b5b" />
+    </svg>
+    <div class="auth__brand">
+      <img
+        class="auth__brand-crest"
+        src="images/escudo.png"
+        alt="Escudo de la Universidad del Pacífico"
+        width="56"
+        height="59"
+      />
+      <span class="auth__brand-text">
+        UNIVERSIDAD<br />DEL PACÍFICO
+      </span>
+    </div>
+  </div>
+
+  <div class="auth__right-accent" aria-hidden="true">
+    <svg viewBox="0 0 520 900" preserveAspectRatio="none">
+      <polygon points="180,0 520,0 520,900 40,900" fill="rgba(255,255,255,0.68)" />
+      <polygon points="270,0 520,0 520,900 130,900" fill="rgba(219,238,252,0.72)" />
+      <polygon points="365,0 520,0 520,620 265,900" fill="rgba(186,223,249,0.55)" />
+    </svg>
+  </div>
+
+  <div class="auth__dots auth__dots--top" aria-hidden="true"></div>
+
+  <div class="auth__bottom-wave" aria-hidden="true">
+    <svg viewBox="0 0 420 120" preserveAspectRatio="none">
+      <path d="M0,24 C140,42 260,82 420,120 L0,120 Z" fill="#00b4f0" />
+      <path d="M0,42 C135,58 245,92 385,120 L0,120 Z" fill="#002b5b" />
+    </svg>
+    <div class="auth__dots auth__dots--bottom"></div>
+  </div>
 
   <main class="auth__card">
     <img
       class="auth__crest"
       src="images/escudo.png"
       alt="Escudo de la Universidad del Pacífico"
-      width="128"
-      height="134"
+      width="74"
+      height="78"
     />
     <h1 class="auth__title">{{ title() }}</h1>
     @if (subtitle()) {

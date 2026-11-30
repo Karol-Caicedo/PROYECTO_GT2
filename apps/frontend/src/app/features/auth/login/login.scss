@@ -61,12 +61,17 @@
 .auth__submit {
   margin-top: 0.5rem;
   border: 0;
-  border-radius: var(--up-radius-sm);
-  background: var(--up-primary);
+  border-radius: 6px;
+  background: #026d9e;
   color: #ffffff;
   font-weight: 700;
-  padding: 0.8rem 1rem;
+  padding: 0.82rem 1rem;
   cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.auth__submit:hover:not(:disabled) {
+  background: #015982;
 }
 
 .auth__submit:disabled {
@@ -75,9 +80,10 @@
 }
 
 .auth__forgot {
-  color: var(--up-primary);
-  font-size: 0.9rem;
+  color: #026d9e;
+  font-size: 0.88rem;
   font-weight: 600;
-  text-align: right;
+  text-align: center;
   text-decoration: none;
+  margin-top: 0.35rem;
 }
