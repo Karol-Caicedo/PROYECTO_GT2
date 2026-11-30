@@ -74,4 +74,40 @@ export class MailService {
       throw new Error('No se pudo enviar el correo de recuperación');
     }
   }
+
+  async sendNotificationEmail(params: {
+    to: string;
+    subject: string;
+    text: string;
+    html: string;
+  }): Promise<void> {
+    if (!this.resend) {
+      if (this.nodeEnv === 'production') {
+        this.logger.error(
+          'RESEND_API_KEY no está configurada; no se pudo enviar la notificación.',
+        );
+        throw new Error('Servicio de correo no configurado');
+      }
+
+      this.logger.log(
+        `[MailService dev/test] Notificación para ${params.to}: ${params.subject}`,
+      );
+      return;
+    }
+
+    const { error } = await this.resend.emails.send({
+      from: this.from,
+      to: params.to,
+      subject: params.subject,
+      text: params.text,
+      html: params.html,
+    });
+
+    if (error) {
+      this.logger.error(
+        `Resend rechazó el correo de notificación: ${error.message}`,
+      );
+      throw new Error(`No se pudo enviar la notificación: ${error.message}`);
+    }
+  }
 }

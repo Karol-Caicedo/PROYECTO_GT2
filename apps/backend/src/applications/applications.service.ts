@@ -27,6 +27,7 @@ import {
 } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import type { CreateApplicationDto } from './dto/application.dto.js';
 
 export interface UploadedPdfFile {
@@ -129,6 +130,7 @@ export class ApplicationsService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly config: ConfigService<AppConfiguration, true>,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async getAvailableVacancies(
@@ -726,10 +728,20 @@ export class ApplicationsService {
           },
         });
 
-        return transaction.application.findUniqueOrThrow({
+        const result = await transaction.application.findUniqueOrThrow({
           where: { id: applicationId },
           include: APPLICATION_INCLUDE,
         });
+
+        await this.notifications.enqueueApplicationStatusChange(transaction, {
+          recipientEmail: result.student.user.email,
+          recipientUserId: result.student.userId,
+          studentName: result.student.user.fullName,
+          companyName: result.vacancy.companyName,
+          status: nextStatus,
+        });
+
+        return result;
       },
     );
 

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminMailModule } from './admin-mail/admin-mail.module.js';
 import { AppController } from './app.controller.js';
@@ -17,6 +18,7 @@ import configuration from './config/configuration.js';
 import { validationSchema } from './config/validation.js';
 import { DocumentsModule } from './documents/documents.module.js';
 import { HealthModule } from './health/health.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -37,9 +39,11 @@ import { VacanciesModule } from './vacancies/vacancies.module.js';
       errorMessage:
         'Demasiadas solicitudes. Intenta nuevamente en unos segundos.',
     }),
+    ScheduleModule.forRoot(),
     PrismaModule,
     StorageModule,
     SecurityModule,
+    NotificationsModule,
     BootstrapModule,
     AuthModule,
     UsersModule,

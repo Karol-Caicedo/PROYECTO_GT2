@@ -74,4 +74,5 @@ export const validationSchema = Joi.object({
   ADMIN_BOOTSTRAP_FULL_NAME: requiredUnlessTest(Joi.string().max(200)),
   ADMIN_BOOTSTRAP_CODE: requiredUnlessTest(Joi.string().max(50)),
   ADMIN_BOOTSTRAP_RESET: Joi.boolean().default(false),
+  NOTIFICATIONS_ENABLED: Joi.boolean().default(true),
 }).unknown(true);

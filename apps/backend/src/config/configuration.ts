@@ -45,6 +45,9 @@ export interface AppConfiguration {
   applications: {
     requireRejectionReason: boolean;
   };
+  notifications: {
+    enabled: boolean;
+  };
 }
 
 function parseList(value: string | undefined, fallback: string[]): string[] {
@@ -164,6 +167,9 @@ export default function configuration(): AppConfiguration {
         process.env.REQUIRE_REJECTION_REASON,
         false,
       ),
+    },
+    notifications: {
+      enabled: parseBoolean(process.env.NOTIFICATIONS_ENABLED, true),
     },
   };
 }

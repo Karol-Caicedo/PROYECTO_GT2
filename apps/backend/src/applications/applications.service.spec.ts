@@ -55,6 +55,9 @@ describe('ApplicationsService (M4 motivo)', () => {
         prisma,
         {} as unknown as StorageService,
         config,
+        {
+          enqueueApplicationStatusChange: vi.fn(),
+        } as unknown as import('../notifications/notifications.service.js').NotificationsService,
       ),
       prisma,
     };
