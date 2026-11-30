@@ -41,6 +41,9 @@ export interface AppConfiguration {
   swagger: {
     enabled: boolean;
   };
+  applications: {
+    requireRejectionReason: boolean;
+  };
 }
 
 function parseList(value: string | undefined, fallback: string[]): string[] {
@@ -152,6 +155,12 @@ export default function configuration(): AppConfiguration {
       enabled: parseBoolean(
         process.env.SWAGGER_ENABLED,
         nodeEnv !== 'production',
+      ),
+    },
+    applications: {
+      requireRejectionReason: parseBoolean(
+        process.env.REQUIRE_REJECTION_REASON,
+        false,
       ),
     },
   };

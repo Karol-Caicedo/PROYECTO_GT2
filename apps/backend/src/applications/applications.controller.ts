@@ -287,6 +287,7 @@ export class ApplicationsController {
       actor.id,
       applicationId,
       dto.met,
+      dto.reason,
     );
   }
 
@@ -342,6 +343,7 @@ export class ApplicationsController {
       actor.id,
       applicationId,
       dto.status,
+      dto.reason,
     );
   }
 }

@@ -262,11 +262,19 @@ describe('Applications Flow (e2e)', () => {
       .expect(200);
     expect(s1AvailableUnlocked.body.hasActiveSelection).toBe(false);
 
-    // Rechazar app1 es terminal
+    // Motivo > 500 caracteres rechazado (400)
     await adminAgent
       .patch(`/api/applications/${app1Id}/status`)
       .set('X-CSRF-Token', adminCsrf)
-      .send({ status: 'REJECTED' })
+      .send({ status: 'REJECTED', reason: 'x'.repeat(501) })
+      .expect(400);
+
+    // Rechazar app1 con motivo es terminal
+    const rejectReason = 'Cupo cubierto por otro candidato';
+    await adminAgent
+      .patch(`/api/applications/${app1Id}/status`)
+      .set('X-CSRF-Token', adminCsrf)
+      .send({ status: 'REJECTED', reason: rejectReason })
       .expect(200);
 
     await adminAgent
@@ -275,7 +283,7 @@ describe('Applications Flow (e2e)', () => {
       .send({ status: 'PENDING' })
       .expect(409);
 
-    // Historial del estudiante tiene toda la línea de tiempo
+    // Historial del estudiante tiene toda la línea de tiempo y el motivo; otro estudiante no lo ve
     const history = await student1Agent
       .get('/api/applications/mine')
       .expect(200);
@@ -290,5 +298,13 @@ describe('Applications Flow (e2e)', () => {
       'PENDING',
       'REJECTED',
     ]);
+    expect(app1History.events[4].reason).toBe(rejectReason);
+
+    const s2History = await student2Agent
+      .get('/api/applications/mine')
+      .expect(200);
+    expect(
+      s2History.body.items.some((a: { id: string }) => a.id === app1Id),
+    ).toBe(false);
   });
 });

@@ -4,6 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { AppConfiguration } from '../config/configuration.js';
 import {
   ACTIVE_SELECTION_LOCK_MESSAGE,
   type AdminApplicationView,
@@ -68,6 +70,7 @@ const APPLICATION_INCLUDE = {
       eventType: true,
       fromStatus: true,
       toStatus: true,
+      reason: true,
       createdAt: true,
     },
   },
@@ -114,6 +117,7 @@ function toApplicationSummary(row: ApplicationWithRelations): ApplicationSummary
       eventType: event.eventType,
       fromStatus: event.fromStatus,
       toStatus: event.toStatus,
+      reason: event.reason,
       createdAt: event.createdAt.toISOString(),
     })),
   };
@@ -124,6 +128,7 @@ export class ApplicationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly config: ConfigService<AppConfiguration, true>,
   ) {}
 
   async getAvailableVacancies(
@@ -456,7 +461,18 @@ export class ApplicationsService {
     actorId: string,
     applicationId: string,
     met: boolean,
+    reason?: string,
   ): Promise<ApplicationSummary> {
+    const cleanReason = reason && reason.length > 0 ? reason : null;
+    const { requireRejectionReason } = this.config.get('applications', {
+      infer: true,
+    });
+    if (!met && requireRejectionReason && !cleanReason) {
+      throw new BadRequestException(
+        'Debes indicar un motivo al marcar que no cumple con los criterios.',
+      );
+    }
+
     const existing = await this.prisma.application.findUnique({
       where: { id: applicationId },
       select: { id: true, criteriaStatus: true },
@@ -495,6 +511,7 @@ export class ApplicationsService {
               : ApplicationEventType.CRITERIA_NOT_MET,
             fromStatus: CriteriaStatus.UNREVIEWED,
             toStatus: nextCriteria,
+            reason: cleanReason,
           },
         });
 
@@ -512,7 +529,22 @@ export class ApplicationsService {
     actorId: string,
     applicationId: string,
     nextStatus: ApplicationStatus,
+    reason?: string,
   ): Promise<ApplicationSummary> {
+    const cleanReason = reason && reason.length > 0 ? reason : null;
+    const { requireRejectionReason } = this.config.get('applications', {
+      infer: true,
+    });
+    if (
+      nextStatus === ApplicationStatus.REJECTED &&
+      requireRejectionReason &&
+      !cleanReason
+    ) {
+      throw new BadRequestException(
+        'Debes indicar un motivo al rechazar la postulación.',
+      );
+    }
+
     const existing = await this.prisma.application.findUnique({
       where: { id: applicationId },
       select: {
@@ -588,6 +620,7 @@ export class ApplicationsService {
             eventType: ApplicationEventType.STATUS_CHANGED,
             fromStatus: existing.status,
             toStatus: nextStatus,
+            reason: cleanReason,
           },
         });
 

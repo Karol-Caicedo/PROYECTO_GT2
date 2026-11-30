@@ -54,6 +54,7 @@ export const validationSchema = Joi.object({
     .default(15 * 1024 * 1024),
   STORAGE_DIR: Joi.string().default('./storage'),
   SWAGGER_ENABLED: Joi.boolean().optional(),
+  REQUIRE_REJECTION_REASON: Joi.boolean().default(false),
   ADMIN_BOOTSTRAP_EMAIL: requiredUnlessTest(Joi.string().email().max(254)),
   ADMIN_BOOTSTRAP_PASSWORD: requiredUnlessTest(Joi.string().max(128))
     .custom((value: string, helpers) => {

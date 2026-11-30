@@ -176,6 +176,7 @@ export interface ApplicationEventSummary {
   eventType: ApplicationEventType;
   fromStatus: string | null;
   toStatus: string;
+  reason: string | null;
   createdAt: string;
 }
 
@@ -211,10 +212,12 @@ export interface AvailableVacanciesResponse {
 
 export interface ReviewCriteriaRequest {
   met: boolean;
+  reason?: string;
 }
 
 export interface UpdateApplicationStatusRequest {
   status: ApplicationStatus;
+  reason?: string;
 }
 
 export const SMTP_PRESETS = ['GMAIL', 'OUTLOOK', 'CUSTOM'] as const;

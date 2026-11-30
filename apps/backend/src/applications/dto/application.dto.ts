@@ -24,8 +24,10 @@ import {
   IsIn,
   IsNumber,
   IsOptional,
+  IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { CareerSummaryDto } from '../../auth/dto/auth-response.dto.js';
@@ -85,6 +87,17 @@ export class ReviewCriteriaDto implements ReviewCriteriaRequest {
   @ApiProperty({ type: Boolean, example: true })
   @IsBoolean({ message: 'El campo met debe ser booleano.' })
   met!: boolean;
+
+  @ApiPropertyOptional({
+    type: String,
+    maxLength: 500,
+    description: 'Motivo u observación opcional (obligatorio si REQUIRE_REJECTION_REASON=true al marcar no cumple)',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString({ message: 'El motivo debe ser texto.' })
+  @MaxLength(500, { message: 'El motivo no puede superar 500 caracteres.' })
+  reason?: string;
 }
 
 export class UpdateApplicationStatusDto implements UpdateApplicationStatusRequest {
@@ -97,6 +110,17 @@ export class UpdateApplicationStatusDto implements UpdateApplicationStatusReques
     message: 'El estado debe ser PENDING, APPROVED o REJECTED.',
   })
   status!: ApplicationStatus;
+
+  @ApiPropertyOptional({
+    type: String,
+    maxLength: 500,
+    description: 'Motivo u observación opcional (obligatorio si REQUIRE_REJECTION_REASON=true al rechazar)',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString({ message: 'El motivo debe ser texto.' })
+  @MaxLength(500, { message: 'El motivo no puede superar 500 caracteres.' })
+  reason?: string;
 }
 
 export class DocumentSummaryDto implements DocumentSummary {
@@ -134,6 +158,9 @@ export class ApplicationEventSummaryDto implements ApplicationEventSummary {
 
   @ApiProperty({ type: String, example: 'APPROVED' })
   toStatus!: string;
+
+  @ApiProperty({ type: String, nullable: true, example: null })
+  reason!: string | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: string;
