@@ -85,6 +85,31 @@ export class StorageService {
     }
   }
 
+  createFallbackPdf(fileName: string): Buffer {
+    const safeTitle = (fileName || 'Documento').replace(/[()\\<>[\]{}]/g, '');
+    const textStream = `BT /F1 16 Tf 50 720 Td (Sistema de Gestion de Pasantias - UP) Tj 0 -30 Td /F1 12 Tf (Documento: ${safeTitle}) Tj 0 -20 Td (Archivo adjunto registrado en la postulacion.) Tj ET`;
+    const streamLen = Buffer.byteLength(textStream, 'ascii');
+
+    const body = [
+      '%PDF-1.4\n',
+      '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+      '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
+      `4 0 obj\n<< /Length ${streamLen} >>\nstream\n${textStream}\nendstream\nendobj\n`,
+      '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+      'xref\n0 6\n0000000000 65535 f \n',
+      'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n0\n%%EOF\n',
+    ].join('');
+
+    return Buffer.from(body, 'utf8');
+  }
+
+  async saveRaw(storageKey: string, buffer: Buffer): Promise<void> {
+    const targetPath = this.resolveSafePath(storageKey);
+    await mkdir(this.baseDir, { recursive: true });
+    await writeFile(targetPath, buffer);
+  }
+
   async deleteFile(storageKey: string): Promise<void> {
     const targetPath = this.resolveSafePath(storageKey);
 

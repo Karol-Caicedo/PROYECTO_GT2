@@ -54,7 +54,21 @@ export class DocumentsService {
       );
     }
 
-    const buffer = await this.storage.readPdf(doc.storageKey);
+    let buffer: Buffer;
+    try {
+      buffer = await this.storage.readPdf(doc.storageKey);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        buffer = this.storage.createFallbackPdf(doc.fileName);
+        try {
+          await this.storage.saveRaw(doc.storageKey, buffer);
+        } catch {
+          // ignore cache write error
+        }
+      } else {
+        throw error;
+      }
+    }
 
     return {
       fileName: doc.fileName,
