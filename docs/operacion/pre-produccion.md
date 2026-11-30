@@ -26,10 +26,11 @@ Verificar en el panel del servicio backend (nunca versionar valores reales en Gi
 | `STORAGE_DIR` | Ruta montada en volumen persistente (ej. `/app/storage`) |
 | `SWAGGER_ENABLED` | `false` en producción pública |
 
-## 2. Base de datos y migraciones
+## 2. Base de datos, migraciones y primer `SUPER_ADMIN`
 - Ejecutar `pnpm --filter @up/backend db:migrate:deploy` en el arranque/release antes de iniciar el servidor HTTP.
+- Para crear el primer administrador general (`SUPER_ADMIN`) en una base vacía, definir temporalmente `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_BOOTSTRAP_NAME` y `ADMIN_BOOTSTRAP_CODE` en el primer arranque; `BootstrapAdminService` lo crea de forma idempotente con rol `SUPER_ADMIN`.
 - Confirmar que existen respaldos automáticos diarios de PostgreSQL y probar restauración en un entorno aislado.
-- Verificar que `ADMIN_BOOTSTRAP_RESET=false` (o no definida) tras la creación inicial del administrador.
+- Verificar que `ADMIN_BOOTSTRAP_RESET=false` (o no definida) tras la creación inicial del `SUPER_ADMIN` (y retirar `ADMIN_BOOTSTRAP_PASSWORD` si ya no se requiere).
 
 ## 3. Almacenamiento de documentos (PDF)
 - Confirmar que el volumen persistente está montado en `STORAGE_DIR` (ver [ADR 0009](../adr/0009-estrategia-almacenamiento-produccion.md)).
@@ -41,7 +42,7 @@ Verificar en el panel del servicio backend (nunca versionar valores reales en Gi
 
 ## 5. Verificación posterior al despliegue (Smoke Test)
 1. `GET /api/health` responde `200 OK` con conexión a PostgreSQL saludable.
-2. Inicio de sesión `ADMIN` redirige a `/admin/inicio` y carga `GET /api/admin/stats`.
+2. Inicio de sesión `SUPER_ADMIN` redirige a `/admin/inicio` y carga `GET /api/admin/stats`; un `CAREER_ADMIN` ve únicamente sus carreras asignadas.
 3. Creación de vacante con fecha de cierre/cupos, postulación de estudiante de prueba con 3 PDFs y descarga de un PDF desde el panel.
 4. Exportación CSV/XLSX desde `/admin/postulantes` verificando descarga y registro en `AuditLog`.
 5. Verificar que `SWAGGER_ENABLED=false` devuelve `404` en `/api/docs`.

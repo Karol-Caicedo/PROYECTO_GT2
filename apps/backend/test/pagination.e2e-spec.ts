@@ -44,22 +44,26 @@ describe('Pagination, Search & EXPLAIN (e2e)', () => {
   it('respeta límites de página, tope de pageSize, orden estable y escape de comodines % y _', async () => {
     const adminAgent = request.agent(app.getHttpServer());
     await adminAgent.post('/api/auth/login').send(ADMIN).expect(200);
+    const career = await prisma.career.findFirstOrThrow();
 
     // Crear 3 vacantes, una con % y _ literales
     const v1 = await prisma.vacancy.create({
       data: {
+        careerId: career.id,
         companyName: `Pag-${suffix}-1`,
         description: 'Vacante normal uno',
       },
     });
     const v2 = await prisma.vacancy.create({
       data: {
+        careerId: career.id,
         companyName: `Pag-${suffix}-100%_literal`,
         description: 'Vacante con comodines',
       },
     });
     const v3 = await prisma.vacancy.create({
       data: {
+        careerId: career.id,
         companyName: `Pag-${suffix}-3`,
         description: 'Vacante normal tres',
       },

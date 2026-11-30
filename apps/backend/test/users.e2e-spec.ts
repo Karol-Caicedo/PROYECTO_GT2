@@ -155,7 +155,7 @@ describe('Users & Careers (e2e)', () => {
       .post('/api/users')
       .set('X-CSRF-Token', csrfToken)
       .send({
-        role: 'ADMIN',
+        role: 'SUPER_ADMIN',
         code: `ADM-${suffix}`,
         fullName: 'Admin Nuevo',
         email: adminEmail,
@@ -166,7 +166,7 @@ describe('Users & Careers (e2e)', () => {
     createdUserIds.push(createdAdmin.body.id as string);
     expect(createdAdmin.body).toMatchObject({
       email: adminEmail,
-      role: 'ADMIN',
+      role: 'SUPER_ADMIN',
       adminCode: `ADM-${suffix}`,
       studentCode: null,
     });

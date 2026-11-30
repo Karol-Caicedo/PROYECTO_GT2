@@ -41,7 +41,7 @@ describe('Users Concurrency (e2e)', () => {
   it('serializa con SELECT FOR UPDATE dos deshabilitaciones simultáneas en UsersService', async () => {
     const hash = await passwordService.hash(password);
     const otherActiveAdmins = await prisma.user.findMany({
-      where: { role: Role.ADMIN, status: UserStatus.ACTIVE },
+      where: { role: Role.SUPER_ADMIN, status: UserStatus.ACTIVE },
       select: { id: true },
     });
 
@@ -49,7 +49,7 @@ describe('Users Concurrency (e2e)', () => {
       data: {
         email: `conc-svc-a-${suffix}@gmail.com`,
         passwordHash: hash,
-        role: Role.ADMIN,
+        role: Role.SUPER_ADMIN,
         code: `ADM-SA-${suffix}`,
         fullName: 'Admin Servicio A',
         status: UserStatus.ACTIVE,
@@ -60,11 +60,24 @@ describe('Users Concurrency (e2e)', () => {
       data: {
         email: `conc-svc-b-${suffix}@gmail.com`,
         passwordHash: hash,
-        role: Role.ADMIN,
+        role: Role.SUPER_ADMIN,
         code: `ADM-SB-${suffix}`,
         fullName: 'Admin Servicio B',
         status: UserStatus.ACTIVE,
       },
+    });
+
+    const toActor = (u: typeof adminA) => ({
+      id: u.id,
+      email: u.email,
+      fullName: u.fullName,
+      role: u.role,
+      status: u.status,
+      code: u.code,
+      student: null,
+      careerIds: [],
+      careers: [],
+      sessionVersion: u.sessionVersion,
     });
 
     try {
@@ -76,10 +89,10 @@ describe('Users Concurrency (e2e)', () => {
       }
 
       const results = await Promise.allSettled([
-        usersService.updateStatus(adminA.id, adminB.id, {
+        usersService.updateStatus(toActor(adminA), adminB.id, {
           status: UserStatus.DISABLED,
         }),
-        usersService.updateStatus(adminB.id, adminA.id, {
+        usersService.updateStatus(toActor(adminB), adminA.id, {
           status: UserStatus.DISABLED,
         }),
       ]);
@@ -92,7 +105,7 @@ describe('Users Concurrency (e2e)', () => {
       expect(rejected[0].reason).toBeInstanceOf(ConflictException);
 
       const activeCount = await prisma.user.count({
-        where: { role: Role.ADMIN, status: UserStatus.ACTIVE },
+        where: { role: Role.SUPER_ADMIN, status: UserStatus.ACTIVE },
       });
       expect(activeCount).toBe(1);
     } finally {
@@ -114,7 +127,7 @@ describe('Users Concurrency (e2e)', () => {
   it('impide dejar cero administradores activos ante dos peticiones HTTP simultáneas', async () => {
     const hash = await passwordService.hash(password);
     const otherActiveAdmins = await prisma.user.findMany({
-      where: { role: Role.ADMIN, status: UserStatus.ACTIVE },
+      where: { role: Role.SUPER_ADMIN, status: UserStatus.ACTIVE },
       select: { id: true },
     });
 
@@ -122,7 +135,7 @@ describe('Users Concurrency (e2e)', () => {
       data: {
         email: `conc-a-${suffix}@gmail.com`,
         passwordHash: hash,
-        role: Role.ADMIN,
+        role: Role.SUPER_ADMIN,
         code: `ADM-CA-${suffix}`,
         fullName: 'Admin Concurrencia A',
         status: UserStatus.ACTIVE,
@@ -133,7 +146,7 @@ describe('Users Concurrency (e2e)', () => {
       data: {
         email: `conc-b-${suffix}@gmail.com`,
         passwordHash: hash,
-        role: Role.ADMIN,
+        role: Role.SUPER_ADMIN,
         code: `ADM-CB-${suffix}`,
         fullName: 'Admin Concurrencia B',
         status: UserStatus.ACTIVE,
@@ -178,7 +191,7 @@ describe('Users Concurrency (e2e)', () => {
       expect([401, 409]).toContain(statuses[1]);
 
       const activeCount = await prisma.user.count({
-        where: { role: Role.ADMIN, status: UserStatus.ACTIVE },
+        where: { role: Role.SUPER_ADMIN, status: UserStatus.ACTIVE },
       });
       expect(activeCount).toBe(1);
     } finally {

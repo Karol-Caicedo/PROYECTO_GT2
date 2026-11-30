@@ -68,6 +68,23 @@ describe('Vacancies M5 - Closing date and slots (e2e)', () => {
         where: { id: { in: createdVacancyIds } },
       });
     }
+    await prisma.auditLog.deleteMany({
+      where: {
+        OR: [
+          { actor: { email: `m5-s2-${suffix}@gmail.com` } },
+          { target: { email: `m5-s2-${suffix}@gmail.com` } },
+        ],
+      },
+    });
+    await prisma.refreshToken.deleteMany({
+      where: { user: { email: `m5-s2-${suffix}@gmail.com` } },
+    });
+    await prisma.student.deleteMany({
+      where: { user: { email: `m5-s2-${suffix}@gmail.com` } },
+    });
+    await prisma.user.deleteMany({
+      where: { email: `m5-s2-${suffix}@gmail.com` },
+    });
     await app.close();
   });
 
@@ -98,11 +115,14 @@ describe('Vacancies M5 - Closing date and slots (e2e)', () => {
   it('interpreta closesAt YYYY-MM-DD en APP_TIMEZONE, oculta vacantes cerradas y rechaza postulaciones tras cierre', async () => {
     const admin = await loginAs(ADMIN);
     const student = await loginAs(STUDENT_1);
+    const careersRes = await admin.agent.get('/api/careers').expect(200);
+    const careerId = (careersRes.body as Array<{ id: string }>)[0].id;
 
     const createRes = await admin.agent
       .post('/api/vacancies')
       .set('X-CSRF-Token', admin.csrf)
       .send({
+        careerId,
         companyName: `Empresa Cierre ${suffix}`,
         description: 'Vacante con fecha de cierre pasada',
         closesAt: '2020-01-15',
@@ -145,12 +165,30 @@ describe('Vacancies M5 - Closing date and slots (e2e)', () => {
   it('controla concurrencia en el último cupo (slots=1 -> [200, 409]), libera cupo al revertir y conserva postulaciones existentes tras cierre', async () => {
     const admin = await loginAs(ADMIN);
     const student1 = await loginAs(STUDENT_1);
-    const student2 = await loginAs(STUDENT_2);
+    const careersRes = await admin.agent.get('/api/careers').expect(200);
+    const careerId = (careersRes.body as Array<{ id: string }>)[0].id;
+    await admin.agent
+      .post('/api/users')
+      .set('X-CSRF-Token', admin.csrf)
+      .send({
+        role: 'STUDENT',
+        code: `EST-M5-${suffix}`,
+        fullName: 'Estudiante M5 Carrera A',
+        email: `m5-s2-${suffix}@gmail.com`,
+        careerId,
+        password: STUDENT_2.password,
+      })
+      .expect(201);
+    const student2 = await loginAs({
+      email: `m5-s2-${suffix}@gmail.com`,
+      password: STUDENT_2.password,
+    });
 
     const createRes = await admin.agent
       .post('/api/vacancies')
       .set('X-CSRF-Token', admin.csrf)
       .send({
+        careerId,
         companyName: `Empresa Cupos ${suffix}`,
         description: 'Vacante con 1 solo cupo',
         closesAt: '2028-12-31',

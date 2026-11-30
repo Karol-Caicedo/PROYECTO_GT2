@@ -68,6 +68,23 @@ describe('Applications Flow (e2e)', () => {
     await Promise.all(
       createdStorageKeys.map((key) => storage.deleteFile(key)),
     );
+    await prisma.auditLog.deleteMany({
+      where: {
+        OR: [
+          { actor: { email: `app-s2-${suffix}@gmail.com` } },
+          { target: { email: `app-s2-${suffix}@gmail.com` } },
+        ],
+      },
+    });
+    await prisma.refreshToken.deleteMany({
+      where: { user: { email: `app-s2-${suffix}@gmail.com` } },
+    });
+    await prisma.student.deleteMany({
+      where: { user: { email: `app-s2-${suffix}@gmail.com` } },
+    });
+    await prisma.user.deleteMany({
+      where: { email: `app-s2-${suffix}@gmail.com` },
+    });
     await app.close();
   });
 
@@ -86,8 +103,24 @@ describe('Applications Flow (e2e)', () => {
     const s1Csrf = s1CsrfRes.body.csrfToken as string;
     const s1CareerId = s1Login.body.user.career.id as string;
 
+    await adminAgent
+      .post('/api/users')
+      .set('X-CSRF-Token', adminCsrf)
+      .send({
+        role: 'STUDENT',
+        code: `EST-APP2-${suffix}`,
+        fullName: 'Estudiante Dos Carrera A',
+        email: `app-s2-${suffix}@gmail.com`,
+        careerId: s1CareerId,
+        password: STUDENT_2.password,
+      })
+      .expect(201);
+
     const student2Agent = request.agent(app.getHttpServer());
-    await student2Agent.post('/api/auth/login').send(STUDENT_2).expect(200);
+    await student2Agent
+      .post('/api/auth/login')
+      .send({ email: `app-s2-${suffix}@gmail.com`, password: STUDENT_2.password })
+      .expect(200);
     const s2CsrfRes = await student2Agent.get('/api/auth/csrf').expect(200);
     const s2Csrf = s2CsrfRes.body.csrfToken as string;
 
@@ -95,12 +128,20 @@ describe('Applications Flow (e2e)', () => {
     const v1Res = await adminAgent
       .post('/api/vacancies')
       .set('X-CSRF-Token', adminCsrf)
-      .send({ companyName: `Emp1 ${suffix}`, description: 'Desc 1' })
+      .send({
+        careerId: s1CareerId,
+        companyName: `Emp1 ${suffix}`,
+        description: 'Desc 1',
+      })
       .expect(201);
     const v2Res = await adminAgent
       .post('/api/vacancies')
       .set('X-CSRF-Token', adminCsrf)
-      .send({ companyName: `Emp2 ${suffix}`, description: 'Desc 2' })
+      .send({
+        careerId: s1CareerId,
+        companyName: `Emp2 ${suffix}`,
+        description: 'Desc 2',
+      })
       .expect(201);
     const v1Id = v1Res.body.id as string;
     const v2Id = v2Res.body.id as string;
@@ -173,7 +214,7 @@ describe('Applications Flow (e2e)', () => {
     ).toBe(true);
     expect(
       unreviewedCareer1.body.items.some((a: { id: string }) => a.id === app2Id),
-    ).toBe(false);
+    ).toBe(true);
 
     // Admin marca app2 como NOT_MET -> sale de listas del admin, queda en historial de Student 2
     await adminAgent

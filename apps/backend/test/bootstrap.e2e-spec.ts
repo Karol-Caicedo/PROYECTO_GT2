@@ -77,7 +77,7 @@ describe('BootstrapAdminService (e2e)', () => {
 
     expect(created).not.toBeNull();
     createdUserId = created?.id ?? null;
-    expect(created?.role).toBe(Role.ADMIN);
+    expect(created?.role).toBe(Role.SUPER_ADMIN);
     expect(created?.status).toBe(UserStatus.ACTIVE);
     expect(created?.code).toBe(bootstrapCode);
     expect(created?.fullName).toBe(bootstrapName);
@@ -235,7 +235,7 @@ describe('BootstrapAdminService (e2e)', () => {
 
     const otherActiveAdmins = await prisma.user.findMany({
       where: {
-        role: Role.ADMIN,
+        role: Role.SUPER_ADMIN,
         status: UserStatus.ACTIVE,
         id: { not: createdUserId! },
       },
@@ -249,7 +249,7 @@ describe('BootstrapAdminService (e2e)', () => {
       data: {
         email: actorEmail,
         passwordHash: await passwordService.hash(actorPassword),
-        role: Role.ADMIN,
+        role: Role.SUPER_ADMIN,
         code: `ADM-ACT-${suffix}`,
         fullName: 'Actor Admin',
         status: UserStatus.ACTIVE,

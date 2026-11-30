@@ -98,7 +98,11 @@ describe('Notifications Outbox M2 (e2e)', () => {
     ).csrfToken;
 
     const studentAgent = request.agent(app.getHttpServer());
-    await studentAgent.post('/api/auth/login').send(STUDENT_1).expect(200);
+    const studentLogin = await studentAgent
+      .post('/api/auth/login')
+      .send(STUDENT_1)
+      .expect(200);
+    const careerId = studentLogin.body.user.career.id as string;
     const studentCsrf = (
       (await studentAgent.get('/api/auth/csrf').expect(200)).body as {
         csrfToken: string;
@@ -109,6 +113,7 @@ describe('Notifications Outbox M2 (e2e)', () => {
       .post('/api/vacancies')
       .set('X-CSRF-Token', adminCsrf)
       .send({
+        careerId,
         companyName: `Empresa Outbox ${suffix}`,
         description: 'Vacante de prueba M2',
       })

@@ -41,7 +41,7 @@ describe('Auth (e2e)', () => {
     const login = await agent.post('/api/auth/login').send(ADMIN).expect(200);
     expect(login.body.user).toMatchObject({
       email: ADMIN.email,
-      role: 'ADMIN',
+      role: 'SUPER_ADMIN',
       adminCode: 'ADM-001',
       studentCode: null,
     });
@@ -96,7 +96,7 @@ describe('Auth (e2e)', () => {
       .set('X-CSRF-Token', adminCsrf.body.csrfToken)
       .send({ status: 'DISABLED' })
       .expect(404);
-    expect(notFound.body.message).toBe('Usuario no encontrado.');
+    expect(notFound.body.message).toBe('Recurso no encontrado.');
 
     const studentAgent = request.agent(app.getHttpServer());
     await studentAgent.post('/api/auth/login').send(STUDENT).expect(200);

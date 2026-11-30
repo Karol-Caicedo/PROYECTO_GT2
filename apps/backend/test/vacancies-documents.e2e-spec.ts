@@ -77,19 +77,24 @@ describe('Vacancies & Documents (e2e)', () => {
     const csrfToken = csrf.body.csrfToken as string;
 
     const studentAgent = request.agent(app.getHttpServer());
-    await studentAgent.post('/api/auth/login').send(STUDENT_1).expect(200);
+    const studentLogin = await studentAgent
+      .post('/api/auth/login')
+      .send(STUDENT_1)
+      .expect(200);
+    const careerId = studentLogin.body.user.career.id as string;
 
     // Estudiante no puede crear vacantes
     await studentAgent
       .post('/api/vacancies')
       .set('X-CSRF-Token', csrfToken)
-      .send({ companyName: 'X', description: 'Y' })
+      .send({ careerId, companyName: 'X', description: 'Y' })
       .expect(403);
 
     const created = await adminAgent
       .post('/api/vacancies')
       .set('X-CSRF-Token', csrfToken)
       .send({
+        careerId,
         companyName: `Empresa ${suffix}`,
         description: 'Perfil inicial de prueba',
       })
@@ -202,6 +207,6 @@ describe('Vacancies & Documents (e2e)', () => {
     // Otro estudiante recibe 403
     const student2Agent = request.agent(app.getHttpServer());
     await student2Agent.post('/api/auth/login').send(STUDENT_2).expect(200);
-    await student2Agent.get(`/api/documents/${doc.id}`).expect(403);
+    await student2Agent.get(`/api/documents/${doc.id}`).expect(404);
   });
 });
