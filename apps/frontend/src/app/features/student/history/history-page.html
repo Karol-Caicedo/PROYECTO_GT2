@@ -7,7 +7,7 @@
       </p>
     </div>
 
-    <div class="history__filter">
+    <div class="history__filter field">
       <label for="history-career">Filtrar por carrera</label>
       <select
         id="history-career"
@@ -35,13 +35,16 @@
   />
 
   @if (error()) {
-    <p class="alert alert--error" role="alert">{{ error() }}</p>
+    <up-error-state [message]="error()" (retry)="loadHistory()" />
   }
 
   @if (loading()) {
-    <p class="history__empty">Cargando historial...</p>
+    <up-skeleton variant="cards" [count]="3" label="Cargando historial..." />
   } @else if (applications().length === 0) {
-    <p class="history__empty">Aún no has enviado postulaciones.</p>
+    <up-empty-state
+      title="Aún no has enviado postulaciones"
+      description="Explora las vacantes disponibles en tu carrera y envía tus documentos en PDF."
+    />
   } @else {
     <div class="history__list">
       @for (app of applications(); track app.id) {
@@ -54,14 +57,10 @@
                 <strong>{{ app.average }}</strong>
               </p>
             </div>
-            <span
-              class="semaphore"
-              [class.semaphore--pending]="semaphoreKind(app) === 'pending'"
-              [class.semaphore--approved]="semaphoreKind(app) === 'approved'"
-              [class.semaphore--rejected]="semaphoreKind(app) === 'rejected'"
-            >
-              {{ semaphoreLabel(app) }}
-            </span>
+            <up-status-badge
+              [tone]="semaphoreKind(app)"
+              [label]="semaphoreLabel(app)"
+            />
           </div>
 
           @if (statusMessage(app); as message) {
@@ -98,21 +97,7 @@
 
           <div class="history-card__timeline">
             <h4>Línea de tiempo</h4>
-            <ol>
-              @for (event of app.events; track event.id) {
-                <li>
-                  <div>
-                    <span class="timeline__label">{{ eventLabel(event) }}</span>
-                    @if (event.reason) {
-                      <p class="timeline__reason">
-                        Observación del administrador: {{ event.reason }}
-                      </p>
-                    }
-                  </div>
-                  <span class="timeline__date">{{ event.createdAt | date: 'short' }}</span>
-                </li>
-              }
-            </ol>
+            <up-timeline [events]="app.events" />
           </div>
         </article>
       }

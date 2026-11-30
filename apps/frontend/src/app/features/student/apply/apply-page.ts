@@ -3,10 +3,26 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { VacancySummary } from '@up/shared';
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
+import {
+  UpEmptyState,
+  UpErrorState,
+  UpIcon,
+  UpSkeleton,
+  UpStatusBadge,
+} from '../../../shared/ui';
+
+const MAX_PDF_SIZE_BYTES = 10 * 1024 * 1024;
 
 @Component({
   selector: 'up-apply-page',
-  imports: [ReactiveFormsModule],
+  imports: [
+    ReactiveFormsModule,
+    UpEmptyState,
+    UpErrorState,
+    UpIcon,
+    UpSkeleton,
+    UpStatusBadge,
+  ],
   templateUrl: './apply-page.html',
   styleUrl: './apply-page.scss',
 })
@@ -36,6 +52,14 @@ export class ApplyPage implements OnInit {
   readonly extendedTranscript = signal<File | null>(null);
   readonly currentSchedule = signal<File | null>(null);
   readonly resume = signal<File | null>(null);
+  readonly fileErrors = signal<{
+    extendedTranscript?: string;
+    currentSchedule?: string;
+    resume?: string;
+  }>({});
+  readonly dragOverField = signal<
+    'extendedTranscript' | 'currentSchedule' | 'resume' | null
+  >(null);
 
   readonly form = this.fb.nonNullable.group({
     average: [
@@ -88,6 +112,62 @@ export class ApplyPage implements OnInit {
   ): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
+    this.assignValidatedFile(field, file);
+  }
+
+  onDragOver(
+    field: 'extendedTranscript' | 'currentSchedule' | 'resume',
+    event: DragEvent,
+  ): void {
+    event.preventDefault();
+    this.dragOverField.set(field);
+  }
+
+  onDragLeave(): void {
+    this.dragOverField.set(null);
+  }
+
+  onDrop(
+    field: 'extendedTranscript' | 'currentSchedule' | 'resume',
+    event: DragEvent,
+  ): void {
+    event.preventDefault();
+    this.dragOverField.set(null);
+    const file = event.dataTransfer?.files?.[0] ?? null;
+    this.assignValidatedFile(field, file);
+  }
+
+  formatFileSize(bytes: number): string {
+    if (bytes < 1024 * 1024) {
+      return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  private assignValidatedFile(
+    field: 'extendedTranscript' | 'currentSchedule' | 'resume',
+    file: File | null,
+  ): void {
+    if (file) {
+      const isPdf =
+        file.type === 'application/pdf' ||
+        file.name.toLowerCase().endsWith('.pdf');
+      if (!isPdf) {
+        this.fileErrors.update((e) => ({
+          ...e,
+          [field]: 'Solo se admiten archivos en formato PDF.',
+        }));
+        return;
+      }
+      if (file.size > MAX_PDF_SIZE_BYTES) {
+        this.fileErrors.update((e) => ({
+          ...e,
+          [field]: 'El archivo supera el límite de 10 MB.',
+        }));
+        return;
+      }
+    }
+    this.fileErrors.update((e) => ({ ...e, [field]: undefined }));
     if (field === 'extendedTranscript') {
       this.extendedTranscript.set(file);
     } else if (field === 'currentSchedule') {

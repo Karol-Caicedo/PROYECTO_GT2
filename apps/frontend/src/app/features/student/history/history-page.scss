@@ -1,177 +1,121 @@
 .history {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--up-space-4);
 }
 
 .history__header {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 1rem;
+  gap: var(--up-space-4);
   flex-wrap: wrap;
 }
 
 .history__title {
   margin: 0;
   color: var(--up-primary);
-  font-size: 1.25rem;
+  font-size: var(--up-text-xl);
 }
 
 .history__subtitle {
-  margin: 0.25rem 0 0;
+  margin: var(--up-space-1) 0 0;
   color: var(--up-muted);
-  font-size: 0.875rem;
-}
-
-.history__filter {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.history__filter label {
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.history__filter select {
-  padding: 0.45rem 0.65rem;
-  border: 1px solid var(--up-border);
-  border-radius: var(--up-radius-sm);
-  background: #ffffff;
+  font-size: var(--up-text-sm);
 }
 
 .history__list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--up-space-4);
 }
 
 .history-card {
-  background: #ffffff;
+  background: var(--up-surface);
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-md);
-  padding: 1.15rem;
+  padding: var(--up-space-5);
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--up-space-3);
+  box-shadow: var(--up-shadow-xs);
 }
 
 .history-card__top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 1rem;
+  gap: var(--up-space-4);
 }
 
 .history-card__company {
   margin: 0;
   color: var(--up-primary);
-  font-size: 1.05rem;
+  font-size: var(--up-text-lg);
 }
 
 .history-card__meta {
-  margin: 0.2rem 0 0;
+  margin: var(--up-space-1) 0 0;
   color: var(--up-muted);
-  font-size: 0.8125rem;
+  font-size: var(--up-text-xs);
 }
 
 .history-card__description {
   margin: 0;
-  font-size: 0.875rem;
+  color: var(--up-text-soft);
+  font-size: var(--up-text-sm);
 }
 
 .history-card__notice {
   margin: 0;
-  padding: 0.55rem 0.75rem;
+  padding: var(--up-space-3) var(--up-space-4);
   border-radius: var(--up-radius-sm);
-  background: #fdecec;
-  color: var(--up-error);
+  background: var(--up-surface-subtle);
+  border-left: 4px solid var(--up-primary);
+  color: var(--up-text-soft);
+  font-size: var(--up-text-sm);
   font-weight: 600;
-  font-size: 0.875rem;
-}
-
-.semaphore {
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.semaphore--pending {
-  background: #f7d13e;
-  color: #000000;
-}
-
-.semaphore--approved {
-  background: #0e9861;
-  color: #000000;
-}
-
-.semaphore--rejected {
-  background: #b42318;
-  color: #ffffff;
 }
 
 .history-card__docs h4,
 .history-card__timeline h4 {
-  margin: 0 0 0.4rem;
-  font-size: 0.875rem;
-  color: var(--up-primary);
+  margin: 0 0 var(--up-space-2);
+  font-size: var(--up-text-xs);
+  color: var(--up-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
-.history-card__docs ul,
-.history-card__timeline ol {
+.history-card__docs ul {
+  list-style: none;
   margin: 0;
-  padding-left: 1.1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  font-size: 0.8125rem;
+  padding: 0;
+  display: grid;
+  gap: var(--up-space-2);
 }
 
 .history-card__docs li {
   display: flex;
   justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--up-space-3);
+  padding: var(--up-space-2) var(--up-space-3);
+  border-radius: var(--up-radius-sm);
+  background: var(--up-surface-subtle);
+  font-size: var(--up-text-sm);
 }
 
 .doc-links {
   display: inline-flex;
-  gap: 0.75rem;
+  gap: var(--up-space-3);
 }
 
 .doc-links a {
   color: var(--up-primary);
-  font-weight: 600;
+  font-weight: 700;
+  text-decoration: none;
 }
 
-.history-card__timeline li {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.timeline__date {
-  color: var(--up-muted);
-}
-
-.timeline__reason {
-  margin: 0.2rem 0 0;
-  color: var(--up-text);
-  font-style: italic;
-}
-
-.alert--error {
-  margin: 0;
-  padding: 0.65rem 0.9rem;
-  border-radius: var(--up-radius-sm);
-  background: #fdecec;
-  color: var(--up-error);
-}
-
-.history__empty {
-  color: var(--up-muted);
+.doc-links a:hover {
+  text-decoration: underline;
 }

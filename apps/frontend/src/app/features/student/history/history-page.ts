@@ -11,10 +11,25 @@ import { ApplicationsApiService } from '../../../core/applications/applications.
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
+import {
+  UpEmptyState,
+  UpErrorState,
+  UpSkeleton,
+  UpStatusBadge,
+  UpTimeline,
+} from '../../../shared/ui';
 
 @Component({
   selector: 'up-history-page',
-  imports: [DatePipe, PaginatedControls],
+  imports: [
+    DatePipe,
+    PaginatedControls,
+    UpEmptyState,
+    UpErrorState,
+    UpSkeleton,
+    UpStatusBadge,
+    UpTimeline,
+  ],
   templateUrl: './history-page.html',
   styleUrl: './history-page.scss',
 })

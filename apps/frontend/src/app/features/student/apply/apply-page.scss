@@ -1,29 +1,37 @@
 .apply {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--up-space-4);
 }
 
 .apply__title {
   margin: 0;
   color: var(--up-primary);
-  font-size: 1.25rem;
+  font-size: var(--up-text-xl);
 }
 
 .apply__subtitle {
-  margin: 0.25rem 0 0;
+  margin: var(--up-space-1) 0 0;
   color: var(--up-muted);
-  font-size: 0.875rem;
+  font-size: var(--up-text-sm);
 }
 
 .apply__form {
-  background: #ffffff;
+  background: var(--up-surface);
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-md);
-  padding: 1.25rem;
+  padding: var(--up-space-5);
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: var(--up-space-4);
+  box-shadow: var(--up-shadow-xs);
+}
+
+.apply__form-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--up-space-3);
 }
 
 .apply__form-title {
@@ -32,115 +40,106 @@
 }
 
 .apply__form-desc {
-  margin: 0;
+  margin: var(--up-space-1) 0 0;
   color: var(--up-muted);
-  font-size: 0.875rem;
+  font-size: var(--up-text-sm);
 }
 
-.field {
+.apply__uploads {
+  display: grid;
+  gap: var(--up-space-3);
+}
+
+.apply__dropzone {
+  display: grid;
+  gap: var(--up-space-2);
+  padding: var(--up-space-4);
+  border: 1px dashed var(--up-border-strong);
+  border-radius: var(--up-radius-md);
+  background: var(--up-surface-subtle);
+  transition:
+    border-color var(--up-transition-fast),
+    background-color var(--up-transition-fast);
+}
+
+.apply__dropzone--over {
+  border-color: var(--up-primary);
+  background: var(--up-primary-50);
+}
+
+.apply__drop-label {
   display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+  align-items: center;
+  gap: var(--up-space-2);
+  color: var(--up-text-soft);
+  font-size: var(--up-text-sm);
+  font-weight: 700;
 }
 
-.field label {
-  font-size: 0.8125rem;
+.apply__file-info {
+  display: flex;
+  align-items: center;
+  gap: var(--up-space-2);
+  margin: 0;
+  color: var(--up-secondary-text);
+  font-size: var(--up-text-xs);
   font-weight: 600;
-}
-
-.field input {
-  padding: 0.45rem 0.65rem;
-  border: 1px solid var(--up-border);
-  border-radius: var(--up-radius-sm);
-  background: #ffffff;
-}
-
-.field__error {
-  color: var(--up-error);
-  font-size: 0.75rem;
 }
 
 .apply__form-actions {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: var(--up-space-2);
 }
 
 .apply__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: 1rem;
+  gap: var(--up-space-4);
 }
 
 .vacancy-card {
-  background: #ffffff;
+  background: var(--up-surface);
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-md);
-  padding: 1rem;
+  padding: var(--up-space-5);
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--up-space-3);
+  box-shadow: var(--up-shadow-xs);
+}
+
+.vacancy-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--up-space-2);
 }
 
 .vacancy-card__company {
   margin: 0;
   color: var(--up-primary);
-  font-size: 1rem;
+  font-size: var(--up-text-base);
 }
 
 .vacancy-card__description {
   margin: 0;
-  font-size: 0.875rem;
+  color: var(--up-text-soft);
+  font-size: var(--up-text-sm);
+  line-height: 1.5;
   flex: 1;
 }
 
-.btn {
-  border: none;
-  border-radius: var(--up-radius-sm);
-  padding: 0.5rem 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  font-size: 0.875rem;
-}
-
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.btn--primary {
-  background: var(--up-primary);
-  color: #ffffff;
-}
-
-.btn--ghost {
-  background: transparent;
-  border: 1px solid var(--up-border);
-}
-
-.alert {
+.vacancy-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--up-space-2);
   margin: 0;
-  padding: 0.75rem 1rem;
-  border-radius: var(--up-radius-sm);
-  font-size: 0.875rem;
-}
-
-.alert--warning {
-  background: #fef6d8;
-  border: 1px solid var(--up-accent);
-  color: #000000;
-  font-weight: 600;
-}
-
-.alert--error {
-  background: #fdecec;
-  color: var(--up-error);
-}
-
-.alert--success {
-  background: #e6f6ef;
-  color: #096842;
-}
-
-.apply__empty {
   color: var(--up-muted);
+  font-size: var(--up-text-xs);
+}
+
+.vacancy-card__actions {
+  display: flex;
+  justify-content: flex-end;
 }
