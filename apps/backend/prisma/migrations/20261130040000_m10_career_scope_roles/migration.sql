@@ -57,6 +57,18 @@ ALTER TABLE "AdminCareerScope"
 -- 4. Vacancy.careerId obligatorio con backfill explícito (Opción A: Carrera de ejemplo A / primera carrera activa)
 ALTER TABLE "Vacancy" ADD COLUMN "careerId" UUID;
 
+INSERT INTO "Career" ("id", "code", "name", "isActive", "status", "createdAt", "updatedAt")
+SELECT
+  gen_random_uuid(),
+  'CAR-EJEMPLO-A',
+  'Carrera de ejemplo A',
+  true,
+  'ACTIVE'::"CatalogStatus",
+  CURRENT_TIMESTAMP,
+  CURRENT_TIMESTAMP
+WHERE EXISTS (SELECT 1 FROM "Vacancy" WHERE "careerId" IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM "Career");
+
 UPDATE "Vacancy"
 SET "careerId" = COALESCE(
   (SELECT id FROM "Career" WHERE name = 'Carrera de ejemplo A' LIMIT 1),
