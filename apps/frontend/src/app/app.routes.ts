@@ -69,6 +69,14 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard('ADMIN')],
     children: [
       {
+        path: 'inicio',
+        loadComponent: () =>
+          import('./features/admin/dashboard/dashboard-page').then(
+            (module) => module.AdminDashboardPage,
+          ),
+        title: 'Inicio | Sistema de Gestión de Pasantías',
+      },
+      {
         path: 'vacantes',
         loadComponent: () =>
           import('./features/admin/vacancies/vacancies-page').then(
@@ -128,7 +136,7 @@ export const routes: Routes = [
           ),
         title: 'Usuarios | Sistema de Gestión de Pasantías',
       },
-      { path: '', pathMatch: 'full', redirectTo: 'vacantes' },
+      { path: '', pathMatch: 'full', redirectTo: 'inicio' },
     ],
   },
   { path: '**', redirectTo: '' },

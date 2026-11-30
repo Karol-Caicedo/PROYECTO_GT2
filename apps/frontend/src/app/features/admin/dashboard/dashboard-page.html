@@ -1,0 +1,171 @@
+<section class="dashboard">
+  <header class="dashboard__header">
+    <div>
+      <h2 class="dashboard__title">INICIO — PANEL DE ESTADÍSTICAS</h2>
+      <p class="dashboard__subtitle">
+        Resumen general de postulaciones, vacantes y cupos disponibles.
+      </p>
+    </div>
+  </header>
+
+  <form class="dashboard__filters" (submit)="$event.preventDefault(); loadStats()">
+    <div class="field">
+      <label for="stats-from">Desde</label>
+      <input
+        id="stats-from"
+        type="date"
+        [value]="fromDate()"
+        (change)="fromDate.set($any($event.target).value); loadStats()"
+      />
+    </div>
+
+    <div class="field">
+      <label for="stats-to">Hasta</label>
+      <input
+        id="stats-to"
+        type="date"
+        [value]="toDate()"
+        (change)="toDate.set($any($event.target).value); loadStats()"
+      />
+    </div>
+
+    <div class="field">
+      <label for="stats-vacancy">Vacante</label>
+      <select
+        id="stats-vacancy"
+        [value]="selectedVacancyId()"
+        (change)="selectedVacancyId.set($any($event.target).value); loadStats()"
+      >
+        <option value="">Todas las vacantes</option>
+        @for (vacancy of vacancies(); track vacancy.id) {
+          <option [value]="vacancy.id">{{ vacancy.companyName }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="stats-career">Carrera</label>
+      <select
+        id="stats-career"
+        [value]="selectedCareerId()"
+        (change)="selectedCareerId.set($any($event.target).value); loadStats()"
+      >
+        <option value="">Todas las carreras</option>
+        @for (career of careers(); track career.id) {
+          <option [value]="career.id">{{ career.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="dashboard__filter-actions">
+      <button type="button" class="btn btn--ghost btn--small" (click)="clearFilters()">
+        Limpiar filtros
+      </button>
+    </div>
+  </form>
+
+  @if (error()) {
+    <p class="alert alert--error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading() && !stats()) {
+    <p class="dashboard__empty">Cargando estadísticas...</p>
+  } @else if (stats(); as data) {
+    <div class="dashboard__kpis">
+      <article class="kpi-card">
+        <span class="kpi-card__label">Postulaciones totales</span>
+        <strong class="kpi-card__value">{{ data.summary.totalApplications }}</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-card__label">Sin revisar</span>
+        <strong class="kpi-card__value">{{ data.summary.unreviewedCount }}</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-card__label">Aprobadas</span>
+        <strong class="kpi-card__value">{{ data.summary.approvedCount }}</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-card__label">Vacantes activas</span>
+        <strong class="kpi-card__value">{{ data.summary.activeVacanciesCount }}</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-card__label">Cupos abiertos restantes</span>
+        <strong class="kpi-card__value">{{ data.summary.openSlotsRemaining }}</strong>
+      </article>
+    </div>
+
+    <div class="dashboard__charts">
+      <section class="chart-card" aria-labelledby="chart-status-title">
+        <h3 id="chart-status-title" class="chart-card__title">
+          Postulaciones por estado
+        </h3>
+        <div
+          class="bar-list"
+          role="img"
+          aria-label="Gráfico de barras de postulaciones por estado"
+        >
+          @for (item of data.byStatus; track item.status) {
+            <div class="bar-row">
+              <span class="bar-row__label">{{ statusLabel(item.status) }}</span>
+              <svg
+                class="bar-row__svg"
+                viewBox="0 0 100 10"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <rect x="0" y="0" width="100" height="10" rx="2" fill="#e2e8f0" />
+                <rect
+                  x="0"
+                  y="0"
+                  [attr.width]="barWidthPercent(item.count, maxStatusCount())"
+                  height="10"
+                  rx="2"
+                  fill="#0f4c81"
+                />
+              </svg>
+              <span class="bar-row__value">{{ item.count }}</span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="chart-card" aria-labelledby="chart-career-title">
+        <h3 id="chart-career-title" class="chart-card__title">
+          Postulaciones por carrera
+        </h3>
+        @if (data.byCareer.length === 0) {
+          <p class="dashboard__empty">Sin datos para los filtros seleccionados.</p>
+        } @else {
+          <div
+            class="bar-list"
+            role="img"
+            aria-label="Gráfico de barras de postulaciones por carrera"
+          >
+            @for (item of data.byCareer; track item.careerId) {
+              <div class="bar-row">
+                <span class="bar-row__label">{{ item.careerName }}</span>
+                <svg
+                  class="bar-row__svg"
+                  viewBox="0 0 100 10"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <rect x="0" y="0" width="100" height="10" rx="2" fill="#e2e8f0" />
+                  <rect
+                    x="0"
+                    y="0"
+                    [attr.width]="barWidthPercent(item.count, maxCareerCount())"
+                    height="10"
+                    rx="2"
+                    fill="#0d9488"
+                  />
+                </svg>
+                <span class="bar-row__value">{{ item.count }} ({{ item.approvedCount }} apr.)</span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  }
+</section>

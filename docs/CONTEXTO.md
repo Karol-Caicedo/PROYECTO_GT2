@@ -1,12 +1,12 @@
 # Contexto real del proyecto
 
 - **Rama activa:** `main` (con `respaldo-pre-mejoras` en el punto inicial de mejoras).
-- **Última mejora aprobada:** M6 — Exportación de reportes CSV y XLSX (pendiente M7, M8).
+- **Última mejora aprobada:** M7 — Dashboard de estadísticas administrativas (pendiente M8).
 - **Estado de la base de datos:** PostgreSQL local con 10 migraciones aplicadas (`init`, `user_status_careers_audit`, `add_bootstrap_audit_actions`, `domain_v3`, `m1_pagination_indexes`, `m4_event_reason`, `m5_vacancy_close_slots`, `m2_notifications_outbox`, `m3_users_imported_audit`, `m6_export_audit`).
 - **Conteo de pruebas verificado:**
-  - Backend unitarias (`vitest run`): 16 archivos, 46 pruebas pasando.
-  - Frontend unitarias (`ng test --watch=false`): 14 archivos, 28 pruebas pasando.
-  - Backend e2e (`vitest run --config ./vitest.config.e2e.ts` contra PostgreSQL): 15 archivos, 30 pruebas pasando.
+  - Backend unitarias (`vitest run`): 17 archivos, 48 pruebas pasando.
+  - Frontend unitarias (`ng test --watch=false`): 15 archivos, 29 pruebas pasando.
+  - Backend e2e (`vitest run --config ./vitest.config.e2e.ts` contra PostgreSQL): 16 archivos, 31 pruebas pasando.
 - **Estado de mejoras:**
   - **M1:** Paginación `{ items, page, pageSize, total }`, búsqueda `q` y `<up-paginated-controls>`.
   - **M4:** Campo `reason` (máx. 500 caracteres) en `ApplicationEvent`, `REQUIRE_REJECTION_REASON`, confirmación con observación en el admin y visualización escapada en el Historial del estudiante.
@@ -14,3 +14,4 @@
   - **M2:** Modelo `Notification` (Outbox), `@nestjs/schedule` worker con `FOR UPDATE SKIP LOCKED`, backoff exponencial, `NOTIFICATIONS_ENABLED` y correos sin datos sensibles.
   - **M3:** Importación CSV en 2 pasos (`preview` y `confirm`) con `csv-parse`, `INVITE_TOKEN_TTL_HOURS=72`, cola Outbox `USER_INVITE`, `AuditLog USERS_IMPORTED` y UI en `USUARIOS`.
   - **M6:** Exportación CSV (BOM UTF-8) y XLSX (`exceljs`) en `GET /api/applications/export` con neutralización de fórmulas, `Cache-Control: no-store`, `AuditLog EXPORT_PERFORMED` y botones en vistas admin.
+  - **M7:** Endpoint `GET /api/admin/stats` con agregaciones SQL y dashboard `/admin/inicio` por defecto para `ADMIN` (conservando los 6 ítems del menú).

@@ -4,7 +4,7 @@ import type { Role } from '@up/shared';
 import { AuthService } from './auth.service';
 
 export function defaultRouteForRole(role: Role): string {
-  return role === 'ADMIN' ? '/admin/vacantes' : '/estudiante/vacantes';
+  return role === 'ADMIN' ? '/admin/inicio' : '/estudiante/vacantes';
 }
 
 export function roleGuard(allowedRole: Role): CanActivateFn {

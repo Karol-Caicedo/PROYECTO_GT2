@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminMailModule } from './admin-mail/admin-mail.module.js';
+import { AdminStatsModule } from './admin-stats/admin-stats.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ApplicationsModule } from './applications/applications.module.js';
@@ -52,6 +53,7 @@ import { VacanciesModule } from './vacancies/vacancies.module.js';
     ApplicationsModule,
     DocumentsModule,
     AdminMailModule,
+    AdminStatsModule,
     HealthModule,
   ],
   controllers: [AppController],

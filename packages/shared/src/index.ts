@@ -308,3 +308,42 @@ export interface CsvImportConfirmResponse {
   importedCount: number;
   invitedCount: number;
 }
+
+export interface AdminStatsSummary {
+  totalApplications: number;
+  unreviewedCount: number;
+  metCount: number;
+  notMetCount: number;
+  pendingDecisionCount: number;
+  approvedCount: number;
+  rejectedCount: number;
+  activeVacanciesCount: number;
+  openSlotsRemaining: number;
+}
+
+export interface AdminStatsByStatus {
+  status: ApplicationStatus;
+  count: number;
+}
+
+export interface AdminStatsByCareer {
+  careerId: string;
+  careerName: string;
+  count: number;
+  approvedCount: number;
+}
+
+export interface AdminStatsByVacancy {
+  vacancyId: string;
+  companyName: string;
+  totalApplications: number;
+  approvedCount: number;
+  slots: number | null;
+}
+
+export interface AdminStatsResponse {
+  summary: AdminStatsSummary;
+  byStatus: AdminStatsByStatus[];
+  byCareer: AdminStatsByCareer[];
+  byVacancy: AdminStatsByVacancy[];
+}
