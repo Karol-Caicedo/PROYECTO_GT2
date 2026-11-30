@@ -33,8 +33,6 @@
         autocomplete="current-password"
         formControlName="password"
         placeholder="••••••••••••••"
-        [attr.aria-invalid]="showPasswordError()"
-        [attr.aria-describedby]="showPasswordError() ? 'login-password-error' : null"
       />
       <button
         type="button"
@@ -46,11 +44,6 @@
         <up-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="18" />
       </button>
     </div>
-    @if (showPasswordError()) {
-      <p id="login-password-error" class="auth__error" role="alert">
-        Ingresa tu contraseña.
-      </p>
-    }
 
     @if (error()) {
       <p class="auth__error" role="alert">{{ error() }}</p>

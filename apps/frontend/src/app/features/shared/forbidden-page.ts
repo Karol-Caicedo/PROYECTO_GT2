@@ -2,18 +2,21 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { defaultRouteForRole } from '../../core/auth/role.guard';
-import { UpIcon } from '../../shared/ui';
+import { UpIcon, UpThemeToggle } from '../../shared/ui';
 
 @Component({
   selector: 'up-forbidden-page',
   standalone: true,
-  imports: [RouterLink, UpIcon],
+  imports: [RouterLink, UpIcon, UpThemeToggle],
   template: `
     <div class="forbidden-wrapper">
       <div class="forbidden-card">
-        <div class="forbidden-badge">
-          <up-icon name="alert" [size]="18" />
-          <span>ERROR 403: ACCESO DENEGADO</span>
+        <div class="forbidden-top-bar">
+          <div class="forbidden-badge">
+            <up-icon name="alert" [size]="18" />
+            <span>ERROR 403: ACCESO DENEGADO</span>
+          </div>
+          <up-theme-toggle />
         </div>
 
         <img
@@ -72,6 +75,15 @@ import { UpIcon } from '../../shared/ui';
       align-items: center;
     }
 
+    .forbidden-top-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
     .forbidden-badge {
       display: inline-flex;
       align-items: center;
@@ -83,7 +95,6 @@ import { UpIcon } from '../../shared/ui';
       font-size: var(--up-text-xs);
       font-weight: 700;
       letter-spacing: 0.05em;
-      margin-bottom: 1.25rem;
     }
 
     .forbidden-crest {

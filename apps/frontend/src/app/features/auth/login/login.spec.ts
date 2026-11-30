@@ -61,7 +61,6 @@ describe('Login', () => {
     expect(component.submitted()).toBe(true);
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Ingresa tu correo electrónico.');
-    expect(text).toContain('Ingresa tu contraseña.');
   });
 
   it('rechaza un correo con formato inválido antes de llamar a la API', () => {
