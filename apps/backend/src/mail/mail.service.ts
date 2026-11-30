@@ -71,6 +71,12 @@ export class MailService {
       this.logger.error(
         `Resend rechazó el correo de recuperación: ${error.message}`,
       );
+      if (this.nodeEnv !== 'production') {
+        this.logger.warn(
+          `Enlace de recuperación (fallback desarrollo) para ${email}: ${resetUrl}`,
+        );
+        return;
+      }
       throw new Error('No se pudo enviar el correo de recuperación');
     }
   }
