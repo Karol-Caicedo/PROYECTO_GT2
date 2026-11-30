@@ -9,6 +9,7 @@ import type {
   DocumentType,
 } from '@up/shared';
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
@@ -32,11 +33,16 @@ import {
   styleUrl: './applications-page.scss',
 })
 export class AdminApplicationsPage implements OnInit {
+  private readonly auth = inject(AuthService, { optional: true });
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router, { optional: true });
   private readonly applicationsApi = inject(ApplicationsApiService);
   private readonly usersApi = inject(UsersApiService);
   private readonly vacanciesApi = inject(VacanciesApiService);
+
+  readonly isSuperAdmin = computed(
+    () => this.auth?.currentUser()?.role === 'SUPER_ADMIN',
+  );
 
   readonly view: AdminApplicationView =
     (this.route.snapshot.data['view'] as AdminApplicationView | undefined) ??

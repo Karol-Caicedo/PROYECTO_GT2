@@ -8,17 +8,19 @@
     </div>
 
     <div class="admin-apps__filter">
-      <label for="admin-career-filter">Filtrar por carrera</label>
-      <select
-        id="admin-career-filter"
-        [value]="selectedCareerId()"
-        (change)="onCareerChange($any($event.target).value)"
-      >
-        <option value="">Todas las carreras</option>
-        @for (career of careers(); track career.id) {
-          <option [value]="career.id">{{ career.name }}</option>
-        }
-      </select>
+      @if (isSuperAdmin()) {
+        <label for="admin-career-filter">Filtrar por carrera</label>
+        <select
+          id="admin-career-filter"
+          [value]="selectedCareerId()"
+          (change)="onCareerChange($any($event.target).value)"
+        >
+          <option value="">Todas las carreras</option>
+          @for (career of careers(); track career.id) {
+            <option [value]="career.id">{{ career.name }}</option>
+          }
+        </select>
+      }
       <button
         type="button"
         class="btn btn--ghost btn--small"

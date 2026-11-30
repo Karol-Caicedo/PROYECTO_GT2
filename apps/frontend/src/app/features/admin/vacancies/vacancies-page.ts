@@ -65,7 +65,7 @@ export class VacanciesPage implements OnInit {
     return this.careers();
   });
   readonly showCareerFilter = computed(
-    () => this.isSuperAdmin() || this.availableCareers().length > 1,
+    () => this.isSuperAdmin(),
   );
   readonly viewingScopeText = computed(() => {
     const selected = this.selectedCareerId();

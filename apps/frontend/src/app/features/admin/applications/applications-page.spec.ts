@@ -4,6 +4,7 @@ import type { ApplicationSummary } from '@up/shared';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { AdminApplicationsPage } from './applications-page';
 
@@ -188,5 +189,45 @@ describe('AdminApplicationsPage', () => {
     const component = fixture.componentInstance;
     component.changeStatus(SAMPLE_APP, 'PENDING');
     expect(updateStatus).toHaveBeenCalledWith('a1', 'PENDING', undefined);
+  });
+
+  it('oculta el filtro de carrera para administradores de carrera', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AdminApplicationsPage],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              data: { view: 'UNREVIEWED', title: 'LISTADO POSTULANTES' },
+            },
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: () => ({ role: 'CAREER_ADMIN' }),
+          },
+        },
+        {
+          provide: ApplicationsApiService,
+          useValue: {
+            listForAdmin: vi.fn(() => of({ items: [], page: 1, pageSize: 20, total: 0 })),
+          },
+        },
+        {
+          provide: UsersApiService,
+          useValue: {
+            listCareers: vi.fn(() => of([])),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AdminApplicationsPage);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#admin-career-filter')).toBeNull();
   });
 });
