@@ -113,7 +113,7 @@ describe('HistoryPage', () => {
     expect(text).toContain('Has sido rechazado');
     expect(text).toContain('TechAndes');
     expect(text).toContain('notas.pdf');
-    expect(text).toContain('Postulación enviada (Pendiente)');
+    expect(text).toContain('Postulación enviada');
     expect(text).toContain(
       'Observación del administrador: <script>alert(1)</script> Promedio insuficiente',
     );

@@ -189,7 +189,7 @@ export class HistoryPage implements OnInit {
 
   eventLabel(event: ApplicationEventSummary): string {
     if (event.eventType === 'SUBMITTED') {
-      return 'Postulación enviada (Pendiente)';
+      return 'Postulación enviada';
     }
     if (event.eventType === 'CRITERIA_MET') {
       return 'Criterio del perfil: Cumple';

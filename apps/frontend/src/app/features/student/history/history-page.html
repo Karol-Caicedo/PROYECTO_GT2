@@ -6,20 +6,6 @@
         Consulta todas tus postulaciones, documentos enviados y línea de tiempo en semáforo.
       </p>
     </div>
-
-    <div class="history__filter field">
-      <label for="history-career">Filtrar por carrera</label>
-      <select
-        id="history-career"
-        [value]="selectedCareerId()"
-        (change)="onCareerChange($any($event.target).value)"
-      >
-        <option value="">Todas las carreras</option>
-        @for (career of careers(); track career.id) {
-          <option [value]="career.id">{{ career.name }}</option>
-        }
-      </select>
-    </div>
   </header>
 
   <up-paginated-controls
@@ -82,12 +68,6 @@
                       rel="noopener noreferrer"
                     >
                       Ver
-                    </a>
-                    <a
-                      [href]="documentUrl(doc.id, true)"
-                      [attr.download]="doc.fileName"
-                    >
-                      Descargar
                     </a>
                   </span>
                 </li>

@@ -103,7 +103,7 @@ export class UpTimeline {
   labelFor(ev: ApplicationEventSummary): string {
     switch (ev.eventType) {
       case 'SUBMITTED':
-        return 'Postulación enviada (Pendiente)';
+        return 'Postulación enviada';
       case 'CRITERIA_MET':
         return 'Cumple con criterios del perfil';
       case 'CRITERIA_NOT_MET':

@@ -48,14 +48,21 @@ export class CreateApplicationDto {
   @IsUUID('4', { message: 'La vacante seleccionada no es válida.' })
   vacancyId!: string;
 
-  @ApiProperty({ type: Number, example: 16.5, minimum: 0, maximum: 20 })
+  @ApiProperty({ type: Number, example: 57.56, minimum: 0, maximum: 100 })
+  @Transform(({ value }) =>
+    typeof value === 'string'
+      ? Number(value.replace(',', '.'))
+      : typeof value === 'number'
+        ? value
+        : Number(value),
+  )
   @Type(() => Number)
   @IsNumber(
     { maxDecimalPlaces: 2 },
     { message: 'El promedio debe ser un número válido.' },
   )
   @Min(0, { message: 'El promedio no puede ser menor a 0.' })
-  @Max(20, { message: 'El promedio no puede ser mayor a 20.' })
+  @Max(100, { message: 'El promedio no puede ser mayor a 100.' })
   average!: number;
 }
 

@@ -64,7 +64,23 @@ export class ApplyPage implements OnInit {
   readonly form = this.fb.nonNullable.group({
     average: [
       '',
-      [Validators.required, Validators.min(0), Validators.max(20)],
+      [
+        Validators.required,
+        (control: { value: unknown }) => {
+          if (!control.value && control.value !== 0) {
+            return null;
+          }
+          const str = String(control.value).trim().replace(',', '.');
+          const num = Number(str);
+          if (Number.isNaN(num)) {
+            return { invalidAverage: true };
+          }
+          if (num < 0 || num > 100) {
+            return { invalidRange: true };
+          }
+          return null;
+        },
+      ],
     ],
   });
 
@@ -193,7 +209,8 @@ export class ApplyPage implements OnInit {
       return;
     }
 
-    const average = Number(this.form.getRawValue().average);
+    const rawAverage = this.form.getRawValue().average;
+    const average = Number(String(rawAverage).trim().replace(',', '.'));
     this.submitting.set(true);
     this.error.set('');
     this.success.set('');

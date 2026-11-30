@@ -36,14 +36,13 @@
       </div>
 
       <div class="field">
-        <label for="app-average">Promedio ponderado (0 a 20)</label>
+        <label for="app-average">Promedio ponderado (0 a 100)</label>
         <input
           id="app-average"
-          type="number"
-          step="0.01"
-          min="0"
-          max="20"
+          type="text"
+          inputmode="decimal"
           formControlName="average"
+          placeholder="Ej: 57,56"
           [attr.aria-invalid]="form.controls.average.touched && form.controls.average.invalid"
           [attr.aria-describedby]="
             form.controls.average.touched && form.controls.average.invalid
@@ -53,7 +52,7 @@
         />
         @if (form.controls.average.touched && form.controls.average.invalid) {
           <span id="app-average-error" class="field__error">
-            Ingresa un promedio válido (0 a 20).
+            Ingresa un promedio válido (0 a 100).
           </span>
         }
       </div>
