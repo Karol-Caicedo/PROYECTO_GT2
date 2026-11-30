@@ -5,8 +5,16 @@ import type {
   UpdateVacancyRequest,
   VacancySummary,
 } from '@up/shared';
-import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import {
   PaginatedMetaDto,
   PaginationQueryDto,
@@ -14,6 +22,30 @@ import {
 
 function trimString(value: unknown): unknown {
   return typeof value === 'string' ? value.trim() : value;
+}
+
+function normalizeOptionalDateInput(value: unknown): unknown {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null) {
+    return null;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed === '' ? null : trimmed;
+  }
+  return value;
+}
+
+function normalizeOptionalSlotsInput(value: unknown): unknown {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null || value === '') {
+    return null;
+  }
+  return value;
 }
 
 export class CreateVacancyDto implements CreateVacancyRequest {
@@ -40,6 +72,34 @@ export class CreateVacancyDto implements CreateVacancyRequest {
   @IsString({ message: 'La descripción del perfil es obligatoria.' })
   @IsNotEmpty({ message: 'La descripción del perfil es obligatoria.' })
   description!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '2026-12-31',
+    description:
+      'Fecha de cierre (YYYY-MM-DD interpretado como 23:59:59.999 en APP_TIMEZONE, o ISO-8601).',
+  })
+  @IsOptional()
+  @Transform(({ value }) => normalizeOptionalDateInput(value))
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString({ message: 'La fecha de cierre no es válida.' })
+  closesAt?: string | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    example: 3,
+    description: 'Cupos máximos de estudiantes aprobados para esta vacante.',
+    minimum: 1,
+  })
+  @IsOptional()
+  @Transform(({ value }) => normalizeOptionalSlotsInput(value))
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @Type(() => Number)
+  @IsInt({ message: 'El número de cupos debe ser un entero.' })
+  @Min(1, { message: 'El número de cupos debe ser al menos 1.' })
+  slots?: number | null;
 }
 
 export class UpdateVacancyDto implements UpdateVacancyRequest {
@@ -66,6 +126,33 @@ export class UpdateVacancyDto implements UpdateVacancyRequest {
   @IsString({ message: 'La descripción del perfil no es válida.' })
   @IsNotEmpty({ message: 'La descripción del perfil no puede estar vacía.' })
   description?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '2026-12-31',
+    description: 'Nueva fecha de cierre o null para quitarla.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => normalizeOptionalDateInput(value))
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString({ message: 'La fecha de cierre no es válida.' })
+  closesAt?: string | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    example: 5,
+    description: 'Nuevo límite de cupos o null para ilimitado.',
+    minimum: 1,
+  })
+  @IsOptional()
+  @Transform(({ value }) => normalizeOptionalSlotsInput(value))
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @Type(() => Number)
+  @IsInt({ message: 'El número de cupos debe ser un entero.' })
+  @Min(1, { message: 'El número de cupos debe ser al menos 1.' })
+  slots?: number | null;
 }
 
 export class VacancySummaryDto implements VacancySummary {
@@ -86,6 +173,21 @@ export class VacancySummaryDto implements VacancySummary {
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   archivedAt!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  closesAt!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true, example: 3 })
+  slots!: number | null;
+
+  @ApiProperty({ type: Number, example: 1 })
+  approvedCount!: number;
+
+  @ApiProperty({ type: Boolean, example: false })
+  isClosed!: boolean;
+
+  @ApiProperty({ type: Boolean, example: false })
+  slotsFull!: boolean;
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: string;

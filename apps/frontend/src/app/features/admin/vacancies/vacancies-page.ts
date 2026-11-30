@@ -37,6 +37,8 @@ export class VacanciesPage implements OnInit {
   readonly form = this.fb.nonNullable.group({
     companyName: ['', [Validators.required, Validators.maxLength(160)]],
     description: ['', [Validators.required]],
+    closesAt: [''],
+    slots: ['', [Validators.pattern(/^[1-9]\d*$/)]],
   });
 
   ngOnInit(): void {
@@ -127,7 +129,12 @@ export class VacanciesPage implements OnInit {
     this.editingVacancy.set(null);
     this.error.set('');
     this.success.set('');
-    this.form.reset({ companyName: '', description: '' });
+    this.form.reset({
+      companyName: '',
+      description: '',
+      closesAt: '',
+      slots: '',
+    });
     this.formOpen.set(true);
   }
 
@@ -138,6 +145,8 @@ export class VacanciesPage implements OnInit {
     this.form.reset({
       companyName: vacancy.companyName,
       description: vacancy.description,
+      closesAt: this.toDateInputValue(vacancy.closesAt),
+      slots: vacancy.slots !== null && vacancy.slots !== undefined ? String(vacancy.slots) : '',
     });
     this.formOpen.set(true);
   }
@@ -154,9 +163,13 @@ export class VacanciesPage implements OnInit {
     }
 
     const raw = this.form.getRawValue();
+    const closesAtTrimmed = raw.closesAt.trim();
+    const slotsTrimmed = String(raw.slots ?? '').trim();
     const payload = {
       companyName: raw.companyName.trim(),
       description: raw.description.trim(),
+      closesAt: closesAtTrimmed ? closesAtTrimmed : null,
+      slots: slotsTrimmed ? Number.parseInt(slotsTrimmed, 10) : null,
     };
     const editing = this.editingVacancy();
     this.saving.set(true);
@@ -218,6 +231,28 @@ export class VacanciesPage implements OnInit {
         this.error.set(this.extractError(err, 'No se pudo archivar la vacante.'));
       },
     });
+  }
+
+  formatDate(iso: string | null | undefined): string {
+    if (!iso) {
+      return '';
+    }
+    return new Intl.DateTimeFormat('es-CO', {
+      timeZone: 'America/Bogota',
+      dateStyle: 'medium',
+    }).format(new Date(iso));
+  }
+
+  private toDateInputValue(iso: string | null | undefined): string {
+    if (!iso) {
+      return '';
+    }
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date(iso));
   }
 
   private extractError(err: unknown, fallback: string): string {

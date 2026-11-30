@@ -148,25 +148,44 @@ export class ApplicationsService {
       select: { id: true },
     });
 
+    const now = new Date();
     const vacancies = await this.prisma.vacancy.findMany({
       where: {
         isArchived: false,
+        OR: [{ closesAt: null }, { closesAt: { gte: now } }],
         applications: {
           none: { studentId: student.id },
+        },
+      },
+      include: {
+        _count: {
+          select: {
+            applications: {
+              where: { status: ApplicationStatus.APPROVED },
+            },
+          },
         },
       },
       orderBy: { createdAt: 'desc' },
     });
 
-    const mappedVacancies: VacancySummary[] = vacancies.map((v) => ({
-      id: v.id,
-      companyName: v.companyName,
-      description: v.description,
-      isArchived: v.isArchived,
-      archivedAt: v.archivedAt ? v.archivedAt.toISOString() : null,
-      createdAt: v.createdAt.toISOString(),
-      updatedAt: v.updatedAt.toISOString(),
-    }));
+    const mappedVacancies: VacancySummary[] = vacancies.map((v) => {
+      const approvedCount = v._count.applications;
+      return {
+        id: v.id,
+        companyName: v.companyName,
+        description: v.description,
+        isArchived: v.isArchived,
+        archivedAt: v.archivedAt ? v.archivedAt.toISOString() : null,
+        closesAt: v.closesAt ? v.closesAt.toISOString() : null,
+        slots: v.slots ?? null,
+        approvedCount,
+        isClosed: Boolean(v.closesAt && v.closesAt.getTime() < now.getTime()),
+        slotsFull: v.slots !== null && approvedCount >= v.slots,
+        createdAt: v.createdAt.toISOString(),
+        updatedAt: v.updatedAt.toISOString(),
+      };
+    });
 
     return {
       hasActiveSelection: Boolean(activeSelection),
@@ -212,13 +231,33 @@ export class ApplicationsService {
 
     const vacancy = await this.prisma.vacancy.findFirst({
       where: { id: dto.vacancyId, isArchived: false },
-      select: { id: true },
+      select: { id: true, closesAt: true, slots: true },
     });
 
     if (!vacancy) {
       throw new NotFoundException(
         'La vacante no existe o ya fue archivada.',
       );
+    }
+
+    if (vacancy.closesAt && vacancy.closesAt.getTime() < Date.now()) {
+      throw new ConflictException(
+        'Esta vacante ya cerró y no admite nuevas postulaciones.',
+      );
+    }
+
+    if (vacancy.slots !== null) {
+      const approvedCount = await this.prisma.application.count({
+        where: {
+          vacancyId: vacancy.id,
+          status: ApplicationStatus.APPROVED,
+        },
+      });
+      if (approvedCount >= vacancy.slots) {
+        throw new ConflictException(
+          'Los cupos de esta vacante ya están completos.',
+        );
+      }
     }
 
     const existing = await this.prisma.application.findUnique({
@@ -265,6 +304,43 @@ export class ApplicationsService {
           await transaction.$queryRaw`
             SELECT id FROM "Student" WHERE id = ${student.id} FOR UPDATE
           `;
+          await transaction.$queryRaw`
+            SELECT id FROM "Vacancy" WHERE id = ${dto.vacancyId} FOR UPDATE
+          `;
+
+          const lockedVacancy = await transaction.vacancy.findUnique({
+            where: { id: dto.vacancyId },
+            select: { closesAt: true, slots: true, isArchived: true },
+          });
+
+          if (!lockedVacancy || lockedVacancy.isArchived) {
+            throw new NotFoundException(
+              'La vacante no existe o ya fue archivada.',
+            );
+          }
+
+          if (
+            lockedVacancy.closesAt &&
+            lockedVacancy.closesAt.getTime() < Date.now()
+          ) {
+            throw new ConflictException(
+              'Esta vacante ya cerró y no admite nuevas postulaciones.',
+            );
+          }
+
+          if (lockedVacancy.slots !== null) {
+            const approvedCount = await transaction.application.count({
+              where: {
+                vacancyId: dto.vacancyId,
+                status: ApplicationStatus.APPROVED,
+              },
+            });
+            if (approvedCount >= lockedVacancy.slots) {
+              throw new ConflictException(
+                'Los cupos de esta vacante ya están completos.',
+              );
+            }
+          }
 
           const lockedSelection = await transaction.application.findFirst({
             where: { studentId: student.id, status: ApplicationStatus.APPROVED },
@@ -550,6 +626,7 @@ export class ApplicationsService {
       select: {
         id: true,
         studentId: true,
+        vacancyId: true,
         criteriaStatus: true,
         status: true,
       },
@@ -588,6 +665,10 @@ export class ApplicationsService {
         `;
 
         if (nextStatus === ApplicationStatus.APPROVED) {
+          await transaction.$queryRaw`
+            SELECT id FROM "Vacancy" WHERE id = ${existing.vacancyId} FOR UPDATE
+          `;
+
           const otherApproved = await transaction.application.findFirst({
             where: {
               studentId: existing.studentId,
@@ -601,6 +682,27 @@ export class ApplicationsService {
             throw new ConflictException(
               'El estudiante ya cuenta con una postulación aprobada vigente.',
             );
+          }
+
+          const vacancy = await transaction.vacancy.findUnique({
+            where: { id: existing.vacancyId },
+            select: { slots: true },
+          });
+
+          if (vacancy && vacancy.slots !== null) {
+            const approvedForVacancy = await transaction.application.count({
+              where: {
+                vacancyId: existing.vacancyId,
+                status: ApplicationStatus.APPROVED,
+                id: { not: applicationId },
+              },
+            });
+
+            if (approvedForVacancy >= vacancy.slots) {
+              throw new ConflictException(
+                'La vacante ya alcanzó el máximo de cupos disponibles.',
+              );
+            }
           }
         }
 

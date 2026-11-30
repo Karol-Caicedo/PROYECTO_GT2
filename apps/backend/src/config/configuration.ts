@@ -1,6 +1,7 @@
 export interface AppConfiguration {
   nodeEnv: string;
   port: number;
+  appTimezone: string;
   database: {
     url: string;
   };
@@ -99,6 +100,7 @@ export default function configuration(): AppConfiguration {
   return {
     nodeEnv,
     port: Number.parseInt(process.env.PORT ?? '3000', 10),
+    appTimezone: process.env.APP_TIMEZONE?.trim() || 'America/Bogota',
     database: {
       url: process.env.DATABASE_URL ?? '',
     },

@@ -135,6 +135,8 @@ model Vacancy {
   id          String    @id @default(uuid()) @db.Uuid
   companyName String    @db.VarChar(160)
   description String    @db.Text
+  closesAt    DateTime?
+  slots       Int?
   isArchived  Boolean   @default(false)
   archivedAt  DateTime?
   createdById String?   @db.Uuid

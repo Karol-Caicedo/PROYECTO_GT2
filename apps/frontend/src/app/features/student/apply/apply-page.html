@@ -89,13 +89,35 @@
         <article class="vacancy-card">
           <h3 class="vacancy-card__company">{{ vacancy.companyName }}</h3>
           <p class="vacancy-card__description">{{ vacancy.description }}</p>
+          @if (vacancy.closesAt || vacancy.slotsFull || (vacancy.slots !== null && vacancy.slots !== undefined)) {
+            <p class="vacancy-card__meta">
+              @if (vacancy.closesAt) {
+                <span>Cierre: {{ formatDate(vacancy.closesAt) }}</span>
+              }
+              @if (vacancy.slots !== null && vacancy.slots !== undefined) {
+                <span>
+                  {{ vacancy.closesAt ? ' · ' : '' }}Cupos:
+                  {{ vacancy.approvedCount ?? 0 }} / {{ vacancy.slots }}
+                </span>
+              }
+              @if (vacancy.slotsFull) {
+                <span> · <strong>Cupos completos</strong></span>
+              }
+            </p>
+          }
           <button
             type="button"
             class="btn btn--primary"
-            [disabled]="hasActiveSelection()"
+            [disabled]="hasActiveSelection() || vacancy.slotsFull || vacancy.isClosed"
             (click)="openApply(vacancy)"
           >
-            Participar
+            {{
+              vacancy.slotsFull
+                ? 'Cupos completos'
+                : vacancy.isClosed
+                  ? 'Cerrada'
+                  : 'Participar'
+            }}
           </button>
         </article>
       }

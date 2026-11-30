@@ -141,6 +141,11 @@ export interface VacancySummary {
   id: string;
   companyName: string;
   description: string;
+  closesAt: string | null;
+  slots: number | null;
+  approvedCount: number;
+  isClosed: boolean;
+  slotsFull: boolean;
   isArchived: boolean;
   archivedAt: string | null;
   createdAt: string;
@@ -150,11 +155,15 @@ export interface VacancySummary {
 export interface CreateVacancyRequest {
   companyName: string;
   description: string;
+  closesAt?: string | null;
+  slots?: number | null;
 }
 
 export interface UpdateVacancyRequest {
   companyName?: string;
   description?: string;
+  closesAt?: string | null;
+  slots?: number | null;
 }
 
 export interface DocumentSummary {

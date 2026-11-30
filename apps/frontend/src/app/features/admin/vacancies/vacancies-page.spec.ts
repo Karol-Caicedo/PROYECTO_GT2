@@ -12,6 +12,11 @@ const INITIAL_VACANCIES: VacancySummary[] = [
     description: 'Perfil de ingeniería',
     isArchived: false,
     archivedAt: null,
+    closesAt: null,
+    slots: null,
+    approvedCount: 0,
+    isClosed: false,
+    slotsFull: false,
     createdAt: '2026-11-29T00:00:00.000Z',
     updatedAt: '2026-11-29T00:00:00.000Z',
   },
@@ -57,9 +62,16 @@ describe('VacanciesPage', () => {
     component.form.setValue({
       companyName: 'Banco del Pacífico',
       description: 'Análisis financiero',
+      closesAt: '2026-12-31',
+      slots: '3',
     });
     component.onSubmit();
-    expect(apiMock.createVacancy).toHaveBeenCalled();
+    expect(apiMock.createVacancy).toHaveBeenCalledWith({
+      companyName: 'Banco del Pacífico',
+      description: 'Análisis financiero',
+      closesAt: '2026-12-31',
+      slots: 3,
+    });
     expect(component.vacancies()).toHaveLength(2);
 
     component.openEdit(INITIAL_VACANCIES[0]);
@@ -69,5 +81,39 @@ describe('VacanciesPage', () => {
 
     component.archive(INITIAL_VACANCIES[0]);
     expect(apiMock.archiveVacancy).toHaveBeenCalledWith(INITIAL_VACANCIES[0].id);
+  });
+
+  it('muestra cupos ocupados y estado Cerrada cuando la fecha de cierre venció', async () => {
+    const apiMock = {
+      listVacancies: vi.fn(() =>
+        of({
+          items: [
+            {
+              ...INITIAL_VACANCIES[0],
+              slots: 2,
+              approvedCount: 1,
+              isClosed: true,
+              slotsFull: false,
+              closesAt: '2026-01-01T04:59:59.999Z',
+            },
+          ],
+          page: 1,
+          pageSize: 20,
+          total: 1,
+        }),
+      ),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [VacanciesPage],
+      providers: [{ provide: VacanciesApiService, useValue: apiMock }],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(VacanciesPage);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Cerrada');
+    expect(text).toContain('Cupos: 1 / 2');
   });
 });

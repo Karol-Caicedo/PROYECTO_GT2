@@ -14,6 +14,16 @@ export class ApplyPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly applicationsApi = inject(ApplicationsApiService);
 
+  formatDate(iso: string | null | undefined): string {
+    if (!iso) {
+      return '';
+    }
+    return new Intl.DateTimeFormat('es-CO', {
+      timeZone: 'America/Bogota',
+      dateStyle: 'medium',
+    }).format(new Date(iso));
+  }
+
   readonly vacancies = signal<VacancySummary[]>([]);
   readonly hasActiveSelection = signal(false);
   readonly selectionLockMessage = signal<string | null>(null);
