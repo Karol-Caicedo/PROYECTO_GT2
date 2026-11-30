@@ -8,10 +8,11 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthLayout } from '../auth-layout/auth-layout';
 import { AuthService } from '../../../core/auth/auth.service';
+import { UpIcon } from '../../../shared/ui';
 
 @Component({
   selector: 'up-login',
-  imports: [AuthLayout, ReactiveFormsModule, RouterLink],
+  imports: [AuthLayout, ReactiveFormsModule, RouterLink, UpIcon],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

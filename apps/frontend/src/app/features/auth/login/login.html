@@ -8,12 +8,16 @@
       autocomplete="email"
       formControlName="email"
       placeholder="correo@up.edu.pe"
+      [attr.aria-invalid]="showEmailError()"
+      [attr.aria-describedby]="showEmailError() ? 'login-email-error' : null"
     />
     @if (showEmailError()) {
       @if (email.hasError('required')) {
-        <p class="auth__error" role="alert">Ingresa tu correo electrónico.</p>
+        <p id="login-email-error" class="auth__error" role="alert">
+          Ingresa tu correo electrónico.
+        </p>
       } @else {
-        <p class="auth__error" role="alert">
+        <p id="login-email-error" class="auth__error" role="alert">
           Ingresa un correo electrónico válido.
         </p>
       }
@@ -28,22 +32,23 @@
         autocomplete="current-password"
         formControlName="password"
         placeholder="••••••••••••••"
+        [attr.aria-invalid]="showPasswordError()"
+        [attr.aria-describedby]="showPasswordError() ? 'login-password-error' : null"
       />
       <button
         type="button"
         class="auth__eye"
         (click)="togglePasswordVisibility()"
         [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+        [attr.aria-pressed]="showPassword()"
       >
-        @if (showPassword()) {
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 6.5 6.5 18.5" stroke="currentColor" stroke-width="2"/><path d="M9 10a3 3 0 0 1 6 0" stroke="currentColor" stroke-width="2" fill="none"/></svg>
-        } @else {
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5c3.4 0 6.2 2.3 7.2 4.8.5.8 1.1 1.7 1.1 2.7v4.9c0 .8-.6 1.6-1.1 2.4-1 1.3-3.8 3.7-7.2 3.7-3.4 0-6.2-2.4-7.2-3.7-.5-.8-1.1-1.6-1.1-2.4v-4.9c0-1 .6-1.9 1.1-2.7.8-2.5 3.6-4.8 7.2-4.8Z" fill="currentColor"/><circle cx="12" cy="11" r="2.8" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
-        }
+        <up-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="18" />
       </button>
     </div>
     @if (showPasswordError()) {
-      <p class="auth__error" role="alert">Ingresa tu contraseña.</p>
+      <p id="login-password-error" class="auth__error" role="alert">
+        Ingresa tu contraseña.
+      </p>
     }
 
     @if (error()) {
@@ -51,7 +56,7 @@
     }
 
     <button class="auth__submit" type="submit" [disabled]="loading()">
-      Ingresar al sistema
+      {{ loading() ? 'Ingresando...' : 'Ingresar al sistema' }}
     </button>
     <a class="auth__forgot" routerLink="/recuperar">¿Olvidaste tu contraseña?</a>
   </form>

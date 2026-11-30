@@ -4,11 +4,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthLayout } from '../auth-layout/auth-layout';
 import { AuthService } from '../../../core/auth/auth.service';
+import { UpIcon } from '../../../shared/ui';
 import { validatePasswordPolicy } from '@up/shared';
 
 @Component({
   selector: 'up-reset-password',
-  imports: [AuthLayout, ReactiveFormsModule],
+  imports: [AuthLayout, ReactiveFormsModule, UpIcon],
   templateUrl: './reset-password.html',
   styleUrl: './reset-password.scss',
 })
@@ -96,5 +97,21 @@ export class ResetPassword {
 
   protected get passwordType(): string {
     return this.showPassword() ? 'text' : 'password';
+  }
+
+  protected hasMinLength(): boolean {
+    return (this.password.value ?? '').length >= 10;
+  }
+
+  protected hasUppercase(): boolean {
+    return /[A-Z]/.test(this.password.value ?? '');
+  }
+
+  protected hasLowercase(): boolean {
+    return /[a-z]/.test(this.password.value ?? '');
+  }
+
+  protected hasNumber(): boolean {
+    return /\d/.test(this.password.value ?? '');
   }
 }

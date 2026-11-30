@@ -1,4 +1,6 @@
 <div class="shell">
+  <a class="up-skip-link" href="#main-content">Saltar al contenido principal</a>
+
   <header class="shell__header">
     <div class="shell__brand">
       <button
@@ -8,14 +10,24 @@
         [attr.aria-expanded]="menuOpen()"
         aria-label="Abrir o cerrar menú de navegación"
       >
-        <span aria-hidden="true">☰</span>
+        <up-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="20" />
       </button>
+      <img
+        class="shell__logo"
+        src="images/escudo.png"
+        alt=""
+        width="32"
+        height="34"
+        aria-hidden="true"
+      />
       <h1 class="shell__title">SISTEMA DE GESTIÓN DE PASANTÍAS</h1>
     </div>
 
     @if (user(); as current) {
       <div class="shell__user">
-        <span class="shell__scope" aria-live="polite">{{ scopeSummary() }}</span>
+        @if (scopeSummary()) {
+          <span class="shell__scope" aria-live="polite">{{ scopeSummary() }}</span>
+        }
         <span class="shell__user-name">{{ current.fullName }}</span>
         <span class="shell__role-badge">
           {{
@@ -32,7 +44,8 @@
           (click)="onLogout()"
           [disabled]="loggingOut()"
         >
-          Cerrar sesión
+          <up-icon name="logout" [size]="15" />
+          <span>{{ loggingOut() ? 'Saliendo...' : 'Cerrar sesión' }}</span>
         </button>
       </div>
     }
@@ -48,6 +61,8 @@
                 class="shell__nav-link"
                 [routerLink]="item.route"
                 routerLinkActive="shell__nav-link--active"
+                #rla="routerLinkActive"
+                [attr.aria-current]="rla.isActive ? 'page' : null"
                 (click)="closeMenu()"
               >
                 {{ item.label }}
@@ -58,8 +73,10 @@
       </nav>
     </aside>
 
-    <main class="shell__content">
+    <main id="main-content" class="shell__content" tabindex="-1">
       <router-outlet />
     </main>
   </div>
+
+  <up-toast-region />
 </div>
