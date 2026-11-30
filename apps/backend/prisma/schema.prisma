@@ -29,6 +29,7 @@ enum AuditAction {
   OUTGOING_EMAIL_SENT
   OUTGOING_EMAIL_FAILED
   USERS_IMPORTED
+  EXPORT_PERFORMED
 }
 
 enum CriteriaStatus {

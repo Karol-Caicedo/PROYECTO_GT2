@@ -84,4 +84,66 @@ describe('AdminApplicationsPage', () => {
     );
     expect(component.applications()).toHaveLength(0);
   });
+
+  it('exporta reportes CSV y XLSX aplicando los filtros activos', async () => {
+    const exportApplications = vi.fn(() => of(new Blob(['ok'])));
+    const createObjectURL = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockReturnValue('blob:mock');
+    const revokeObjectURL = vi
+      .spyOn(URL, 'revokeObjectURL')
+      .mockImplementation(() => undefined);
+
+    await TestBed.configureTestingModule({
+      imports: [AdminApplicationsPage],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              data: { view: 'APPROVED', title: 'POSTULANTES APROBADOS' },
+            },
+          },
+        },
+        {
+          provide: ApplicationsApiService,
+          useValue: {
+            listForAdmin: vi.fn(() =>
+              of({ items: [SAMPLE_APP], page: 1, pageSize: 20, total: 1 }),
+            ),
+            exportApplications,
+          },
+        },
+        {
+          provide: UsersApiService,
+          useValue: {
+            listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AdminApplicationsPage);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.selectedCareerId.set('c1');
+    component.searchTerm.set('Ana');
+    component.exportReport('csv');
+    expect(exportApplications).toHaveBeenCalledWith('csv', {
+      view: 'APPROVED',
+      careerId: 'c1',
+      q: 'Ana',
+    });
+
+    component.exportReport('xlsx');
+    expect(exportApplications).toHaveBeenCalledWith('xlsx', {
+      view: 'APPROVED',
+      careerId: 'c1',
+      q: 'Ana',
+    });
+
+    createObjectURL.mockRestore();
+    revokeObjectURL.mockRestore();
+  });
 });

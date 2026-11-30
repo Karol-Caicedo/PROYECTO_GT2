@@ -121,4 +121,28 @@ export class ApplicationsApiService {
       { status, ...(reason ? { reason } : {}) },
     );
   }
+
+  exportApplications(
+    format: 'csv' | 'xlsx',
+    options?: {
+      view?: AdminApplicationView;
+      careerId?: string;
+      q?: string;
+    },
+  ): Observable<Blob> {
+    let params = new HttpParams().set('format', format);
+    if (options?.view) {
+      params = params.set('view', options.view);
+    }
+    if (options?.careerId) {
+      params = params.set('careerId', options.careerId);
+    }
+    if (options?.q) {
+      params = params.set('q', options.q);
+    }
+    return this.http.get(`${this.baseUrl}/applications/export`, {
+      params,
+      responseType: 'blob',
+    });
+  }
 }

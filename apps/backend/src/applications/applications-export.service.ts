@@ -1,0 +1,227 @@
+import { Injectable } from '@nestjs/common';
+import type { AdminApplicationView } from '@up/shared';
+import ExcelJS from 'exceljs';
+import {
+  ApplicationStatus,
+  AuditAction,
+  CriteriaStatus,
+  type Prisma,
+} from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+export type ExportFormat = 'csv' | 'xlsx';
+
+export function sanitizeSpreadsheetCell(value: string): string {
+  const trimmedStart = value.replace(/^[\s\u00A0]+/, '');
+  if (/^[=+\-@\t\r]/.test(trimmedStart)) {
+    return `'${value}`;
+  }
+  return value;
+}
+
+function escapeCsvCell(value: string | number): string {
+  if (typeof value === 'number') {
+    return String(value);
+  }
+  const safe = sanitizeSpreadsheetCell(value);
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replaceAll('"', '""')}"`;
+  }
+  return safe;
+}
+
+function criteriaLabel(status: CriteriaStatus): string {
+  switch (status) {
+    case CriteriaStatus.MET:
+      return 'Cumple';
+    case CriteriaStatus.NOT_MET:
+      return 'No cumple';
+    case CriteriaStatus.UNREVIEWED:
+    default:
+      return 'Pendiente';
+  }
+}
+
+function applicationStatusLabel(status: ApplicationStatus): string {
+  switch (status) {
+    case ApplicationStatus.APPROVED:
+      return 'Aprobada';
+    case ApplicationStatus.REJECTED:
+      return 'Rechazada';
+    case ApplicationStatus.PENDING:
+    default:
+      return 'Pendiente';
+  }
+}
+
+export interface ExportRow {
+  studentCode: string;
+  studentName: string;
+  studentEmail: string;
+  careerName: string;
+  companyName: string;
+  average: string;
+  criteriaStatus: string;
+  status: string;
+  createdAt: string;
+}
+
+export function buildCsvBuffer(rows: ExportRow[]): Buffer {
+  const headers = [
+    'Código',
+    'Estudiante',
+    'Correo',
+    'Carrera',
+    'Empresa',
+    'Promedio',
+    'Criterio',
+    'Estado',
+    'Fecha postulación',
+  ];
+  const lines = [headers.map(escapeCsvCell).join(',')];
+
+  for (const row of rows) {
+    lines.push(
+      [
+        row.studentCode,
+        row.studentName,
+        row.studentEmail,
+        row.careerName,
+        row.companyName,
+        row.average,
+        row.criteriaStatus,
+        row.status,
+        row.createdAt,
+      ]
+        .map(escapeCsvCell)
+        .join(','),
+    );
+  }
+
+  return Buffer.from(`\uFEFF${lines.join('\r\n')}`, 'utf8');
+}
+
+export async function buildXlsxBuffer(rows: ExportRow[]): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Postulaciones');
+
+  sheet.columns = [
+    { header: 'Código', key: 'studentCode', width: 16 },
+    { header: 'Estudiante', key: 'studentName', width: 28 },
+    { header: 'Correo', key: 'studentEmail', width: 30 },
+    { header: 'Carrera', key: 'careerName', width: 26 },
+    { header: 'Empresa', key: 'companyName', width: 26 },
+    { header: 'Promedio', key: 'average', width: 12 },
+    { header: 'Criterio', key: 'criteriaStatus', width: 14 },
+    { header: 'Estado', key: 'status', width: 14 },
+    { header: 'Fecha postulación', key: 'createdAt', width: 24 },
+  ];
+
+  sheet.getRow(1).font = { bold: true };
+
+  for (const row of rows) {
+    sheet.addRow({
+      studentCode: sanitizeSpreadsheetCell(row.studentCode),
+      studentName: sanitizeSpreadsheetCell(row.studentName),
+      studentEmail: sanitizeSpreadsheetCell(row.studentEmail),
+      careerName: sanitizeSpreadsheetCell(row.careerName),
+      companyName: sanitizeSpreadsheetCell(row.companyName),
+      average: Number(row.average),
+      criteriaStatus: sanitizeSpreadsheetCell(row.criteriaStatus),
+      status: sanitizeSpreadsheetCell(row.status),
+      createdAt: sanitizeSpreadsheetCell(row.createdAt),
+    });
+  }
+
+  const arrayBuffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(arrayBuffer);
+}
+
+@Injectable()
+export class ApplicationsExportService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async exportApplications(
+    actorId: string,
+    options: {
+      format: ExportFormat;
+      view?: AdminApplicationView;
+      careerId?: string;
+      q?: string;
+    },
+  ): Promise<{ buffer: Buffer; contentType: string; fileName: string }> {
+    const where: Prisma.ApplicationWhereInput = {};
+
+    if (options.view === 'UNREVIEWED') {
+      where.criteriaStatus = CriteriaStatus.UNREVIEWED;
+    } else if (options.view === 'MET') {
+      where.criteriaStatus = CriteriaStatus.MET;
+    } else if (options.view === 'APPROVED') {
+      where.status = ApplicationStatus.APPROVED;
+    }
+
+    if (options.careerId) {
+      where.student = { careerId: options.careerId };
+    }
+
+    if (options.q) {
+      where.OR = [
+        { student: { user: { fullName: { contains: options.q, mode: 'insensitive' } } } },
+        { student: { user: { code: { contains: options.q, mode: 'insensitive' } } } },
+        { student: { user: { email: { contains: options.q, mode: 'insensitive' } } } },
+        { vacancy: { companyName: { contains: options.q, mode: 'insensitive' } } },
+      ];
+    }
+
+    const items = await this.prisma.application.findMany({
+      where,
+      include: {
+        student: {
+          include: {
+            user: { select: { code: true, fullName: true, email: true } },
+            career: { select: { name: true } },
+          },
+        },
+        vacancy: { select: { companyName: true } },
+      },
+      orderBy: [{ average: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        actorId,
+        targetId: actorId,
+        action: AuditAction.EXPORT_PERFORMED,
+      },
+    });
+
+    const rows: ExportRow[] = items.map((app) => ({
+      studentCode: app.student.user.code,
+      studentName: app.student.user.fullName,
+      studentEmail: app.student.user.email,
+      careerName: app.student.career.name,
+      companyName: app.vacancy.companyName,
+      average: app.average.toFixed(2),
+      criteriaStatus: criteriaLabel(app.criteriaStatus),
+      status: applicationStatusLabel(app.status),
+      createdAt: app.createdAt.toISOString(),
+    }));
+
+    const dateStamp = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+
+    if (options.format === 'xlsx') {
+      return {
+        buffer: await buildXlsxBuffer(rows),
+        contentType:
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        fileName: `postulaciones-${dateStamp}.xlsx`,
+      };
+    }
+
+    return {
+      buffer: buildCsvBuffer(rows),
+      contentType: 'text/csv; charset=utf-8',
+      fileName: `postulaciones-${dateStamp}.csv`,
+    };
+  }
+}

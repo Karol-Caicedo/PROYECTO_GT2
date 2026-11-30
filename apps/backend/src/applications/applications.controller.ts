@@ -8,6 +8,8 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  StreamableFile,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
@@ -19,9 +21,12 @@ import {
   ApiHeader,
   ApiOperation,
   ApiParam,
+  ApiProduces,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import type {
   ApplicationSummary,
   AvailableVacanciesResponse,
@@ -33,6 +38,7 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { Role } from '../generated/prisma/enums.js';
 import { MAX_PDF_BYTES } from '../storage/storage.service.js';
+import { ApplicationsExportService } from './applications-export.service.js';
 import {
   ApplicationsService,
   type ApplicationPdfFiles,
@@ -41,6 +47,7 @@ import {
   ApplicationSummaryDto,
   AvailableVacanciesResponseDto,
   CreateApplicationDto,
+  ExportApplicationsQueryDto,
   ListApplicationsQueryDto,
   ListMyApplicationsQueryDto,
   PaginatedApplicationsDto,
@@ -58,7 +65,10 @@ const APPLICATION_ID_PIPE = new ParseUUIDPipe({
 @ApiCookieAuth('access-cookie')
 @Controller('applications')
 export class ApplicationsController {
-  constructor(private readonly applicationsService: ApplicationsService) {}
+  constructor(
+    private readonly applicationsService: ApplicationsService,
+    private readonly exportService: ApplicationsExportService,
+  ) {}
 
   @Get('available')
   @Roles(Role.STUDENT)
@@ -233,6 +243,63 @@ export class ApplicationsController {
       pageSize: query.pageSize,
       q: query.q,
     });
+  }
+
+  @Get('export')
+  @Roles(Role.ADMIN)
+  @Throttle({ default: { limit: 15, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Exportar reporte de postulaciones en CSV o XLSX',
+    description:
+      'Genera un archivo CSV (con BOM UTF-8) o XLSX aplicando los filtros activos y neutralizando fórmulas.',
+  })
+  @ApiProduces(
+    'text/csv',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  )
+  @ApiResponse({
+    status: 200,
+    description: 'Archivo descargable de postulaciones',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Parámetros de exportación inválidos',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Sesión ausente, vencida o inválida',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Solo administradores',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Demasiadas exportaciones en poco tiempo',
+    type: ErrorResponseDto,
+  })
+  async exportApplications(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Query() query: ExportApplicationsQueryDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const result = await this.exportService.exportApplications(actor.id, {
+      format: query.format ?? 'csv',
+      view: query.view,
+      careerId: query.careerId,
+      q: query.q,
+    });
+
+    res.setHeader('Content-Type', result.contentType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${result.fileName}"`,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    return new StreamableFile(result.buffer);
   }
 
   @Patch(':id/criteria')

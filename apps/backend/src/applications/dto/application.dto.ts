@@ -75,6 +75,40 @@ export class ListApplicationsQueryDto extends PaginationQueryDto {
   careerId?: string;
 }
 
+const EXPORT_FORMATS = ['csv', 'xlsx'] as const;
+
+export class ExportApplicationsQueryDto {
+  @ApiPropertyOptional({
+    enum: EXPORT_FORMATS,
+    default: 'csv',
+    description: 'Formato de exportación (csv o xlsx)',
+  })
+  @IsOptional()
+  @IsIn(EXPORT_FORMATS, { message: 'Formato de exportación no válido.' })
+  format?: 'csv' | 'xlsx';
+
+  @ApiPropertyOptional({
+    enum: ADMIN_VIEWS,
+    enumName: 'AdminApplicationView',
+  })
+  @IsOptional()
+  @IsIn(ADMIN_VIEWS, { message: 'Vista de postulaciones no válida.' })
+  view?: AdminApplicationView;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsUUID('4', { message: 'La carrera seleccionada no es válida.' })
+  careerId?: string;
+
+  @ApiPropertyOptional({ type: String, description: 'Búsqueda de texto' })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() || undefined : undefined))
+  @IsString()
+  @MaxLength(120)
+  q?: string;
+}
+
 export class ListMyApplicationsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ type: String, format: 'uuid' })
   @IsOptional()

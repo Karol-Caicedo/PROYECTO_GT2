@@ -19,6 +19,22 @@
           <option [value]="career.id">{{ career.name }}</option>
         }
       </select>
+      <button
+        type="button"
+        class="btn btn--ghost btn--small"
+        [disabled]="exporting()"
+        (click)="exportReport('csv')"
+      >
+        Exportar CSV
+      </button>
+      <button
+        type="button"
+        class="btn btn--ghost btn--small"
+        [disabled]="exporting()"
+        (click)="exportReport('xlsx')"
+      >
+        Exportar XLSX
+      </button>
     </div>
   </header>
 

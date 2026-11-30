@@ -36,6 +36,7 @@ export class AdminApplicationsPage implements OnInit {
   readonly applications = signal<ApplicationSummary[]>([]);
   readonly careers = signal<CareerSummary[]>([]);
   readonly selectedCareerId = signal('');
+  readonly exporting = signal(false);
   readonly page = signal(1);
   readonly pageSize = signal(20);
   readonly total = signal(0);
@@ -256,6 +257,38 @@ export class AdminApplicationsPage implements OnInit {
 
   documentUrl(documentId: string, download = false): string {
     return this.vacanciesApi.getDocumentUrl(documentId, download);
+  }
+
+  exportReport(format: 'csv' | 'xlsx'): void {
+    if (this.exporting()) {
+      return;
+    }
+    this.exporting.set(true);
+    this.error.set('');
+
+    this.applicationsApi
+      .exportApplications(format, {
+        view: this.view,
+        careerId: this.selectedCareerId() || undefined,
+        q: this.searchTerm() || undefined,
+      })
+      .subscribe({
+        next: (blob) => {
+          this.exporting.set(false);
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `postulaciones.${format}`;
+          link.click();
+          URL.revokeObjectURL(url);
+        },
+        error: (err: unknown) => {
+          this.exporting.set(false);
+          this.error.set(
+            this.extractError(err, 'No se pudo exportar el reporte.'),
+          );
+        },
+      });
   }
 
   private extractError(err: unknown, fallback: string): string {
