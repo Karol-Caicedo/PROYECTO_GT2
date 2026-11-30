@@ -1,0 +1,282 @@
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.up-skip-link {
+  position: absolute;
+  top: -100%;
+  left: var(--up-space-4);
+  z-index: var(--up-z-toast);
+  padding: var(--up-space-2) var(--up-space-4);
+  border-radius: var(--up-radius-sm);
+  background: var(--up-primary);
+  color: var(--up-background);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.up-skip-link:focus {
+  top: var(--up-space-3);
+}
+
+/* Botones unificados (objetivo táctil mínimo >= 44px en acciones estándar) */
+.btn,
+.up-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--up-space-2);
+  min-height: 2.75rem;
+  padding: var(--up-space-2) var(--up-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--up-radius-sm);
+  font-size: var(--up-text-sm);
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--up-transition-fast),
+    border-color var(--up-transition-fast),
+    color var(--up-transition-fast),
+    box-shadow var(--up-transition-fast);
+}
+
+.btn--small,
+.up-btn--small {
+  min-height: 2.25rem;
+  padding: var(--up-space-1) var(--up-space-3);
+  font-size: var(--up-text-xs);
+}
+
+.btn--primary,
+.up-btn--primary {
+  background: var(--up-primary);
+  color: var(--up-background);
+}
+
+.btn--primary:hover:not(:disabled),
+.up-btn--primary:hover:not(:disabled) {
+  background: var(--up-primary-hover);
+}
+
+.btn--secondary,
+.up-btn--secondary {
+  background: var(--up-secondary-dark);
+  color: var(--up-background);
+}
+
+.btn--secondary:hover:not(:disabled),
+.up-btn--secondary:hover:not(:disabled) {
+  background: var(--up-secondary-text);
+}
+
+.btn--danger,
+.up-btn--danger {
+  background: var(--up-error);
+  color: var(--up-background);
+}
+
+.btn--danger:hover:not(:disabled),
+.up-btn--danger:hover:not(:disabled) {
+  background: var(--up-error-hover);
+}
+
+.btn--success,
+.up-btn--success {
+  background: var(--up-secondary-dark);
+  color: var(--up-background);
+}
+
+.btn--ghost,
+.up-btn--ghost {
+  background: var(--up-surface);
+  border-color: var(--up-border);
+  color: var(--up-text-soft);
+}
+
+.btn--ghost:hover:not(:disabled),
+.up-btn--ghost:hover:not(:disabled) {
+  background: var(--up-surface-hover);
+  border-color: var(--up-border-strong);
+}
+
+.btn:disabled,
+.up-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Alertas accesibles */
+.alert,
+.up-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--up-space-2);
+  margin: 0 0 var(--up-space-4);
+  padding: var(--up-space-3) var(--up-space-4);
+  border-radius: var(--up-radius-sm);
+  border: 1px solid transparent;
+  font-size: var(--up-text-sm);
+  font-weight: 600;
+}
+
+.alert--error,
+.up-alert--error {
+  background: var(--up-error-50);
+  border-color: var(--up-error-border);
+  color: var(--up-error);
+}
+
+.alert--success,
+.up-alert--success {
+  background: var(--up-success-50);
+  border-color: var(--up-secondary);
+  color: var(--up-secondary-text);
+}
+
+.up-alert--warning {
+  background: var(--up-warning-50);
+  border-color: var(--up-accent);
+  color: var(--up-accent-dark-text);
+}
+
+/* Campos de formulario */
+.field,
+.up-field {
+  display: grid;
+  gap: var(--up-space-1);
+}
+
+.field label,
+.up-field__label {
+  color: var(--up-text-soft);
+  font-size: var(--up-text-sm);
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea,
+.up-input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--up-space-2) var(--up-space-3);
+  border: 1px solid var(--up-border);
+  border-radius: var(--up-radius-sm);
+  background: var(--up-surface);
+  color: var(--up-text);
+  transition: border-color var(--up-transition-fast);
+}
+
+.field textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+.field__hint,
+.up-field__hint {
+  color: var(--up-muted);
+  font-size: var(--up-text-xs);
+}
+
+.field__error,
+.up-field__error {
+  color: var(--up-error);
+  font-size: var(--up-text-xs);
+  font-weight: 600;
+}
+
+/* Tablas responsivas y densas pero legibles */
+.up-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--up-border);
+  border-radius: var(--up-radius-md);
+  background: var(--up-surface);
+  box-shadow: var(--up-shadow-xs);
+}
+
+.up-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--up-text-sm);
+}
+
+.up-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--up-space-3) var(--up-space-4);
+  background: var(--up-neutral-50);
+  border-bottom: 1px solid var(--up-border);
+  color: var(--up-text-soft);
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.up-table tbody td {
+  padding: var(--up-space-3) var(--up-space-4);
+  border-bottom: 1px solid var(--up-neutral-100);
+  color: var(--up-text);
+  vertical-align: middle;
+}
+
+.up-table tbody tr:hover {
+  background: var(--up-surface-hover);
+}
+
+.up-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.up-table__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tarjetas */
+.up-card {
+  padding: var(--up-space-5);
+  background: var(--up-surface);
+  border: 1px solid var(--up-border);
+  border-radius: var(--up-radius-md);
+  box-shadow: var(--up-shadow-xs);
+}
+
+/* Pestañas */
+.tab {
+  min-height: 2.5rem;
+  padding: var(--up-space-2) var(--up-space-4);
+  border: 1px solid var(--up-border);
+  border-radius: var(--up-radius-pill);
+  background: var(--up-surface);
+  color: var(--up-text-soft);
+  font-size: var(--up-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--up-transition-fast),
+    border-color var(--up-transition-fast),
+    color var(--up-transition-fast);
+}
+
+.tab:hover:not(.tab--active) {
+  background: var(--up-surface-hover);
+}
+
+.tab--active {
+  background: var(--up-primary);
+  border-color: var(--up-primary);
+  color: var(--up-background);
+}

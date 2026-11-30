@@ -1,26 +1,8 @@
+@use './styles/tokens';
+@use './styles/primitives';
 @import '@fontsource/open-sans/400.css';
 @import '@fontsource/open-sans/600.css';
 @import '@fontsource/open-sans/700.css';
-
-:root {
-  --up-primary: #026d9e;
-  --up-primary-dark: #01557b;
-  /* El secundario no alcanza 4.5:1 con texto blanco: usarlo como acento o con texto negro. */
-  --up-secondary: #0e9861;
-  --up-accent: #f7d13e;
-  --up-background: #ffffff;
-  --up-text: #000000;
-  --up-error: #b42318;
-  --up-muted: #4a5568;
-  --up-border: #cbd5e0;
-  --up-focus: #0b5fff;
-  --up-radius-sm: 0.5rem;
-  --up-radius-md: 1rem;
-  --up-radius-lg: 1.5rem;
-  --up-shadow-soft: 0 1rem 2.5rem rgba(2, 109, 158, 0.15);
-  --up-font-sans: 'Open Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-  --up-content-width: 72rem;
-}
 
 *,
 *::before,
