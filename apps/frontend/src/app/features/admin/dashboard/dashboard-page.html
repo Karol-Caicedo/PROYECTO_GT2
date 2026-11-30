@@ -43,19 +43,21 @@
       </select>
     </div>
 
-    <div class="field">
-      <label for="stats-career">Carrera</label>
-      <select
-        id="stats-career"
-        [value]="selectedCareerId()"
-        (change)="selectedCareerId.set($any($event.target).value); loadStats()"
-      >
-        <option value="">Todas las carreras</option>
-        @for (career of careers(); track career.id) {
-          <option [value]="career.id">{{ career.name }}</option>
-        }
-      </select>
-    </div>
+    @if (isSuperAdmin()) {
+      <div class="field">
+        <label for="stats-career">Carrera</label>
+        <select
+          id="stats-career"
+          [value]="selectedCareerId()"
+          (change)="selectedCareerId.set($any($event.target).value); loadStats()"
+        >
+          <option value="">Todas las carreras</option>
+          @for (career of careers(); track career.id) {
+            <option [value]="career.id">{{ career.name }}</option>
+          }
+        </select>
+      </div>
+    }
 
     <div class="dashboard__filter-actions">
       <button type="button" class="btn btn--ghost btn--small" (click)="clearFilters()">

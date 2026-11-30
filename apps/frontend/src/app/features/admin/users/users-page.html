@@ -23,28 +23,30 @@
     }
   </header>
 
-  <nav class="users__tabs" aria-label="Secciones de usuarios y catálogo">
-    <button
-      type="button"
-      class="btn btn--small"
-      [class.btn--primary]="activeTab() === 'users'"
-      [class.btn--ghost]="activeTab() !== 'users'"
-      (click)="activeTab.set('users')"
-    >
-      Usuarios
-    </button>
-    <button
-      type="button"
-      class="btn btn--small"
-      [class.btn--primary]="activeTab() === 'catalog'"
-      [class.btn--ghost]="activeTab() !== 'catalog'"
-      (click)="activeTab.set('catalog')"
-    >
-      Carreras y asignaturas
-    </button>
-  </nav>
+  @if (isSuperAdmin()) {
+    <nav class="users__tabs" aria-label="Secciones de usuarios y catálogo">
+      <button
+        type="button"
+        class="btn btn--small"
+        [class.btn--primary]="activeTab() === 'users'"
+        [class.btn--ghost]="activeTab() !== 'users'"
+        (click)="activeTab.set('users')"
+      >
+        Usuarios
+      </button>
+      <button
+        type="button"
+        class="btn btn--small"
+        [class.btn--primary]="activeTab() === 'catalog'"
+        [class.btn--ghost]="activeTab() !== 'catalog'"
+        (click)="activeTab.set('catalog')"
+      >
+        Carreras y asignaturas
+      </button>
+    </nav>
+  }
 
-  @if (activeTab() === 'catalog') {
+  @if (isSuperAdmin() && activeTab() === 'catalog') {
     <up-catalog-tab [readOnly]="!isSuperAdmin()" />
   } @else {
 
@@ -64,12 +66,17 @@
 
       <div class="field">
         <label for="users-csv-file">Archivo CSV</label>
-        <input
-          id="users-csv-file"
-          type="file"
-          accept=".csv,text/csv"
-          (change)="onCsvFileSelected($event)"
-        />
+        <div style="display: flex; gap: var(--up-space-3); align-items: center; flex-wrap: wrap;">
+          <input
+            id="users-csv-file"
+            type="file"
+            accept=".csv,text/csv"
+            (change)="onCsvFileSelected($event)"
+          />
+          <button type="button" class="btn btn--ghost btn--small" (click)="downloadUsersTemplate()">
+            Descargar plantilla de ejemplo
+          </button>
+        </div>
       </div>
 
       @if (importLoading()) {
@@ -388,13 +395,11 @@
                 </button>
                 <button
                   type="button"
-                  class="btn btn--small"
-                  [class.btn--danger]="user.status === 'ACTIVE'"
-                  [class.btn--success]="user.status === 'DISABLED'"
-                  [disabled]="togglingId() === user.id"
-                  (click)="toggleStatus(user)"
+                  class="btn btn--small btn--danger"
+                  [disabled]="deletingId() === user.id"
+                  (click)="confirmDelete(user)"
                 >
-                  {{ user.status === 'ACTIVE' ? 'Deshabilitar' : 'Habilitar' }}
+                  Eliminar
                 </button>
               </td>
             </tr>
@@ -403,5 +408,17 @@
       </table>
     </div>
   }
+  }
+
+  @if (userToDelete(); as user) {
+    <up-confirm-modal
+      title="Eliminar usuario"
+      [message]="'¿Estás seguro de que deseas eliminar permanentemente a ' + user.fullName + ' (' + user.email + ')? Esta acción no se puede deshacer.'"
+      confirmLabel="Eliminar usuario"
+      cancelLabel="Cancelar"
+      [danger]="true"
+      (confirm)="executeDelete()"
+      (cancel)="cancelDelete()"
+    />
   }
 </section>

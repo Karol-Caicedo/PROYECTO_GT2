@@ -6,6 +6,7 @@ import type {
   VacancySummary,
 } from '@up/shared';
 import { AdminStatsApiService } from '../../../core/admin-stats/admin-stats.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { UpErrorState, UpSkeleton } from '../../../shared/ui';
@@ -17,9 +18,12 @@ import { UpErrorState, UpSkeleton } from '../../../shared/ui';
   styleUrl: './dashboard-page.scss',
 })
 export class AdminDashboardPage implements OnInit {
+  private readonly auth = inject(AuthService, { optional: true });
   private readonly statsApi = inject(AdminStatsApiService);
   private readonly usersApi = inject(UsersApiService);
   private readonly vacanciesApi = inject(VacanciesApiService);
+
+  readonly isSuperAdmin = computed(() => this.auth?.currentUser()?.role === 'SUPER_ADMIN');
 
   readonly stats = signal<AdminStatsResponse | null>(null);
   readonly careers = signal<CareerSummary[]>([]);

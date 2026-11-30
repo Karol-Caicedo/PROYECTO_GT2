@@ -70,6 +70,10 @@ export class UsersApiService {
     });
   }
 
+  deleteUser(id: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.baseUrl}/users/${id}`);
+  }
+
   updateUserScopes(id: string, payload: UpdateUserScopesRequest): Observable<AuthUser> {
     return this.http.patch<AuthUser>(`${this.baseUrl}/users/${id}/scopes`, payload);
   }

@@ -435,6 +435,112 @@ export class UsersService {
     return toAuthUser(toAuthenticatedUser(updated));
   }
 
+  async delete(
+    actor: AuthenticatedUser,
+    targetId: string,
+  ): Promise<{ message: string }> {
+    const scope = await this.scopeService.resolveScope(actor);
+
+    const target = await this.prisma.user.findUnique({
+      where: { id: targetId },
+      include: USER_RELATIONS_INCLUDE,
+    });
+
+    if (!target) {
+      throw new NotFoundException(ANTI_IDOR_NOT_FOUND_MESSAGE);
+    }
+
+    if (scope.isCareerAdmin) {
+      if (target.role !== Role.STUDENT || !target.student) {
+        throw new NotFoundException(ANTI_IDOR_NOT_FOUND_MESSAGE);
+      }
+      this.scopeService.assertCareerInScope(scope, target.student.careerId);
+    }
+
+    if (target.id === actor.id) {
+      throw new ConflictException('No puedes borrar tu propia cuenta.');
+    }
+
+    if (target.role === Role.SUPER_ADMIN) {
+      const superAdmins = await this.prisma.user.count({
+        where: { role: Role.SUPER_ADMIN },
+      });
+      if (superAdmins <= 1) {
+        throw new ConflictException(
+          'No se puede borrar al último superadministrador activo.',
+        );
+      }
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.updateMany({
+        where: { disabledById: targetId },
+        data: { disabledById: null },
+      });
+
+      await tx.vacancy.updateMany({
+        where: { createdById: targetId },
+        data: { createdById: null },
+      });
+
+      await tx.application.updateMany({
+        where: { criteriaReviewedById: targetId },
+        data: { criteriaReviewedById: null },
+      });
+      await tx.application.updateMany({
+        where: { statusUpdatedById: targetId },
+        data: { statusUpdatedById: null },
+      });
+
+      await tx.applicationEvent.updateMany({
+        where: { actorId: targetId },
+        data: { actorId: actor.id },
+      });
+
+      await tx.refreshToken.deleteMany({ where: { userId: targetId } });
+      await tx.passwordResetToken.deleteMany({ where: { userId: targetId } });
+
+      await tx.adminCareerScope.deleteMany({ where: { userId: targetId } });
+      await tx.adminCareerScope.deleteMany({ where: { createdBy: targetId } });
+
+      await tx.smtpConnection.deleteMany({ where: { userId: targetId } });
+      await tx.outgoingEmail.deleteMany({ where: { senderUserId: targetId } });
+
+      const student = await tx.student.findUnique({
+        where: { userId: targetId },
+        include: { applications: true },
+      });
+      if (student) {
+        for (const app of student.applications) {
+          await tx.applicationEvent.deleteMany({
+            where: { applicationId: app.id },
+          });
+          await tx.document.deleteMany({
+            where: { applicationId: app.id },
+          });
+        }
+        await tx.application.deleteMany({ where: { studentId: student.id } });
+        await tx.document.deleteMany({ where: { studentId: student.id } });
+        await tx.student.delete({ where: { id: student.id } });
+      }
+
+      await tx.auditLog.deleteMany({ where: { targetId } });
+      await tx.auditLog.deleteMany({ where: { actorId: targetId } });
+
+      await tx.user.delete({ where: { id: targetId } });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.id,
+          targetId: actor.id,
+          action: AuditAction.USER_DISABLED,
+        },
+      });
+    });
+
+    return { message: 'Usuario borrado correctamente.' };
+  }
+
   async updateScopes(
     actor: AuthenticatedUser,
     targetId: string,

@@ -19,6 +19,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
 import {
+  UpConfirmModal,
   UpEmptyState,
   UpErrorState,
   UpSkeleton,
@@ -46,6 +47,7 @@ function passwordPolicyValidator(
     ReactiveFormsModule,
     PaginatedControls,
     CatalogTab,
+    UpConfirmModal,
     UpEmptyState,
     UpErrorState,
     UpSkeleton,
@@ -74,6 +76,8 @@ export class UsersPage implements OnInit {
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly togglingId = signal<string | null>(null);
+  readonly userToDelete = signal<AuthUser | null>(null);
+  readonly deletingId = signal<string | null>(null);
   readonly error = signal('');
   readonly success = signal('');
 
@@ -459,6 +463,56 @@ export class UsersPage implements OnInit {
         );
       },
     });
+  }
+
+  confirmDelete(user: AuthUser): void {
+    this.userToDelete.set(user);
+    this.error.set('');
+    this.success.set('');
+  }
+
+  cancelDelete(): void {
+    this.userToDelete.set(null);
+  }
+
+  executeDelete(): void {
+    const user = this.userToDelete();
+    if (!user || this.deletingId()) {
+      return;
+    }
+
+    this.deletingId.set(user.id);
+    this.error.set('');
+    this.success.set('');
+
+    this.usersApi.deleteUser(user.id).subscribe({
+      next: () => {
+        this.users.update((list) => list.filter((item) => item.id !== user.id));
+        this.deletingId.set(null);
+        this.userToDelete.set(null);
+        this.total.update((t) => Math.max(0, t - 1));
+        this.success.set(`Usuario "${user.fullName}" eliminado correctamente.`);
+      },
+      error: (err: unknown) => {
+        this.deletingId.set(null);
+        this.userToDelete.set(null);
+        this.error.set(
+          this.extractErrorMessage(err, 'No se pudo eliminar el usuario.'),
+        );
+      },
+    });
+  }
+
+  downloadUsersTemplate(): void {
+    const content =
+      '\uFEFFfullName,email,code,role,career\r\nJuan Pérez,juan.perez@gmail.com,EST-101,STUDENT,Ingeniería de Sistemas\r\nMaría Gómez,maria.gomez@gmail.com,EST-102,STUDENT,Administración de Empresas\r\n';
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'plantilla-usuarios.csv';
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   private syncCareerValidator(role: Role): void {

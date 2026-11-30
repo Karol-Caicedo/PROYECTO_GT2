@@ -63,6 +63,7 @@ describe('UsersPage', () => {
       ),
       listCareers: vi.fn(() => of(CAREERS)),
       createUser: vi.fn(() => of(createdStudent)),
+      deleteUser: vi.fn(() => of({ message: 'ok' })),
       updateUser: vi.fn(() =>
         of({ ...INITIAL_USERS[0], fullName: 'Ana Editada' }),
       ),
@@ -110,12 +111,11 @@ describe('UsersPage', () => {
       expect.objectContaining({ fullName: 'Ana Editada' }),
     );
 
-    // Deshabilitar
-    component.toggleStatus(INITIAL_USERS[0]);
-    expect(apiMock.updateUserStatus).toHaveBeenCalledWith(
-      INITIAL_USERS[0].id,
-      'DISABLED',
-    );
+    // Eliminar
+    component.confirmDelete(INITIAL_USERS[0]);
+    expect(component.userToDelete()).toBe(INITIAL_USERS[0]);
+    component.executeDelete();
+    expect(apiMock.deleteUser).toHaveBeenCalledWith(INITIAL_USERS[0].id);
   });
 
   it('previsualiza y confirma importación CSV en dos pasos', async () => {

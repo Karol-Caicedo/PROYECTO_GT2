@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -256,6 +257,60 @@ export class UsersController {
     @Body() dto: UpdateUserStatusDto,
   ): Promise<AuthUser> {
     return this.usersService.updateStatus(actor, targetId, dto);
+  }
+
+  @Delete(':id')
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
+  @ApiHeader({
+    name: 'X-CSRF-Token',
+    required: true,
+    description: 'Token CSRF obtenido desde GET /api/auth/csrf',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'Identificador UUID del usuario',
+    format: 'uuid',
+  })
+  @ApiOperation({
+    summary: 'Borrar un usuario',
+    description:
+      'Elimina permanentemente una cuenta de usuario y sus datos asociados.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Usuario borrado correctamente',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Identificador inválido',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Sesión ausente, vencida o inválida',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Sin permisos o token CSRF inválido',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Usuario no encontrado',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Operación no permitida por las salvaguardas',
+    type: ErrorResponseDto,
+  })
+  delete(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id', USER_ID_PIPE) targetId: string,
+  ): Promise<{ message: string }> {
+    return this.usersService.delete(actor, targetId);
   }
 
   @Patch(':id/scopes')

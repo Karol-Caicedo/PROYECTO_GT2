@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { signal } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminStatsApiService } from '../../../core/admin-stats/admin-stats.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { AdminDashboardPage } from './dashboard-page';
@@ -41,6 +43,12 @@ describe('AdminDashboardPage', () => {
     await TestBed.configureTestingModule({
       imports: [AdminDashboardPage],
       providers: [
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: signal({ id: 'u1', role: 'SUPER_ADMIN', email: 'admin@up.edu.co' }),
+          },
+        },
         { provide: AdminStatsApiService, useValue: { getStats } },
         {
           provide: UsersApiService,

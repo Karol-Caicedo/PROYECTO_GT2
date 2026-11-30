@@ -9,6 +9,7 @@ import { HealthController } from '../src/health/health.controller.js';
 import { HealthService } from '../src/health/health.service.js';
 import { UsersController } from '../src/users/users.controller.js';
 import { UsersService } from '../src/users/users.service.js';
+import { CsvImportService } from '../src/users/csv-import.service.js';
 
 process.env.NODE_ENV ??= 'test';
 process.env.SWAGGER_ENABLED = 'true';
@@ -25,6 +26,7 @@ async function main(): Promise<void> {
       { provide: AppService, useValue: {} },
       { provide: AuthService, useValue: {} },
       { provide: UsersService, useValue: {} },
+      { provide: CsvImportService, useValue: {} },
       { provide: HealthService, useValue: {} },
     ],
   }).compile();
