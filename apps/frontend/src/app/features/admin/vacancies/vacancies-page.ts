@@ -8,6 +8,7 @@ import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
 import {
+  UpConfirmModal,
   UpEmptyState,
   UpErrorState,
   UpSkeleton,
@@ -19,6 +20,7 @@ import {
   imports: [
     ReactiveFormsModule,
     PaginatedControls,
+    UpConfirmModal,
     UpEmptyState,
     UpErrorState,
     UpSkeleton,
@@ -46,6 +48,8 @@ export class VacanciesPage implements OnInit {
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly archivingId = signal<string | null>(null);
+  readonly vacancyToDelete = signal<VacancySummary | null>(null);
+  readonly deletingId = signal<string | null>(null);
   readonly formOpen = signal(false);
   readonly editingVacancy = signal<VacancySummary | null>(null);
   readonly error = signal('');
@@ -307,6 +311,42 @@ export class VacanciesPage implements OnInit {
       error: (err: unknown) => {
         this.archivingId.set(null);
         this.error.set(this.extractError(err, 'No se pudo archivar la vacante.'));
+      },
+    });
+  }
+
+  confirmDelete(vacancy: VacancySummary): void {
+    this.vacancyToDelete.set(vacancy);
+    this.error.set('');
+    this.success.set('');
+  }
+
+  cancelDelete(): void {
+    this.vacancyToDelete.set(null);
+  }
+
+  executeDelete(): void {
+    const vacancy = this.vacancyToDelete();
+    if (!vacancy || this.deletingId()) {
+      return;
+    }
+
+    this.deletingId.set(vacancy.id);
+    this.error.set('');
+    this.success.set('');
+
+    this.vacanciesApi.deleteVacancy(vacancy.id).subscribe({
+      next: () => {
+        this.vacancies.update((list) => list.filter((v) => v.id !== vacancy.id));
+        this.deletingId.set(null);
+        this.vacancyToDelete.set(null);
+        this.total.update((t) => Math.max(0, t - 1));
+        this.success.set(`Vacante "${vacancy.companyName}" eliminada correctamente.`);
+      },
+      error: (err: unknown) => {
+        this.deletingId.set(null);
+        this.vacancyToDelete.set(null);
+        this.error.set(this.extractError(err, 'No se pudo eliminar la vacante.'));
       },
     });
   }

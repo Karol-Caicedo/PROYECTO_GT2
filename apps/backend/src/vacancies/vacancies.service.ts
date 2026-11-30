@@ -242,4 +242,38 @@ export class VacanciesService {
 
     return toVacancySummary(archived);
   }
+
+  async delete(
+    actor: AuthenticatedUser,
+    vacancyId: string,
+  ): Promise<{ message: string }> {
+    await this.prisma.$transaction(async (tx) => {
+      const scope = await this.scopeService.resolveScope(actor, tx);
+      await this.scopeService.assertVacancyInScope(scope, vacancyId, tx);
+
+      const applications = await tx.application.findMany({
+        where: { vacancyId },
+        select: { id: true },
+      });
+
+      for (const app of applications) {
+        await tx.applicationEvent.deleteMany({
+          where: { applicationId: app.id },
+        });
+        await tx.document.deleteMany({
+          where: { applicationId: app.id },
+        });
+      }
+
+      await tx.application.deleteMany({
+        where: { vacancyId },
+      });
+
+      await tx.vacancy.delete({
+        where: { id: vacancyId },
+      });
+    });
+
+    return { message: 'Vacante eliminada correctamente.' };
+  }
 }

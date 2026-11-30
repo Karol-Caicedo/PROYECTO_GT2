@@ -412,13 +412,15 @@
 
   @if (userToDelete(); as user) {
     <up-confirm-modal
+      [open]="true"
       title="Eliminar usuario"
       [message]="'¿Estás seguro de que deseas eliminar permanentemente a ' + user.fullName + ' (' + user.email + ')? Esta acción no se puede deshacer.'"
       confirmLabel="Eliminar usuario"
       cancelLabel="Cancelar"
       [danger]="true"
+      [busy]="deletingId() !== null"
       (confirm)="executeDelete()"
-      (cancel)="cancelDelete()"
+      (closed)="cancelDelete()"
     />
   }
 </section>

@@ -71,6 +71,7 @@ describe('VacanciesPage', () => {
           archivedAt: '2026-11-29T12:00:00.000Z',
         }),
       ),
+      deleteVacancy: vi.fn(() => of({ message: 'Vacante eliminada' })),
     };
 
     await TestBed.configureTestingModule({
@@ -121,6 +122,11 @@ describe('VacanciesPage', () => {
 
     component.archive(INITIAL_VACANCIES[0]);
     expect(apiMock.archiveVacancy).toHaveBeenCalledWith(INITIAL_VACANCIES[0].id);
+
+    component.confirmDelete(INITIAL_VACANCIES[0]);
+    expect(component.vacancyToDelete()).toBe(INITIAL_VACANCIES[0]);
+    component.executeDelete();
+    expect(apiMock.deleteVacancy).toHaveBeenCalledWith(INITIAL_VACANCIES[0].id);
   });
 
   it('preselecciona y bloquea carrera cuando es CAREER_ADMIN de una sola carrera', async () => {

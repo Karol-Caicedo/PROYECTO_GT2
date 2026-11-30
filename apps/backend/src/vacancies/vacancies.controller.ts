@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -220,5 +221,54 @@ export class VacanciesController {
     @Param('id', VACANCY_ID_PIPE) vacancyId: string,
   ): Promise<VacancySummary> {
     return this.vacanciesService.archive(actor, vacancyId);
+  }
+
+  @Delete(':id')
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
+  @ApiHeader({
+    name: 'X-CSRF-Token',
+    required: true,
+    description: 'Token CSRF obtenido desde GET /api/auth/csrf',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'Identificador UUID de la vacante',
+    format: 'uuid',
+  })
+  @ApiOperation({
+    summary: 'Eliminar vacante',
+    description:
+      'Elimina permanentemente una vacante y sus postulaciones asociadas.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Vacante eliminada correctamente',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Identificador inválido',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Sesión ausente, vencida o inválida',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Sin permisos o token CSRF inválido',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Vacante no encontrada',
+    type: ErrorResponseDto,
+  })
+  delete(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id', VACANCY_ID_PIPE) vacancyId: string,
+  ): Promise<{ message: string }> {
+    return this.vacanciesService.delete(actor, vacancyId);
   }
 }

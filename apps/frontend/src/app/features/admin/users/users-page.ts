@@ -504,8 +504,13 @@ export class UsersPage implements OnInit {
   }
 
   downloadUsersTemplate(): void {
+    const availableCareers = this.careers();
+    const career1 = availableCareers[0]?.name ?? 'Ingeniería de Sistemas';
+    const career2 = availableCareers[1]?.name ?? career1;
     const content =
-      '\uFEFFfullName,email,code,role,career\r\nJuan Pérez,juan.perez@gmail.com,EST-101,STUDENT,Ingeniería de Sistemas\r\nMaría Gómez,maria.gomez@gmail.com,EST-102,STUDENT,Administración de Empresas\r\n';
+      `\uFEFFfullName,email,code,role,career\r\n` +
+      `Juan Pérez,juan.perez@gmail.com,EST-101,STUDENT,${career1}\r\n` +
+      `María Gómez,maria.gomez@gmail.com,EST-102,STUDENT,${career2}\r\n`;
     const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

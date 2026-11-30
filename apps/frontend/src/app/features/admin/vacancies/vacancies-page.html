@@ -183,9 +183,31 @@
                 Archivar
               </button>
             }
+            <button
+              type="button"
+              class="btn btn--danger btn--small"
+              [disabled]="deletingId() === vacancy.id"
+              (click)="confirmDelete(vacancy)"
+            >
+              Eliminar
+            </button>
           </div>
         </article>
       }
     </div>
+  }
+
+  @if (vacancyToDelete(); as vacancy) {
+    <up-confirm-modal
+      [open]="true"
+      title="Eliminar vacante"
+      [message]="'¿Estás seguro de que deseas eliminar permanentemente la vacante de ' + vacancy.companyName + '? Esta acción no se puede deshacer y eliminará sus postulaciones asociadas.'"
+      confirmLabel="Eliminar vacante"
+      cancelLabel="Cancelar"
+      [danger]="true"
+      [busy]="deletingId() !== null"
+      (confirm)="executeDelete()"
+      (closed)="cancelDelete()"
+    />
   }
 </section>

@@ -66,6 +66,10 @@ export class VacanciesApiService {
     );
   }
 
+  deleteVacancy(id: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.baseUrl}/vacancies/${id}`);
+  }
+
   getDocumentUrl(documentId: string, download = false): string {
     return download
       ? `${this.baseUrl}/documents/${documentId}?download=true`
