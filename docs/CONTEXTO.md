@@ -1,7 +1,7 @@
 # Contexto real del proyecto
 
-- **Rama activa:** `main` (con `respaldo-pre-mejoras` en el punto inicial de mejoras).
-- **Última mejora aprobada:** M7 — Dashboard de estadísticas administrativas (pendiente M8).
+- **Rama activa:** `main` (con `respaldo-pre-mejoras` en el punto inicial de mejoras y tags `mejora-1-ok` .. `mejora-8-ok`).
+- **Última mejora aprobada:** M8 — Documentación operativa de pre-producción y ADR 0009 (Fase 7 completa: M1, M4, M5, M2, M3, M6, M7, M8).
 - **Estado de la base de datos:** PostgreSQL local con 10 migraciones aplicadas (`init`, `user_status_careers_audit`, `add_bootstrap_audit_actions`, `domain_v3`, `m1_pagination_indexes`, `m4_event_reason`, `m5_vacancy_close_slots`, `m2_notifications_outbox`, `m3_users_imported_audit`, `m6_export_audit`).
 - **Conteo de pruebas verificado:**
   - Backend unitarias (`vitest run`): 17 archivos, 48 pruebas pasando.
@@ -15,3 +15,4 @@
   - **M3:** Importación CSV en 2 pasos (`preview` y `confirm`) con `csv-parse`, `INVITE_TOKEN_TTL_HOURS=72`, cola Outbox `USER_INVITE`, `AuditLog USERS_IMPORTED` y UI en `USUARIOS`.
   - **M6:** Exportación CSV (BOM UTF-8) y XLSX (`exceljs`) en `GET /api/applications/export` con neutralización de fórmulas, `Cache-Control: no-store`, `AuditLog EXPORT_PERFORMED` y botones en vistas admin.
   - **M7:** Endpoint `GET /api/admin/stats` con agregaciones SQL y dashboard `/admin/inicio` por defecto para `ADMIN` (conservando los 6 ítems del menú).
+  - **M8:** `docs/adr/0009-estrategia-almacenamiento-produccion.md` y `docs/operacion/pre-produccion.md`.
