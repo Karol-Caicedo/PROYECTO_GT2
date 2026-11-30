@@ -5,10 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { AuthUser } from '@up/shared';
+import type { AuthUser, PaginatedResponse } from '@up/shared';
 import { Prisma } from '../generated/prisma/client.js';
 import { AuditAction, Role, UserStatus } from '../generated/prisma/enums.js';
 import { toAuthenticatedUser } from '../common/auth/authenticated-user.js';
+import {
+  normalizePagination,
+  toPaginatedResponse,
+} from '../common/dto/pagination.dto.js';
 import { PasswordService } from '../common/security/password.service.js';
 import type { AppConfiguration } from '../config/configuration.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -27,8 +31,9 @@ export class UsersService {
     private readonly passwordService: PasswordService,
   ) {}
 
-  async findAll(query: ListUsersQueryDto): Promise<AuthUser[]> {
+  async findAll(query: ListUsersQueryDto): Promise<PaginatedResponse<AuthUser>> {
     const where: Prisma.UserWhereInput = {};
+    const searchTerm = query.q || query.search;
 
     if (query.role) {
       where.role = query.role;
@@ -38,21 +43,36 @@ export class UsersService {
       where.status = query.status;
     }
 
-    if (query.search) {
+    if (searchTerm) {
       where.OR = [
-        { fullName: { contains: query.search, mode: 'insensitive' } },
-        { email: { contains: query.search, mode: 'insensitive' } },
-        { code: { contains: query.search, mode: 'insensitive' } },
+        { fullName: { contains: searchTerm, mode: 'insensitive' } },
+        { email: { contains: searchTerm, mode: 'insensitive' } },
+        { code: { contains: searchTerm, mode: 'insensitive' } },
       ];
     }
 
-    const users = await this.prisma.user.findMany({
-      where,
-      include: { student: { include: { career: true } } },
-      orderBy: [{ createdAt: 'desc' }],
-    });
+    const { page, pageSize, skip, take } = normalizePagination(
+      query.page,
+      query.pageSize,
+    );
 
-    return users.map((user) => toAuthUser(toAuthenticatedUser(user)));
+    const [users, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        include: { student: { include: { career: true } } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        skip,
+        take,
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    return toPaginatedResponse(
+      users.map((user) => toAuthUser(toAuthenticatedUser(user))),
+      page,
+      pageSize,
+      total,
+    );
   }
 
   async create(dto: CreateUserDto): Promise<AuthUser> {

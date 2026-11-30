@@ -155,8 +155,12 @@ describe('Applications Flow (e2e)', () => {
       .get('/api/applications')
       .query({ view: 'UNREVIEWED' })
       .expect(200);
-    const idx2 = unreviewedAll.body.findIndex((a: { id: string }) => a.id === app2Id);
-    const idx1 = unreviewedAll.body.findIndex((a: { id: string }) => a.id === app1Id);
+    const idx2 = unreviewedAll.body.items.findIndex(
+      (a: { id: string }) => a.id === app2Id,
+    );
+    const idx1 = unreviewedAll.body.items.findIndex(
+      (a: { id: string }) => a.id === app1Id,
+    );
     expect(idx2).toBeGreaterThanOrEqual(0);
     expect(idx1).toBeGreaterThan(idx2);
 
@@ -165,10 +169,10 @@ describe('Applications Flow (e2e)', () => {
       .query({ view: 'UNREVIEWED', careerId: s1CareerId })
       .expect(200);
     expect(
-      unreviewedCareer1.body.some((a: { id: string }) => a.id === app1Id),
+      unreviewedCareer1.body.items.some((a: { id: string }) => a.id === app1Id),
     ).toBe(true);
     expect(
-      unreviewedCareer1.body.some((a: { id: string }) => a.id === app2Id),
+      unreviewedCareer1.body.items.some((a: { id: string }) => a.id === app2Id),
     ).toBe(false);
 
     // Admin marca app2 como NOT_MET -> sale de listas del admin, queda en historial de Student 2
@@ -183,7 +187,9 @@ describe('Applications Flow (e2e)', () => {
       .query({ view: 'UNREVIEWED' })
       .expect(200);
     expect(
-      unreviewedAfterNotMet.body.some((a: { id: string }) => a.id === app2Id),
+      unreviewedAfterNotMet.body.items.some(
+        (a: { id: string }) => a.id === app2Id,
+      ),
     ).toBe(false);
 
     // Vacante v1 ya no se ofrece a Student 2
@@ -205,7 +211,9 @@ describe('Applications Flow (e2e)', () => {
       .get('/api/applications')
       .query({ view: 'MET' })
       .expect(200);
-    expect(metList.body.some((a: { id: string }) => a.id === app1Id)).toBe(true);
+    expect(metList.body.items.some((a: { id: string }) => a.id === app1Id)).toBe(
+      true,
+    );
 
     // Admin aprueba app1 -> pasa a APPROVED y activa bloqueo de selección vigente
     await adminAgent
@@ -218,9 +226,9 @@ describe('Applications Flow (e2e)', () => {
       .get('/api/applications')
       .query({ view: 'APPROVED' })
       .expect(200);
-    expect(approvedList.body.some((a: { id: string }) => a.id === app1Id)).toBe(
-      true,
-    );
+    expect(
+      approvedList.body.items.some((a: { id: string }) => a.id === app1Id),
+    ).toBe(true);
 
     const s1AvailableLocked = await student1Agent
       .get('/api/applications/available')
@@ -271,7 +279,9 @@ describe('Applications Flow (e2e)', () => {
     const history = await student1Agent
       .get('/api/applications/mine')
       .expect(200);
-    const app1History = history.body.find((a: { id: string }) => a.id === app1Id);
+    const app1History = history.body.items.find(
+      (a: { id: string }) => a.id === app1Id,
+    );
     expect(app1History.status).toBe('REJECTED');
     expect(app1History.events.map((e: { toStatus: string }) => e.toStatus)).toEqual([
       'PENDING',

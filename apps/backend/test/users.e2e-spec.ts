@@ -174,10 +174,12 @@ describe('Users & Careers (e2e)', () => {
     // Lista filtrando por búsqueda
     const listRes = await adminAgent
       .get('/api/users')
-      .query({ search: `EST-${suffix}` })
+      .query({ q: `EST-${suffix}` })
       .expect(200);
-    expect(listRes.body.some((u: { id: string }) => u.id === createdStudent.body.id)).toBe(
-      true,
-    );
+    expect(
+      listRes.body.items.some(
+        (u: { id: string }) => u.id === createdStudent.body.id,
+      ),
+    ).toBe(true);
   });
 });

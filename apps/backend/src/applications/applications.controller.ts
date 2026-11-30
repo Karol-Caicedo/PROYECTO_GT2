@@ -25,6 +25,7 @@ import {
 import type {
   ApplicationSummary,
   AvailableVacanciesResponse,
+  PaginatedResponse,
 } from '@up/shared';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
@@ -42,6 +43,7 @@ import {
   CreateApplicationDto,
   ListApplicationsQueryDto,
   ListMyApplicationsQueryDto,
+  PaginatedApplicationsDto,
   ReviewCriteriaDto,
   UpdateApplicationStatusDto,
 } from './dto/application.dto.js';
@@ -95,8 +97,8 @@ export class ApplicationsController {
   })
   @ApiResponse({
     status: 200,
-    description: 'Historial completo del estudiante',
-    type: [ApplicationSummaryDto],
+    description: 'Historial paginado del estudiante',
+    type: PaginatedApplicationsDto,
   })
   @ApiResponse({
     status: 401,
@@ -111,8 +113,13 @@ export class ApplicationsController {
   findMine(
     @CurrentUser() actor: AuthenticatedUser,
     @Query() query: ListMyApplicationsQueryDto,
-  ): Promise<ApplicationSummary[]> {
-    return this.applicationsService.findMine(actor.id, query.careerId);
+  ): Promise<PaginatedResponse<ApplicationSummary>> {
+    return this.applicationsService.findMine(actor.id, {
+      careerId: query.careerId,
+      page: query.page,
+      pageSize: query.pageSize,
+      q: query.q,
+    });
   }
 
   @Post()
@@ -204,8 +211,8 @@ export class ApplicationsController {
   })
   @ApiResponse({
     status: 200,
-    description: 'Listado de postulaciones',
-    type: [ApplicationSummaryDto],
+    description: 'Listado paginado de postulaciones',
+    type: PaginatedApplicationsDto,
   })
   @ApiResponse({
     status: 401,
@@ -219,8 +226,13 @@ export class ApplicationsController {
   })
   findForAdmin(
     @Query() query: ListApplicationsQueryDto,
-  ): Promise<ApplicationSummary[]> {
-    return this.applicationsService.findForAdmin(query.view, query.careerId);
+  ): Promise<PaginatedResponse<ApplicationSummary>> {
+    return this.applicationsService.findForAdmin(query.view, {
+      careerId: query.careerId,
+      page: query.page,
+      pageSize: query.pageSize,
+      q: query.q,
+    });
   }
 
   @Patch(':id/criteria')

@@ -5,6 +5,7 @@ import {
   type OutgoingEmailAttachmentSummary,
   type OutgoingEmailStatus,
   type OutgoingEmailSummary,
+  type PaginatedResponse,
   type SmtpConnectionStateResponse,
   type SmtpConnectionSummary,
   type SmtpPreset,
@@ -23,6 +24,10 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import {
+  PaginatedMetaDto,
+  PaginationQueryDto,
+} from '../../common/dto/pagination.dto.js';
 
 function trimString(value: unknown): unknown {
   return typeof value === 'string' ? value.trim() : value;
@@ -229,4 +234,14 @@ export class OutgoingEmailSummaryDto implements OutgoingEmailSummary {
 
   @ApiProperty({ type: [OutgoingEmailAttachmentSummaryDto] })
   attachments!: OutgoingEmailAttachmentSummaryDto[];
+}
+
+export class ListOutboxQueryDto extends PaginationQueryDto {}
+
+export class PaginatedOutboxDto
+  extends PaginatedMetaDto
+  implements PaginatedResponse<OutgoingEmailSummary>
+{
+  @ApiProperty({ type: [OutgoingEmailSummaryDto] })
+  items!: OutgoingEmailSummaryDto[];
 }

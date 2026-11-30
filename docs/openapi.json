@@ -366,14 +366,11 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Listado de usuarios",
+            "description": "Listado paginado de usuarios",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AuthUserDto"
-                  }
+                  "$ref": "#/components/schemas/PaginatedUsersDto"
                 }
               }
             }
@@ -939,6 +936,35 @@
         },
         "required": [
           "message"
+        ]
+      },
+      "PaginatedUsersDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuthUserDto"
+            }
+          }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "total",
+          "items"
         ]
       },
       "HealthStatusDto": {

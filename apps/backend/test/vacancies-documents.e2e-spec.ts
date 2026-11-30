@@ -113,7 +113,7 @@ describe('Vacancies & Documents (e2e)', () => {
       .get('/api/vacancies')
       .expect(200);
     expect(
-      studentListBefore.body.some(
+      studentListBefore.body.items.some(
         (v: { id: string }) => v.id === createdVacancyId,
       ),
     ).toBe(true);
@@ -131,7 +131,7 @@ describe('Vacancies & Documents (e2e)', () => {
       .get('/api/vacancies?includeArchived=true')
       .expect(200);
     expect(
-      studentListAfter.body.some(
+      studentListAfter.body.items.some(
         (v: { id: string }) => v.id === createdVacancyId,
       ),
     ).toBe(false);
@@ -141,7 +141,7 @@ describe('Vacancies & Documents (e2e)', () => {
       .get('/api/vacancies?includeArchived=true')
       .expect(200);
     expect(
-      adminList.body.some((v: { id: string }) => v.id === createdVacancyId),
+      adminList.body.items.some((v: { id: string }) => v.id === createdVacancyId),
     ).toBe(true);
   });
 

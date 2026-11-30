@@ -1,9 +1,21 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { ROLES, USER_STATUSES, type Role, type UserStatus } from '@up/shared';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ROLES,
+  USER_STATUSES,
+  type AuthUser,
+  type PaginatedResponse,
+  type Role,
+  type UserStatus,
+} from '@up/shared';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { AuthUserDto } from '../../auth/dto/auth-response.dto.js';
+import {
+  PaginatedMetaDto,
+  PaginationQueryDto,
+} from '../../common/dto/pagination.dto.js';
 
-export class ListUsersQueryDto {
+export class ListUsersQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: ROLES, enumName: 'Role' })
   @IsOptional()
   @IsIn(ROLES, { message: 'El rol debe ser ADMIN o STUDENT.' })
@@ -16,7 +28,7 @@ export class ListUsersQueryDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: 'Búsqueda por nombre, correo o código',
+    description: 'Alias heredado de q',
     maxLength: 100,
   })
   @IsOptional()
@@ -24,4 +36,12 @@ export class ListUsersQueryDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+}
+
+export class PaginatedUsersDto
+  extends PaginatedMetaDto
+  implements PaginatedResponse<AuthUser>
+{
+  @ApiProperty({ type: [AuthUserDto] })
+  items!: AuthUserDto[];
 }

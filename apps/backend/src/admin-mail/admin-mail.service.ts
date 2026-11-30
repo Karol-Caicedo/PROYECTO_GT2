@@ -6,10 +6,15 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type {
   OutgoingEmailSummary,
+  PaginatedResponse,
   SmtpConnectionStateResponse,
   SmtpConnectionSummary,
 } from '@up/shared';
 import nodemailer from 'nodemailer';
+import {
+  normalizePagination,
+  toPaginatedResponse,
+} from '../common/dto/pagination.dto.js';
 import type { AppConfiguration } from '../config/configuration.js';
 import { Prisma } from '../generated/prisma/client.js';
 import {
@@ -292,28 +297,58 @@ export class AdminMailService {
     return { message: 'Conexión SMTP eliminada correctamente.' };
   }
 
-  async listOutbox(userId: string): Promise<OutgoingEmailSummary[]> {
-    const rows = await this.prisma.outgoingEmail.findMany({
-      where: { senderUserId: userId },
-      include: {
-        attachments: {
-          orderBy: { createdAt: 'asc' },
-          select: { id: true, fileName: true, sizeBytes: true },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+  async listOutbox(
+    userId: string,
+    options: { page?: number; pageSize?: number; q?: string } = {},
+  ): Promise<PaginatedResponse<OutgoingEmailSummary>> {
+    const where: Prisma.OutgoingEmailWhereInput = {
+      senderUserId: userId,
+      ...(options.q
+        ? {
+            OR: [
+              { subject: { contains: options.q, mode: 'insensitive' } },
+              { body: { contains: options.q, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
 
-    return rows.map((row) => ({
-      id: row.id,
-      recipients: row.recipients,
-      subject: row.subject,
-      body: row.body,
-      status: row.status,
-      errorMessage: row.errorMessage,
-      createdAt: row.createdAt.toISOString(),
-      attachments: row.attachments,
-    }));
+    const { page, pageSize, skip, take } = normalizePagination(
+      options.page,
+      options.pageSize,
+    );
+
+    const [rows, total] = await Promise.all([
+      this.prisma.outgoingEmail.findMany({
+        where,
+        include: {
+          attachments: {
+            orderBy: { createdAt: 'asc' },
+            select: { id: true, fileName: true, sizeBytes: true },
+          },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        skip,
+        take,
+      }),
+      this.prisma.outgoingEmail.count({ where }),
+    ]);
+
+    return toPaginatedResponse(
+      rows.map((row) => ({
+        id: row.id,
+        recipients: row.recipients,
+        subject: row.subject,
+        body: row.body,
+        status: row.status,
+        errorMessage: row.errorMessage,
+        createdAt: row.createdAt.toISOString(),
+        attachments: row.attachments,
+      })),
+      page,
+      pageSize,
+      total,
+    );
   }
 
   async sendMail(

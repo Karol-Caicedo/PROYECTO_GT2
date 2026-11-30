@@ -10,6 +10,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
@@ -28,6 +29,7 @@ import { Throttle } from '@nestjs/throttler';
 import type {
   MessageResponse,
   OutgoingEmailSummary,
+  PaginatedResponse,
   SmtpConnectionStateResponse,
 } from '@up/shared';
 import { MessageResponseDto } from '../auth/dto/auth-response.dto.js';
@@ -42,7 +44,9 @@ import {
   type UploadedAttachmentFile,
 } from './admin-mail.service.js';
 import {
+  ListOutboxQueryDto,
   OutgoingEmailSummaryDto,
+  PaginatedOutboxDto,
   SendAdminMailDto,
   SmtpConnectionStateResponseDto,
   UpsertSmtpConnectionDto,
@@ -210,8 +214,8 @@ export class AdminMailController {
   })
   @ApiResponse({
     status: 200,
-    description: 'Historial de envíos del administrador',
-    type: [OutgoingEmailSummaryDto],
+    description: 'Historial paginado de envíos del administrador',
+    type: PaginatedOutboxDto,
   })
   @ApiResponse({
     status: 401,
@@ -225,8 +229,13 @@ export class AdminMailController {
   })
   listOutbox(
     @CurrentUser() actor: AuthenticatedUser,
-  ): Promise<OutgoingEmailSummary[]> {
-    return this.adminMailService.listOutbox(actor.id);
+    @Query() query: ListOutboxQueryDto,
+  ): Promise<PaginatedResponse<OutgoingEmailSummary>> {
+    return this.adminMailService.listOutbox(actor.id, {
+      page: query.page,
+      pageSize: query.pageSize,
+      q: query.q,
+    });
   }
 
   @Post('send')

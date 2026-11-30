@@ -9,8 +9,13 @@ import {
   type AdminApplicationView,
   type ApplicationSummary,
   type AvailableVacanciesResponse,
+  type PaginatedResponse,
   type VacancySummary,
 } from '@up/shared';
+import {
+  normalizePagination,
+  toPaginatedResponse,
+} from '../common/dto/pagination.dto.js';
 import { Prisma } from '../generated/prisma/client.js';
 import {
   ApplicationEventType,
@@ -344,8 +349,8 @@ export class ApplicationsService {
 
   async findMine(
     userId: string,
-    careerId?: string,
-  ): Promise<ApplicationSummary[]> {
+    options: { careerId?: string; page?: number; pageSize?: number; q?: string },
+  ): Promise<PaginatedResponse<ApplicationSummary>> {
     const student = await this.prisma.student.findUnique({
       where: { userId },
       select: { id: true },
@@ -355,25 +360,63 @@ export class ApplicationsService {
       throw new NotFoundException('Perfil de estudiante no encontrado.');
     }
 
-    const rows = await this.prisma.application.findMany({
-      where: {
-        studentId: student.id,
-        ...(careerId ? { student: { careerId } } : {}),
-      },
-      include: APPLICATION_INCLUDE,
-      orderBy: [{ average: 'desc' }, { createdAt: 'desc' }],
-    });
+    const where: Prisma.ApplicationWhereInput = {
+      studentId: student.id,
+      ...(options.careerId ? { student: { careerId: options.careerId } } : {}),
+      ...(options.q
+        ? {
+            vacancy: {
+              OR: [
+                { companyName: { contains: options.q, mode: 'insensitive' } },
+                { description: { contains: options.q, mode: 'insensitive' } },
+              ],
+            },
+          }
+        : {}),
+    };
 
-    return rows.map(toApplicationSummary);
+    const { page, pageSize, skip, take } = normalizePagination(
+      options.page,
+      options.pageSize,
+    );
+
+    const [rows, total] = await Promise.all([
+      this.prisma.application.findMany({
+        where,
+        include: APPLICATION_INCLUDE,
+        orderBy: [{ average: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        skip,
+        take,
+      }),
+      this.prisma.application.count({ where }),
+    ]);
+
+    return toPaginatedResponse(
+      rows.map(toApplicationSummary),
+      page,
+      pageSize,
+      total,
+    );
   }
 
   async findForAdmin(
     view: AdminApplicationView,
-    careerId?: string,
-  ): Promise<ApplicationSummary[]> {
-    const where: Prisma.ApplicationWhereInput = {
-      ...(careerId ? { student: { careerId } } : {}),
-    };
+    options: { careerId?: string; page?: number; pageSize?: number; q?: string },
+  ): Promise<PaginatedResponse<ApplicationSummary>> {
+    const where: Prisma.ApplicationWhereInput = {};
+
+    if (options.careerId) {
+      where.student = { careerId: options.careerId };
+    }
+
+    if (options.q) {
+      where.OR = [
+        { student: { user: { fullName: { contains: options.q, mode: 'insensitive' } } } },
+        { student: { user: { code: { contains: options.q, mode: 'insensitive' } } } },
+        { student: { user: { email: { contains: options.q, mode: 'insensitive' } } } },
+        { vacancy: { companyName: { contains: options.q, mode: 'insensitive' } } },
+      ];
+    }
 
     if (view === 'UNREVIEWED') {
       where.criteriaStatus = CriteriaStatus.UNREVIEWED;
@@ -385,13 +428,28 @@ export class ApplicationsService {
       where.status = ApplicationStatus.APPROVED;
     }
 
-    const rows = await this.prisma.application.findMany({
-      where,
-      include: APPLICATION_INCLUDE,
-      orderBy: [{ average: 'desc' }, { createdAt: 'desc' }],
-    });
+    const { page, pageSize, skip, take } = normalizePagination(
+      options.page,
+      options.pageSize,
+    );
 
-    return rows.map(toApplicationSummary);
+    const [rows, total] = await Promise.all([
+      this.prisma.application.findMany({
+        where,
+        include: APPLICATION_INCLUDE,
+        orderBy: [{ average: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        skip,
+        take,
+      }),
+      this.prisma.application.count({ where }),
+    ]);
+
+    return toPaginatedResponse(
+      rows.map(toApplicationSummary),
+      page,
+      pageSize,
+      total,
+    );
   }
 
   async reviewCriteria(

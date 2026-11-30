@@ -17,7 +17,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { AuthUser } from '@up/shared';
+import type { AuthUser, PaginatedResponse } from '@up/shared';
 import { Role } from '../generated/prisma/enums.js';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
@@ -25,7 +25,10 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { AuthUserDto } from '../auth/dto/auth-response.dto.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
-import { ListUsersQueryDto } from './dto/list-users-query.dto.js';
+import {
+  ListUsersQueryDto,
+  PaginatedUsersDto,
+} from './dto/list-users-query.dto.js';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UsersService } from './users.service.js';
@@ -51,8 +54,8 @@ export class UsersController {
   })
   @ApiResponse({
     status: 200,
-    description: 'Listado de usuarios',
-    type: [AuthUserDto],
+    description: 'Listado paginado de usuarios',
+    type: PaginatedUsersDto,
   })
   @ApiResponse({
     status: 401,
@@ -64,7 +67,9 @@ export class UsersController {
     description: 'Sin permisos de administrador',
     type: ErrorResponseDto,
   })
-  findAll(@Query() query: ListUsersQueryDto): Promise<AuthUser[]> {
+  findAll(
+    @Query() query: ListUsersQueryDto,
+  ): Promise<PaginatedResponse<AuthUser>> {
     return this.usersService.findAll(query);
   }
 

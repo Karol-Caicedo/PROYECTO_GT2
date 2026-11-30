@@ -14,6 +14,7 @@ import {
   type CriteriaStatus,
   type DocumentSummary,
   type DocumentType,
+  type PaginatedResponse,
   type ReviewCriteriaRequest,
   type UpdateApplicationStatusRequest,
 } from '@up/shared';
@@ -28,6 +29,10 @@ import {
   Min,
 } from 'class-validator';
 import { CareerSummaryDto } from '../../auth/dto/auth-response.dto.js';
+import {
+  PaginatedMetaDto,
+  PaginationQueryDto,
+} from '../../common/dto/pagination.dto.js';
 import { VacancySummaryDto } from '../../vacancies/dto/vacancy.dto.js';
 
 const ADMIN_VIEWS: readonly AdminApplicationView[] = [
@@ -52,7 +57,7 @@ export class CreateApplicationDto {
   average!: number;
 }
 
-export class ListApplicationsQueryDto {
+export class ListApplicationsQueryDto extends PaginationQueryDto {
   @ApiProperty({
     enum: ADMIN_VIEWS,
     enumName: 'AdminApplicationView',
@@ -68,7 +73,7 @@ export class ListApplicationsQueryDto {
   careerId?: string;
 }
 
-export class ListMyApplicationsQueryDto {
+export class ListMyApplicationsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ type: String, format: 'uuid' })
   @IsOptional()
   @Transform(({ value }) => (value === '' ? undefined : value))
@@ -206,4 +211,12 @@ export class AvailableVacanciesResponseDto implements AvailableVacanciesResponse
 
   @ApiProperty({ type: [VacancySummaryDto] })
   vacancies!: VacancySummaryDto[];
+}
+
+export class PaginatedApplicationsDto
+  extends PaginatedMetaDto
+  implements PaginatedResponse<ApplicationSummary>
+{
+  @ApiProperty({ type: [ApplicationSummaryDto] })
+  items!: ApplicationSummaryDto[];
 }

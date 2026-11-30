@@ -14,11 +14,10 @@ import {
   ApiHeader,
   ApiOperation,
   ApiParam,
-  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { VacancySummary } from '@up/shared';
+import type { PaginatedResponse, VacancySummary } from '@up/shared';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
@@ -26,6 +25,8 @@ import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { Role } from '../generated/prisma/enums.js';
 import {
   CreateVacancyDto,
+  ListVacanciesQueryDto,
+  PaginatedVacanciesDto,
   UpdateVacancyDto,
   VacancySummaryDto,
 } from './dto/vacancy.dto.js';
@@ -44,22 +45,15 @@ export class VacanciesController {
   constructor(private readonly vacanciesService: VacanciesService) {}
 
   @Get()
-  @ApiQuery({
-    name: 'includeArchived',
-    required: false,
-    type: Boolean,
-    description:
-      'Solo administradores: si es true incluye vacantes archivadas.',
-  })
   @ApiOperation({
     summary: 'Listar vacantes',
     description:
-      'Lista vacantes activas. Los administradores pueden incluir vacantes archivadas con includeArchived=true.',
+      'Lista vacantes paginadas con búsqueda opcional. Los administradores pueden incluir vacantes archivadas con includeArchived=true.',
   })
   @ApiResponse({
     status: 200,
-    description: 'Listado de vacantes',
-    type: [VacancySummaryDto],
+    description: 'Listado paginado de vacantes',
+    type: PaginatedVacanciesDto,
   })
   @ApiResponse({
     status: 401,
@@ -68,12 +62,17 @@ export class VacanciesController {
   })
   findAll(
     @CurrentUser() actor: AuthenticatedUser,
-    @Query('includeArchived') includeArchived?: string,
-  ): Promise<VacancySummary[]> {
+    @Query() query: ListVacanciesQueryDto,
+  ): Promise<PaginatedResponse<VacancySummary>> {
     const allowArchived =
       actor.role === Role.ADMIN &&
-      (includeArchived === 'true' || includeArchived === '1');
-    return this.vacanciesService.findAll(allowArchived);
+      (query.includeArchived === 'true' || query.includeArchived === '1');
+    return this.vacanciesService.findAll({
+      includeArchived: allowArchived,
+      page: query.page,
+      pageSize: query.pageSize,
+      q: query.q,
+    });
   }
 
   @Post()

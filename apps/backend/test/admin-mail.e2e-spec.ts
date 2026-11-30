@@ -199,7 +199,9 @@ describe('AdminMail SMTP (e2e)', () => {
       .get('/api/admin-mail/outbox')
       .expect(200);
     expect(
-      outboxAfter.body.some((e: { id: string }) => e.id === sendRes.body.id),
+      outboxAfter.body.items.some(
+        (e: { id: string }) => e.id === sendRes.body.id,
+      ),
     ).toBe(false);
 
     // Eliminar conexión

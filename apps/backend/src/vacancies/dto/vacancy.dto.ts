@@ -1,11 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type {
   CreateVacancyRequest,
+  PaginatedResponse,
   UpdateVacancyRequest,
   VacancySummary,
 } from '@up/shared';
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  PaginatedMetaDto,
+  PaginationQueryDto,
+} from '../../common/dto/pagination.dto.js';
 
 function trimString(value: unknown): unknown {
   return typeof value === 'string' ? value.trim() : value;
@@ -87,4 +92,23 @@ export class VacancySummaryDto implements VacancySummary {
 
   @ApiProperty({ type: String, format: 'date-time' })
   updatedAt!: string;
+}
+
+export class ListVacanciesQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'Solo administradores: si es true incluye vacantes archivadas.',
+  })
+  @IsOptional()
+  @IsString()
+  includeArchived?: string;
+}
+
+export class PaginatedVacanciesDto
+  extends PaginatedMetaDto
+  implements PaginatedResponse<VacancySummary>
+{
+  @ApiProperty({ type: [VacancySummaryDto] })
+  items!: VacancySummaryDto[];
 }

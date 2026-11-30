@@ -99,6 +99,8 @@ model User {
   @@index([role])
   @@index([status])
   @@index([disabledById])
+  @@index([createdAt(sort: Desc), id])
+  @@index([role, status, createdAt(sort: Desc), id])
 }
 
 model Career {
@@ -142,7 +144,7 @@ model Vacancy {
   createdBy    User?         @relation("VacancyCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   applications Application[]
 
-  @@index([isArchived, createdAt])
+  @@index([isArchived, createdAt(sort: Desc), id])
   @@index([createdById])
 }
 
@@ -171,6 +173,8 @@ model Application {
   @@index([vacancyId, criteriaStatus, status])
   @@index([studentId, status])
   @@index([average])
+  @@index([criteriaStatus, status, average(sort: Desc), createdAt(sort: Desc), id])
+  @@index([studentId, average(sort: Desc), createdAt(sort: Desc), id])
 }
 
 model ApplicationEvent {
@@ -238,7 +242,7 @@ model OutgoingEmail {
   senderUser  User                      @relation(fields: [senderUserId], references: [id], onDelete: Restrict)
   attachments OutgoingEmailAttachment[]
 
-  @@index([senderUserId, createdAt])
+  @@index([senderUserId, createdAt(sort: Desc), id])
 }
 
 model OutgoingEmailAttachment {
