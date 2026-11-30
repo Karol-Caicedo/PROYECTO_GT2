@@ -1,15 +1,12 @@
 # Contexto real del proyecto
 
-- **Rama activa:** `feat/fases-2-a-5` (creada desde `main` tras fusionar el PR #1).
-- **Última fase aprobada:** Fase 5 (esperando decisión del usuario para Fase 6 de hardening).
-- **Estado de la base de datos:** PostgreSQL local con 4 migraciones aplicadas (`init`, `user_status_careers_audit`, `add_bootstrap_audit_actions`, `domain_v3`). El seed demo solo se ejecuta con `NODE_ENV=development`.
+- **Rama activa:** `main` (con `respaldo-pre-mejoras` en el punto inicial de mejoras).
+- **Última mejora aprobada:** M1 — Paginación y búsqueda en los listados (pendiente M4, M5, M2, M3, M6, M7, M8).
+- **Estado de la base de datos:** PostgreSQL local con 5 migraciones aplicadas (`init`, `user_status_careers_audit`, `add_bootstrap_audit_actions`, `domain_v3`, `m1_pagination_indexes`).
 - **Conteo de pruebas verificado:**
-  - Backend unitarias (`vitest run`): 10 archivos, 31 pruebas pasando.
-  - Frontend unitarias (`ng test --watch=false`): 13 archivos, 23 pruebas pasando.
-  - Backend e2e (`vitest run --config ./vitest.config.e2e.ts` contra PostgreSQL): 10 archivos, 24 pruebas pasando.
-- **Estado de módulos y puertos:**
-  - `MailService` (Resend para recuperación de contraseña): implementado.
-  - `BootstrapAdminService`, `CareersModule`, `UsersModule`, `StorageService`, `DocumentsModule`, `VacanciesModule`, `ApplicationsModule`: implementados.
-  - `AdminMailModule` (`GET/PUT/DELETE /api/admin-mail/connection`, `POST /api/admin-mail/connection/verify`, `GET /api/admin-mail/outbox`, `POST /api/admin-mail/send`, `DELETE /api/admin-mail/outbox/:id`) con cifrado AES-256-GCM, protección SSRF (IPs privadas, DNS rebinding, puertos 465/587, TLS obligatorio), protección contra inyección de encabezados, rate limiting y auditoría: implementado.
-  - Frontend: todas las vistas v3 de Estudiante (2) y Administrador (6) implementadas y protegidas por rol.
-  - Fase 6 (hardening): pendiente de decisión del usuario.
+  - Backend unitarias (`vitest run`): 11 archivos, 33 pruebas pasando.
+  - Frontend unitarias (`ng test --watch=false`): 14 archivos, 24 pruebas pasando.
+  - Backend e2e (`vitest run --config ./vitest.config.e2e.ts` contra PostgreSQL): 11 archivos, 25 pruebas pasando.
+- **Estado de módulos:**
+  - Todos los listados (`GET /api/users`, `GET /api/vacancies`, `GET /api/applications`, `GET /api/applications/mine`, `GET /api/admin-mail/outbox`) devuelven `{ items, page, pageSize, total }` con búsqueda `q`, orden determinista (desempate por `id`) y tope forzado de `pageSize` en 100.
+  - Frontend: componente reutilizable `<up-paginated-controls>` con retardo de 300 ms, sincronización en query params de URL y `aria-live="polite"`.
