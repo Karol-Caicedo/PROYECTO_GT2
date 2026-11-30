@@ -76,8 +76,12 @@ describe('AdminApplicationsPage', () => {
       q: undefined,
     });
 
-    component.reviewCriteria(SAMPLE_APP, true);
-    expect(appsApi.reviewCriteria).toHaveBeenCalledWith('a1', true);
+    component.reviewCriteria(SAMPLE_APP, true, 'Cumple perfil');
+    expect(appsApi.reviewCriteria).toHaveBeenCalledWith(
+      'a1',
+      true,
+      'Cumple perfil',
+    );
     expect(component.applications()).toHaveLength(0);
   });
 });

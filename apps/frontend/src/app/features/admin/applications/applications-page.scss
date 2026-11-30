@@ -132,3 +132,35 @@
 .admin-apps__empty {
   color: var(--up-muted);
 }
+
+.confirm-panel {
+  background: #ffffff;
+  border: 2px solid var(--up-primary);
+  border-radius: var(--up-radius-md);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.confirm-panel__title {
+  margin: 0;
+  color: var(--up-primary);
+  font-size: 1rem;
+}
+
+.confirm-panel__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.confirm-panel textarea {
+  padding: 0.5rem;
+  border: 1px solid var(--up-border);
+  border-radius: var(--up-radius-sm);
+}
+
+.confirm-panel__actions {
+  display: flex;
+  gap: 0.5rem;
+}

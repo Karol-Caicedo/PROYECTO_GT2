@@ -101,7 +101,14 @@
             <ol>
               @for (event of app.events; track event.id) {
                 <li>
-                  <span class="timeline__label">{{ eventLabel(event) }}</span>
+                  <div>
+                    <span class="timeline__label">{{ eventLabel(event) }}</span>
+                    @if (event.reason) {
+                      <p class="timeline__reason">
+                        Observación del administrador: {{ event.reason }}
+                      </p>
+                    }
+                  </div>
                   <span class="timeline__date">{{ event.createdAt | date: 'short' }}</span>
                 </li>
               }

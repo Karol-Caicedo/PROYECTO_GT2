@@ -43,6 +43,7 @@ const SAMPLE_APPS: ApplicationSummary[] = [
         eventType: 'SUBMITTED',
         fromStatus: null,
         toStatus: 'PENDING',
+        reason: null,
         createdAt: '2026-11-29T10:00:00.000Z',
       },
       {
@@ -50,6 +51,7 @@ const SAMPLE_APPS: ApplicationSummary[] = [
         eventType: 'CRITERIA_NOT_MET',
         fromStatus: 'UNREVIEWED',
         toStatus: 'NOT_MET',
+        reason: '<script>alert(1)</script> Promedio insuficiente',
         createdAt: '2026-11-29T11:00:00.000Z',
       },
     ],
@@ -112,5 +114,11 @@ describe('HistoryPage', () => {
     expect(text).toContain('TechAndes');
     expect(text).toContain('notas.pdf');
     expect(text).toContain('Postulación enviada (Pendiente)');
+    expect(text).toContain(
+      'Observación del administrador: <script>alert(1)</script> Promedio insuficiente',
+    );
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('script'),
+    ).toBeNull();
   });
 });

@@ -44,6 +44,17 @@ export class AdminApplicationsPage implements OnInit {
   readonly busyId = signal<string | null>(null);
   readonly error = signal('');
   readonly success = signal('');
+  readonly reasonInput = signal('');
+  readonly pendingAction = signal<
+    | { app: ApplicationSummary; kind: 'criteria'; met: boolean; label: string }
+    | {
+        app: ApplicationSummary;
+        kind: 'status';
+        status: ApplicationStatus;
+        label: string;
+      }
+    | null
+  >(null);
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
@@ -133,7 +144,52 @@ export class AdminApplicationsPage implements OnInit {
     });
   }
 
-  reviewCriteria(app: ApplicationSummary, met: boolean): void {
+  openCriteriaConfirm(app: ApplicationSummary, met: boolean): void {
+    this.reasonInput.set('');
+    this.pendingAction.set({
+      app,
+      kind: 'criteria',
+      met,
+      label: met
+        ? `Confirmar que ${app.student.fullName} cumple con los criterios`
+        : `Confirmar que ${app.student.fullName} NO cumple con los criterios`,
+    });
+  }
+
+  openStatusConfirm(app: ApplicationSummary, status: ApplicationStatus): void {
+    this.reasonInput.set('');
+    const labelMap: Record<ApplicationStatus, string> = {
+      APPROVED: `Aprobar la postulación de ${app.student.fullName}`,
+      REJECTED: `Rechazar la postulación de ${app.student.fullName}`,
+      PENDING: `Revertir a pendiente la postulación de ${app.student.fullName}`,
+    };
+    this.pendingAction.set({
+      app,
+      kind: 'status',
+      status,
+      label: labelMap[status],
+    });
+  }
+
+  cancelConfirm(): void {
+    this.pendingAction.set(null);
+    this.reasonInput.set('');
+  }
+
+  confirmPendingAction(): void {
+    const action = this.pendingAction();
+    if (!action) {
+      return;
+    }
+    const reason = this.reasonInput().trim() || undefined;
+    if (action.kind === 'criteria') {
+      this.reviewCriteria(action.app, action.met, reason);
+    } else {
+      this.changeStatus(action.app, action.status, reason);
+    }
+  }
+
+  reviewCriteria(app: ApplicationSummary, met: boolean, reason?: string): void {
     if (this.busyId()) {
       return;
     }
@@ -141,10 +197,12 @@ export class AdminApplicationsPage implements OnInit {
     this.error.set('');
     this.success.set('');
 
-    this.applicationsApi.reviewCriteria(app.id, met).subscribe({
+    this.applicationsApi.reviewCriteria(app.id, met, reason).subscribe({
       next: () => {
         this.applications.update((list) => list.filter((a) => a.id !== app.id));
         this.busyId.set(null);
+        this.pendingAction.set(null);
+        this.reasonInput.set('');
         this.success.set(
           met
             ? 'Postulante marcado como que cumple criterios.'
@@ -158,7 +216,11 @@ export class AdminApplicationsPage implements OnInit {
     });
   }
 
-  changeStatus(app: ApplicationSummary, status: ApplicationStatus): void {
+  changeStatus(
+    app: ApplicationSummary,
+    status: ApplicationStatus,
+    reason?: string,
+  ): void {
     if (this.busyId()) {
       return;
     }
@@ -166,10 +228,12 @@ export class AdminApplicationsPage implements OnInit {
     this.error.set('');
     this.success.set('');
 
-    this.applicationsApi.updateStatus(app.id, status).subscribe({
+    this.applicationsApi.updateStatus(app.id, status, reason).subscribe({
       next: () => {
         this.applications.update((list) => list.filter((a) => a.id !== app.id));
         this.busyId.set(null);
+        this.pendingAction.set(null);
+        this.reasonInput.set('');
         this.success.set('Estado de la postulación actualizado.');
       },
       error: (err: unknown) => {

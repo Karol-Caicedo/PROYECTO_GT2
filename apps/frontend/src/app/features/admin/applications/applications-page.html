@@ -41,6 +41,35 @@
     <p class="alert alert--success" role="status">{{ success() }}</p>
   }
 
+  @if (pendingAction(); as action) {
+    <div class="confirm-panel" role="dialog" aria-modal="true" aria-label="Confirmar decisión">
+      <h3 class="confirm-panel__title">{{ action.label }}</h3>
+      <label class="confirm-panel__label" for="decision-reason">
+        Motivo / observación (opcional salvo configuración obligatoria, máx. 500 caracteres)
+      </label>
+      <textarea
+        id="decision-reason"
+        rows="3"
+        maxlength="500"
+        [value]="reasonInput()"
+        (input)="reasonInput.set($any($event.target).value)"
+      ></textarea>
+      <div class="confirm-panel__actions">
+        <button
+          type="button"
+          class="btn btn--success btn--small"
+          [disabled]="busyId() === action.app.id"
+          (click)="confirmPendingAction()"
+        >
+          Confirmar
+        </button>
+        <button type="button" class="btn btn--ghost btn--small" (click)="cancelConfirm()">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  }
+
   @if (loading()) {
     <p class="admin-apps__empty">Cargando postulantes...</p>
   } @else if (applications().length === 0) {
@@ -100,7 +129,7 @@
                     type="button"
                     class="btn btn--success btn--small"
                     [disabled]="busyId() === app.id"
-                    (click)="reviewCriteria(app, true)"
+                    (click)="openCriteriaConfirm(app, true)"
                   >
                     Cumple: Sí
                   </button>
@@ -108,7 +137,7 @@
                     type="button"
                     class="btn btn--danger btn--small"
                     [disabled]="busyId() === app.id"
-                    (click)="reviewCriteria(app, false)"
+                    (click)="openCriteriaConfirm(app, false)"
                   >
                     Cumple: No
                   </button>
@@ -117,7 +146,7 @@
                     type="button"
                     class="btn btn--success btn--small"
                     [disabled]="busyId() === app.id"
-                    (click)="changeStatus(app, 'APPROVED')"
+                    (click)="openStatusConfirm(app, 'APPROVED')"
                   >
                     Aprobar
                   </button>
@@ -125,7 +154,7 @@
                     type="button"
                     class="btn btn--danger btn--small"
                     [disabled]="busyId() === app.id"
-                    (click)="changeStatus(app, 'REJECTED')"
+                    (click)="openStatusConfirm(app, 'REJECTED')"
                   >
                     Rechazar
                   </button>
@@ -134,7 +163,7 @@
                     type="button"
                     class="btn btn--ghost btn--small"
                     [disabled]="busyId() === app.id"
-                    (click)="changeStatus(app, 'PENDING')"
+                    (click)="openStatusConfirm(app, 'PENDING')"
                   >
                     Revertir a pendiente
                   </button>
@@ -142,7 +171,7 @@
                     type="button"
                     class="btn btn--danger btn--small"
                     [disabled]="busyId() === app.id"
-                    (click)="changeStatus(app, 'REJECTED')"
+                    (click)="openStatusConfirm(app, 'REJECTED')"
                   >
                     Rechazar
                   </button>

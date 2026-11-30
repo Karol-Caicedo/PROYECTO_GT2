@@ -100,20 +100,25 @@ export class ApplicationsApiService {
     );
   }
 
-  reviewCriteria(id: string, met: boolean): Observable<ApplicationSummary> {
+  reviewCriteria(
+    id: string,
+    met: boolean,
+    reason?: string,
+  ): Observable<ApplicationSummary> {
     return this.http.patch<ApplicationSummary>(
       `${this.baseUrl}/applications/${id}/criteria`,
-      { met },
+      { met, ...(reason ? { reason } : {}) },
     );
   }
 
   updateStatus(
     id: string,
     status: ApplicationStatus,
+    reason?: string,
   ): Observable<ApplicationSummary> {
     return this.http.patch<ApplicationSummary>(
       `${this.baseUrl}/applications/${id}/status`,
-      { status },
+      { status, ...(reason ? { reason } : {}) },
     );
   }
 }
