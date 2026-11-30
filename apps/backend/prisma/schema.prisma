@@ -9,7 +9,8 @@ datasource db {
 }
 
 enum Role {
-  ADMIN
+  SUPER_ADMIN
+  CAREER_ADMIN
   STUDENT
 }
 
@@ -32,6 +33,9 @@ enum AuditAction {
   EXPORT_PERFORMED
   CATALOG_IMPORTED
   CATALOG_STATUS_CHANGED
+  CAREER_SCOPE_CHANGED
+  ROLE_CHANGED
+  STUDENT_CAREER_CHANGED
 }
 
 enum CatalogStatus {
@@ -103,6 +107,8 @@ model User {
   applicationEventsAsActor ApplicationEvent[]   @relation("ApplicationEventActor")
   smtpConnection           SmtpConnection?
   outgoingEmails           OutgoingEmail[]
+  careerScopes             AdminCareerScope[]   @relation("ScopedAdmin")
+  grantedCareerScopes      AdminCareerScope[]   @relation("ScopeCreator")
 
   @@unique([role, code])
   @@index([role])
@@ -122,11 +128,29 @@ model Career {
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
-  students Student[]
-  subjects Subject[]
+  students    Student[]
+  subjects    Subject[]
+  vacancies   Vacancy[]
+  adminScopes AdminCareerScope[]
 
   @@index([isActive])
   @@index([status])
+}
+
+model AdminCareerScope {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  careerId  String   @db.Uuid
+  createdAt DateTime @default(now())
+  createdBy String   @db.Uuid
+
+  user    User   @relation("ScopedAdmin", fields: [userId], references: [id], onDelete: Restrict)
+  career  Career @relation(fields: [careerId], references: [id], onDelete: Restrict)
+  creator User   @relation("ScopeCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@unique([userId, careerId])
+  @@index([userId])
+  @@index([careerId])
 }
 
 model Subject {
@@ -166,6 +190,7 @@ model Vacancy {
   id          String    @id @default(uuid()) @db.Uuid
   companyName String    @db.VarChar(160)
   description String    @db.Text
+  careerId    String    @db.Uuid
   closesAt    DateTime?
   slots       Int?
   isArchived  Boolean   @default(false)
@@ -174,9 +199,11 @@ model Vacancy {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
+  career       Career        @relation(fields: [careerId], references: [id], onDelete: Restrict)
   createdBy    User?         @relation("VacancyCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   applications Application[]
 
+  @@index([careerId])
   @@index([isArchived, createdAt(sort: Desc), id])
   @@index([createdById])
 }
@@ -218,6 +245,7 @@ model ApplicationEvent {
   fromStatus    String?              @db.VarChar(40)
   toStatus      String               @db.VarChar(40)
   reason        String?              @db.VarChar(500)
+  careerId      String?              @db.Uuid
   createdAt     DateTime             @default(now())
 
   application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
@@ -326,6 +354,8 @@ model AuditLog {
   actorId   String      @db.Uuid
   targetId  String      @db.Uuid
   action    AuditAction
+  careerId  String?     @db.Uuid
+  metadata  Json?
   createdAt DateTime    @default(now())
 
   actor  User @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
@@ -347,6 +377,7 @@ model Notification {
   type            String             @db.VarChar(64)
   recipientEmail  String             @db.VarChar(254)
   recipientUserId String?            @db.Uuid
+  careerId        String?            @db.Uuid
   subject         String             @db.VarChar(255)
   payload         Json
   status          NotificationStatus @default(PENDING)

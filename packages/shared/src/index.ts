@@ -1,5 +1,9 @@
-export const ROLES = ['ADMIN', 'STUDENT'] as const;
+export const ROLES = ['SUPER_ADMIN', 'CAREER_ADMIN', 'STUDENT'] as const;
 export type Role = (typeof ROLES)[number];
+
+export function isAdminRole(role: Role | string): boolean {
+  return role === 'SUPER_ADMIN' || role === 'CAREER_ADMIN';
+}
 
 export const USER_STATUSES = ['ACTIVE', 'DISABLED'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
@@ -39,6 +43,13 @@ export const AUDIT_ACTIONS = [
   'SMTP_CONNECTION_DELETED',
   'OUTGOING_EMAIL_SENT',
   'OUTGOING_EMAIL_FAILED',
+  'USERS_IMPORTED',
+  'EXPORT_PERFORMED',
+  'CATALOG_IMPORTED',
+  'CATALOG_STATUS_CHANGED',
+  'CAREER_SCOPE_CHANGED',
+  'ROLE_CHANGED',
+  'STUDENT_CAREER_CHANGED',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -92,6 +103,8 @@ export interface AuthUser {
   adminCode: string | null;
   status: UserStatus;
   career: CareerSummary | null;
+  careerIds: string[];
+  careers: CareerSummary[];
 }
 
 export interface LoginRequest {
@@ -127,6 +140,7 @@ export interface CreateUserRequest {
   email: string;
   password: string;
   careerId?: string | null;
+  careerIds?: string[];
 }
 
 export interface UpdateUserRequest {
@@ -137,10 +151,22 @@ export interface UpdateUserRequest {
   careerId?: string | null;
 }
 
+export interface UpdateUserScopesRequest {
+  careerIds: string[];
+}
+
+export interface UpdateUserRoleRequest {
+  role: Role;
+  careerIds?: string[];
+  careerId?: string | null;
+}
+
 export interface VacancySummary {
   id: string;
   companyName: string;
   description: string;
+  careerId: string;
+  careerName?: string;
   closesAt: string | null;
   slots: number | null;
   approvedCount: number;
@@ -155,6 +181,7 @@ export interface VacancySummary {
 export interface CreateVacancyRequest {
   companyName: string;
   description: string;
+  careerId: string;
   closesAt?: string | null;
   slots?: number | null;
 }

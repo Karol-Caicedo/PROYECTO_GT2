@@ -59,7 +59,7 @@ async function main() {
     where: { email: 'docente.practicas@gmail.com' },
     update: {
       passwordHash: adminHash,
-      role: Role.ADMIN,
+      role: Role.SUPER_ADMIN,
       code: 'ADM-001',
       fullName: 'Docente de Prácticas',
       status: UserStatus.ACTIVE,
@@ -69,11 +69,65 @@ async function main() {
     create: {
       email: 'docente.practicas@gmail.com',
       passwordHash: adminHash,
-      role: Role.ADMIN,
+      role: Role.SUPER_ADMIN,
       code: 'ADM-001',
       fullName: 'Docente de Prácticas',
     },
   });
+
+  const careerAdminDefs = [
+    {
+      email: 'admin.carrera.a@gmail.com',
+      code: 'CADM-A',
+      fullName: 'Admin Carrera A',
+      careerIds: [careerA],
+    },
+    {
+      email: 'admin.carrera.b@gmail.com',
+      code: 'CADM-B',
+      fullName: 'Admin Carrera B',
+      careerIds: [careerB],
+    },
+    {
+      email: 'admin.carreras.ab@gmail.com',
+      code: 'CADM-AB',
+      fullName: 'Admin Carreras A y B',
+      careerIds: [careerA, careerB],
+    },
+  ];
+
+  for (const def of careerAdminDefs) {
+    const scopedAdmin = await prisma.user.upsert({
+      where: { email: def.email },
+      update: {
+        passwordHash: adminHash,
+        role: Role.CAREER_ADMIN,
+        code: def.code,
+        fullName: def.fullName,
+        status: UserStatus.ACTIVE,
+        disabledAt: null,
+        disabledById: null,
+      },
+      create: {
+        email: def.email,
+        passwordHash: adminHash,
+        role: Role.CAREER_ADMIN,
+        code: def.code,
+        fullName: def.fullName,
+      },
+    });
+
+    await prisma.adminCareerScope.deleteMany({
+      where: { userId: scopedAdmin.id },
+    });
+    await prisma.adminCareerScope.createMany({
+      data: def.careerIds.map((careerId) => ({
+        userId: scopedAdmin.id,
+        careerId,
+        createdBy: admin.id,
+      })),
+    });
+  }
 
   const student1 = await prisma.user.upsert({
     where: { email: 'ana.torres@gmail.com' },
@@ -133,6 +187,7 @@ async function main() {
       companyName: 'TechAndes S.A.C.',
       description:
         'Practicante de Desarrollo Backend: apoyo en el desarrollo de APIs con Node.js y PostgreSQL bajo supervisión del equipo de ingeniería.',
+      careerId: careerA,
       isArchived: false,
       archivedAt: null,
       createdById: admin.id,
@@ -142,6 +197,7 @@ async function main() {
       companyName: 'TechAndes S.A.C.',
       description:
         'Practicante de Desarrollo Backend: apoyo en el desarrollo de APIs con Node.js y PostgreSQL bajo supervisión del equipo de ingeniería.',
+      careerId: careerA,
       isArchived: false,
       createdById: admin.id,
     },
@@ -153,6 +209,7 @@ async function main() {
       companyName: 'Banco del Pacífico',
       description:
         'Practicante de Análisis Financiero: análisis de indicadores financieros y elaboración de reportes para la gerencia de riesgos.',
+      careerId: careerB,
       isArchived: false,
       archivedAt: null,
       createdById: admin.id,
@@ -162,6 +219,7 @@ async function main() {
       companyName: 'Banco del Pacífico',
       description:
         'Practicante de Análisis Financiero: análisis de indicadores financieros y elaboración de reportes para la gerencia de riesgos.',
+      careerId: careerB,
       isArchived: false,
       createdById: admin.id,
     },
@@ -173,6 +231,7 @@ async function main() {
       companyName: 'Consultora Horizonte',
       description:
         'Practicante de Datos y Automatización: construcción de tableros de control y automatización de procesos internos con Python y SQL.',
+      careerId: careerA,
       isArchived: false,
       archivedAt: null,
       createdById: admin.id,
@@ -182,6 +241,7 @@ async function main() {
       companyName: 'Consultora Horizonte',
       description:
         'Practicante de Datos y Automatización: construcción de tableros de control y automatización de procesos internos con Python y SQL.',
+      careerId: careerA,
       isArchived: false,
       createdById: admin.id,
     },
