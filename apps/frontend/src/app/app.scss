@@ -58,7 +58,6 @@
 .app-main {
   flex: 1;
   width: 100%;
-  max-width: var(--up-content-width);
   margin: 0 auto;
   padding: clamp(1.5rem, 4vw, 3rem);
 }
