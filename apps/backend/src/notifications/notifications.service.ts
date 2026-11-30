@@ -6,6 +6,7 @@ import {
   NotificationStatus,
   type Prisma,
 } from '../generated/prisma/client.js';
+import { renderBrandedEmail, escapeHtml } from '../mail/email-template.util.js';
 import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -25,15 +26,6 @@ interface UserInvitePayload {
   expiresHours: number;
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
-}
-
 function statusLabel(status: ApplicationStatus): string {
   switch (status) {
     case ApplicationStatus.APPROVED:
@@ -43,6 +35,33 @@ function statusLabel(status: ApplicationStatus): string {
     case ApplicationStatus.PENDING:
     default:
       return 'En revisión';
+  }
+}
+
+function statusBadge(status: ApplicationStatus): {
+  label: string;
+  background: string;
+  color: string;
+} {
+  switch (status) {
+    case ApplicationStatus.APPROVED:
+      return {
+        label: 'Aprobada',
+        background: '#E7F6EF',
+        color: '#064E32',
+      };
+    case ApplicationStatus.REJECTED:
+      return {
+        label: 'Rechazada',
+        background: '#FEF3F2',
+        color: '#B42318',
+      };
+    default:
+      return {
+        label: 'En revisión',
+        background: '#F7D13E',
+        color: '#1B1600',
+      };
   }
 }
 
@@ -69,12 +88,23 @@ export function renderNotificationContent(
       ]
         .filter(Boolean)
         .join('\n'),
-      html: `
-        <p>Hola ${escapeHtml(studentName)},</p>
-        <p>Tu postulación para <strong>${escapeHtml(companyName)}</strong> cambió de estado a: <strong>${escapeHtml(label)}</strong>.</p>
-        <p>Ingresa al Sistema de Gestión de Pasantías para consultar el detalle completo en tu historial.</p>
-        ${portalUrl ? `<p><a href="${escapeHtml(portalUrl)}">Ir al portal</a></p>` : ''}
-      `,
+      html: renderBrandedEmail({
+        preheader: `Actualización de tu postulación para ${companyName}: ${label}.`,
+        heading: 'Actualización de postulación',
+        greeting: `Hola ${studentName},`,
+        badge: statusBadge(status),
+        bodyHtml: `
+          <p style="margin: 0 0 12px;">
+            Tu postulación para <strong>${escapeHtml(companyName)}</strong> cambió de estado a
+            <strong>${escapeHtml(label)}</strong>.
+          </p>
+          <p style="margin: 0;">
+            Ingresa al portal para consultar el detalle completo y la línea de tiempo en tu historial.
+          </p>
+        `,
+        ctaLabel: portalUrl ? 'Ir al portal' : undefined,
+        ctaUrl: portalUrl || undefined,
+      }),
     };
   }
 
@@ -92,12 +122,22 @@ export function renderNotificationContent(
         '',
         `Este enlace es válido por ${expiresHours} horas y solo puede usarse una vez.`,
       ].join('\n'),
-      html: `
-        <p>Hola ${escapeHtml(fullName)},</p>
-        <p>Se creó tu cuenta en el Sistema de Gestión de Pasantías.</p>
-        <p><a href="${escapeHtml(inviteUrl)}">Activar cuenta y definir contraseña</a></p>
-        <p>Este enlace es válido por ${expiresHours} horas y solo puede usarse una vez.</p>
-      `,
+      html: renderBrandedEmail({
+        preheader: 'Activa tu cuenta en el Sistema de Gestión de Pasantías.',
+        heading: 'Bienvenida al Sistema de Gestión de Pasantías',
+        greeting: `Hola ${fullName},`,
+        bodyHtml: `
+          <p style="margin: 0 0 12px;">
+            Se ha creado tu cuenta en el <strong>Sistema de Gestión de Pasantías</strong> de la Universidad del Pacífico.
+          </p>
+          <p style="margin: 0;">
+            Activa tu cuenta y define tu contraseña personal desde el siguiente botón:
+          </p>
+        `,
+        ctaLabel: 'Activar cuenta y definir contraseña',
+        ctaUrl: inviteUrl,
+        footnote: `Este enlace es válido por ${expiresHours} horas y solo puede usarse una vez.`,
+      }),
     };
   }
 

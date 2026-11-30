@@ -2,15 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
 import type { AppConfiguration } from '../config/configuration.js';
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
-}
+import { renderBrandedEmail } from './email-template.util.js';
 
 @Injectable()
 export class MailService {
@@ -58,13 +50,24 @@ export class MailService {
         'El enlace vence en 30 minutos y solo puede usarse una vez.',
         'Si no solicitaste este cambio, ignora este mensaje.',
       ].join('\n'),
-      html: `
-        <p>Hola ${escapeHtml(fullName)},</p>
-        <p>Recibimos una solicitud para restablecer tu contraseña.</p>
-        <p><a href="${escapeHtml(resetUrl)}">Restablecer contraseña</a></p>
-        <p>El enlace vence en 30 minutos y solo puede usarse una vez.</p>
-        <p>Si no solicitaste este cambio, ignora este mensaje.</p>
-      `,
+      html: renderBrandedEmail({
+        preheader: 'Restablece tu contraseña en el Sistema de Gestión de Pasantías.',
+        heading: 'Restablecimiento de contraseña',
+        greeting: `Hola ${fullName},`,
+        bodyHtml: `
+          <p style="margin: 0 0 12px;">
+            Recibimos una solicitud para restablecer la contraseña de tu cuenta en el
+            <strong>Sistema de Gestión de Pasantías</strong>.
+          </p>
+          <p style="margin: 0;">
+            Haz clic en el siguiente botón para definir una nueva contraseña:
+          </p>
+        `,
+        ctaLabel: 'Restablecer contraseña',
+        ctaUrl: resetUrl,
+        footnote:
+          'Este enlace vence en 30 minutos y solo puede utilizarse una vez. Si no solicitaste este cambio, puedes ignorar este mensaje con tranquilidad.',
+      }),
     });
 
     if (error) {
