@@ -179,7 +179,7 @@ export class AdminApplicationsPage implements OnInit {
     const labelMap: Record<ApplicationStatus, string> = {
       APPROVED: `Aprobar la postulación de ${app.student.fullName}`,
       REJECTED: `Rechazar la postulación de ${app.student.fullName}`,
-      PENDING: `Revertir a pendiente la postulación de ${app.student.fullName}`,
+      PENDING: `Dejar como pendiente la postulación de ${app.student.fullName}`,
     };
     this.pendingAction.set({
       app,

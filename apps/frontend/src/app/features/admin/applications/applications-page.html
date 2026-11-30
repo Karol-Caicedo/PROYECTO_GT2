@@ -104,8 +104,8 @@
             <th class="up-table__num">Promedio</th>
             @if (view !== 'APPROVED') {
               <th>Documentos PDF</th>
+              <th>Acciones</th>
             }
-            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -141,60 +141,53 @@
                   </div>
                 </td>
               }
-              <td class="admin-apps__actions">
-                @if (view === 'UNREVIEWED') {
-                  <button
-                    type="button"
-                    class="btn btn--success btn--small"
-                    [disabled]="busyId() === app.id"
-                    (click)="openCriteriaConfirm(app, true)"
-                  >
-                    Cumple: Sí
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn--danger btn--small"
-                    [disabled]="busyId() === app.id"
-                    (click)="openCriteriaConfirm(app, false)"
-                  >
-                    Cumple: No
-                  </button>
-                } @else if (view === 'MET') {
-                  <button
-                    type="button"
-                    class="btn btn--success btn--small"
-                    [disabled]="busyId() === app.id"
-                    (click)="openStatusConfirm(app, 'APPROVED')"
-                  >
-                    Aprobar
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn--danger btn--small"
-                    [disabled]="busyId() === app.id"
-                    (click)="openStatusConfirm(app, 'REJECTED')"
-                  >
-                    Rechazar
-                  </button>
-                } @else {
-                  <button
-                    type="button"
-                    class="btn btn--ghost btn--small"
-                    [disabled]="busyId() === app.id"
-                    (click)="openStatusConfirm(app, 'PENDING')"
-                  >
-                    Revertir a pendiente
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn--danger btn--small"
-                    [disabled]="busyId() === app.id"
-                    (click)="openStatusConfirm(app, 'REJECTED')"
-                  >
-                    Rechazar
-                  </button>
-                }
-              </td>
+              @if (view !== 'APPROVED') {
+                <td class="admin-apps__actions">
+                  @if (view === 'UNREVIEWED') {
+                    <button
+                      type="button"
+                      class="btn btn--success btn--small"
+                      [disabled]="busyId() === app.id"
+                      (click)="openCriteriaConfirm(app, true)"
+                    >
+                      Cumple: Sí
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--danger btn--small"
+                      [disabled]="busyId() === app.id"
+                      (click)="openCriteriaConfirm(app, false)"
+                    >
+                      Cumple: No
+                    </button>
+                  } @else if (view === 'MET') {
+                    <button
+                      type="button"
+                      class="btn btn--ghost btn--small"
+                      [disabled]="busyId() === app.id"
+                      (click)="openStatusConfirm(app, 'PENDING')"
+                    >
+                      Pendiente
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--success btn--small"
+                      [disabled]="busyId() === app.id"
+                      (click)="openStatusConfirm(app, 'APPROVED')"
+                    >
+                      Aprobar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--danger btn--small"
+                      [disabled]="busyId() === app.id"
+                      (click)="openStatusConfirm(app, 'REJECTED')"
+                    >
+                      Rechazar
+                    </button>
+                  }
+                </td>
+              }
             </tr>
           }
         </tbody>

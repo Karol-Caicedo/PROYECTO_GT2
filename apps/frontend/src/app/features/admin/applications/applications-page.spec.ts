@@ -146,4 +146,47 @@ describe('AdminApplicationsPage', () => {
     createObjectURL.mockRestore();
     revokeObjectURL.mockRestore();
   });
+
+  it('no muestra columna de acciones en vista APPROVED y permite acción pendiente en MET', async () => {
+    const updateStatus = vi.fn(() => of(SAMPLE_APP));
+    await TestBed.configureTestingModule({
+      imports: [AdminApplicationsPage],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              data: { view: 'APPROVED', title: 'POSTULANTES APROBADOS' },
+            },
+          },
+        },
+        {
+          provide: ApplicationsApiService,
+          useValue: {
+            listForAdmin: vi.fn(() =>
+              of({ items: [SAMPLE_APP], page: 1, pageSize: 20, total: 1 }),
+            ),
+            updateStatus,
+          },
+        },
+        {
+          provide: UsersApiService,
+          useValue: {
+            listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AdminApplicationsPage);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('Acciones');
+    expect(el.querySelectorAll('.admin-apps__actions')).toHaveLength(0);
+
+    const component = fixture.componentInstance;
+    component.changeStatus(SAMPLE_APP, 'PENDING');
+    expect(updateStatus).toHaveBeenCalledWith('a1', 'PENDING', undefined);
+  });
 });
