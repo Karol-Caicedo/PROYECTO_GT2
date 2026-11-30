@@ -159,14 +159,14 @@ describe('VacanciesPage', () => {
     expect(component.form.getRawValue().careerId).toBe(CAREER_A.id);
   });
 
-  it('muestra cupos ocupados y estado Cerrada cuando la fecha de cierre venció', async () => {
+  it('muestra estado Cerrada y postulantes aprobados cuando la fecha de cierre venció', async () => {
     const apiMock = {
       listVacancies: vi.fn(() =>
         of({
           items: [
             {
               ...INITIAL_VACANCIES[0],
-              slots: 2,
+              slots: null,
               approvedCount: 1,
               isClosed: true,
               slotsFull: false,
@@ -190,6 +190,6 @@ describe('VacanciesPage', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Cerrada');
-    expect(text).toContain('Cupos: 1 / 2');
+    expect(text).toContain('Aprobados: 1');
   });
 });
