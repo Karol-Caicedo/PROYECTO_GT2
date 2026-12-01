@@ -40,11 +40,20 @@ function criteriaLabel(status: CriteriaStatus): string {
       return 'No cumple';
     case CriteriaStatus.UNREVIEWED:
     default:
-      return 'Pendiente';
+      return 'Sin revisar';
   }
 }
 
-function applicationStatusLabel(status: ApplicationStatus): string {
+function applicationStatusLabel(
+  criteriaStatus: CriteriaStatus,
+  status: ApplicationStatus,
+): string {
+  if (criteriaStatus === CriteriaStatus.UNREVIEWED) {
+    return 'Sin revisar';
+  }
+  if (criteriaStatus === CriteriaStatus.NOT_MET) {
+    return 'No cumple criterio';
+  }
   switch (status) {
     case ApplicationStatus.APPROVED:
       return 'Aprobada';
@@ -220,7 +229,7 @@ export class ApplicationsExportService {
       companyName: app.vacancy.companyName,
       average: app.average.toFixed(2),
       criteriaStatus: criteriaLabel(app.criteriaStatus),
-      status: applicationStatusLabel(app.status),
+      status: applicationStatusLabel(app.criteriaStatus, app.status),
       createdAt: app.createdAt.toISOString(),
     }));
 

@@ -153,7 +153,12 @@ export class HistoryPage implements OnInit {
     return this.vacanciesApi.getDocumentUrl(documentId, download);
   }
 
-  semaphoreKind(app: ApplicationSummary): 'pending' | 'approved' | 'rejected' {
+  semaphoreKind(
+    app: ApplicationSummary,
+  ): 'neutral' | 'pending' | 'approved' | 'rejected' {
+    if (app.criteriaStatus === 'UNREVIEWED') {
+      return 'neutral';
+    }
     if (app.criteriaStatus === 'NOT_MET' || app.status === 'REJECTED') {
       return 'rejected';
     }
@@ -164,6 +169,9 @@ export class HistoryPage implements OnInit {
   }
 
   semaphoreLabel(app: ApplicationSummary): string {
+    if (app.criteriaStatus === 'UNREVIEWED') {
+      return 'Sin revisar';
+    }
     if (app.criteriaStatus === 'NOT_MET') {
       return 'No cumple criterio';
     }

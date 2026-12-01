@@ -121,4 +121,43 @@ describe('HistoryPage', () => {
       (fixture.nativeElement as HTMLElement).querySelector('script'),
     ).toBeNull();
   });
+
+  it('muestra Sin revisar y tono neutral cuando la postulación aún no ha sido revisada', async () => {
+    const unreviewedApp: ApplicationSummary = {
+      ...SAMPLE_APPS[0],
+      id: 'a3',
+      criteriaStatus: 'UNREVIEWED',
+      status: 'PENDING',
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [HistoryPage],
+      providers: [
+        {
+          provide: ApplicationsApiService,
+          useValue: {
+            getMyApplications: vi.fn(() =>
+              of({ items: [unreviewedApp], page: 1, pageSize: 20, total: 1 }),
+            ),
+          },
+        },
+        {
+          provide: UsersApiService,
+          useValue: {
+            listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(HistoryPage);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    expect(component.semaphoreLabel(unreviewedApp)).toBe('Sin revisar');
+    expect(component.semaphoreKind(unreviewedApp)).toBe('neutral');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Sin revisar');
+    expect(text).not.toContain('Pendiente');
+  });
 });

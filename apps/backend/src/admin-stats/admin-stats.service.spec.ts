@@ -74,6 +74,10 @@ describe('AdminStatsService', () => {
     const service = new AdminStatsService(prisma, new ScopeService(prisma));
 
     const res = await service.getStats(SUPER_ADMIN, {});
+    const summaryQuery = queryRaw.mock.calls[0]?.[0] as TemplateStringsArray;
+    expect(summaryQuery.join('')).toContain(
+      `WHERE a."criteriaStatus" = 'MET' AND a."status" = 'PENDING'`,
+    );
     expect(res.summary).toEqual({
       totalApplications: 10,
       unreviewedCount: 3,
