@@ -94,7 +94,10 @@ describe('Vacancies M5 - Closing date and slots (e2e)', () => {
     expect(res.status).toBe(200);
     const csrfRes = await agent.get('/api/auth/csrf').expect(200);
     const csrf = (csrfRes.body as { csrfToken: string }).csrfToken;
-    return { agent, csrf };
+    const user = (
+      res.body as { user: { id: string; career: { id: string; name: string } | null } }
+    ).user;
+    return { agent, csrf, user };
   }
 
   async function submitApplication(
@@ -115,8 +118,7 @@ describe('Vacancies M5 - Closing date and slots (e2e)', () => {
   it('interpreta closesAt YYYY-MM-DD en APP_TIMEZONE, oculta vacantes cerradas y rechaza postulaciones tras cierre', async () => {
     const admin = await loginAs(ADMIN);
     const student = await loginAs(STUDENT_1);
-    const careersRes = await admin.agent.get('/api/careers').expect(200);
-    const careerId = (careersRes.body as Array<{ id: string }>)[0].id;
+    const careerId = student.user.career!.id;
 
     const createRes = await admin.agent
       .post('/api/vacancies')
@@ -165,8 +167,7 @@ describe('Vacancies M5 - Closing date and slots (e2e)', () => {
   it('controla concurrencia en el último cupo (slots=1 -> [200, 409]), libera cupo al revertir y conserva postulaciones existentes tras cierre', async () => {
     const admin = await loginAs(ADMIN);
     const student1 = await loginAs(STUDENT_1);
-    const careersRes = await admin.agent.get('/api/careers').expect(200);
-    const careerId = (careersRes.body as Array<{ id: string }>)[0].id;
+    const careerId = student1.user.career!.id;
     await admin.agent
       .post('/api/users')
       .set('X-CSRF-Token', admin.csrf)
