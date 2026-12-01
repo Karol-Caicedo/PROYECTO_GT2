@@ -7,17 +7,9 @@ import type {
   CatalogImportRowAction,
   CatalogImportType,
   PaginatedResponse,
-  SubjectCatalogItem,
 } from '@up/shared';
 import { Transform, Type } from 'class-transformer';
-import {
-  IsArray,
-  IsBoolean,
-  IsIn,
-  IsOptional,
-  IsString,
-  IsUUID,
-} from 'class-validator';
+import { IsArray, IsIn, IsOptional, IsString } from 'class-validator';
 import {
   PaginatedMetaDto,
   PaginationQueryDto,
@@ -25,7 +17,7 @@ import {
 import { CatalogStatus } from '../../generated/prisma/enums.js';
 
 const CATALOG_STATUSES = [CatalogStatus.ACTIVE, CatalogStatus.ARCHIVED] as const;
-const IMPORT_TYPES = ['careers', 'subjects'] as const;
+const IMPORT_TYPES = ['careers'] as const;
 
 export class ListCatalogCareersQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: CATALOG_STATUSES })
@@ -35,39 +27,12 @@ export class ListCatalogCareersQueryDto extends PaginationQueryDto {
   status?: CatalogStatus;
 }
 
-export class ListCatalogSubjectsQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ type: String, format: 'uuid' })
-  @IsOptional()
-  @Transform(({ value }) => (value === '' ? undefined : value))
-  @IsUUID('4', { message: 'La carrera seleccionada no es válida.' })
-  careerId?: string;
-
-  @ApiPropertyOptional({ enum: CATALOG_STATUSES })
-  @IsOptional()
-  @Transform(({ value }) => (value === '' ? undefined : value))
-  @IsIn(CATALOG_STATUSES, { message: 'Estado de catálogo no válido.' })
-  status?: CatalogStatus;
-}
-
-export class UpdateCatalogStatusDto {
-  @ApiProperty({ enum: CATALOG_STATUSES, example: CatalogStatus.ARCHIVED })
-  @IsIn(CATALOG_STATUSES, { message: 'Estado de catálogo no válido.' })
-  status!: CatalogStatus;
-
-  @ApiPropertyOptional({
-    type: Boolean,
-    description:
-      'Confirmación explícita para archivar una carrera con asignaturas activas.',
-  })
-  @IsOptional()
-  @IsBoolean()
-  confirmWithActiveSubjects?: boolean;
-}
-
 export class CatalogImportTypeQueryDto {
-  @ApiProperty({ enum: IMPORT_TYPES, example: 'careers' })
+  @ApiPropertyOptional({ enum: IMPORT_TYPES, default: 'careers', example: 'careers' })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' || value === undefined ? 'careers' : value))
   @IsIn(IMPORT_TYPES, { message: 'Tipo de importación no válido.' })
-  type!: CatalogImportType;
+  type: CatalogImportType = 'careers';
 }
 
 export class CareerCatalogItemDto implements CareerCatalogItem {
@@ -86,9 +51,6 @@ export class CareerCatalogItemDto implements CareerCatalogItem {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   archivedAt!: string | null;
 
-  @ApiProperty({ type: Number, example: 4 })
-  activeSubjectsCount!: number;
-
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: string;
 
@@ -102,46 +64,6 @@ export class PaginatedCatalogCareersDto
 {
   @ApiProperty({ type: [CareerCatalogItemDto] })
   items!: CareerCatalogItemDto[];
-}
-
-export class SubjectCatalogItemDto implements SubjectCatalogItem {
-  @ApiProperty({ type: String, format: 'uuid' })
-  id!: string;
-
-  @ApiProperty({ type: String, example: 'BD-101' })
-  code!: string;
-
-  @ApiProperty({ type: String, example: 'Bases de Datos I' })
-  name!: string;
-
-  @ApiProperty({ type: String, format: 'uuid' })
-  careerId!: string;
-
-  @ApiProperty({ type: String, nullable: true, example: 'ING-SIS' })
-  careerCode!: string | null;
-
-  @ApiProperty({ type: String, example: 'Ingeniería de Sistemas' })
-  careerName!: string;
-
-  @ApiProperty({ enum: CATALOG_STATUSES })
-  status!: CatalogStatus;
-
-  @ApiProperty({ type: String, format: 'date-time', nullable: true })
-  archivedAt!: string | null;
-
-  @ApiProperty({ type: String, format: 'date-time' })
-  createdAt!: string;
-
-  @ApiProperty({ type: String, format: 'date-time' })
-  updatedAt!: string;
-}
-
-export class PaginatedCatalogSubjectsDto
-  extends PaginatedMetaDto
-  implements PaginatedResponse<SubjectCatalogItem>
-{
-  @ApiProperty({ type: [SubjectCatalogItemDto] })
-  items!: SubjectCatalogItemDto[];
 }
 
 export class CatalogImportPreviewRowDto implements CatalogImportPreviewRow {

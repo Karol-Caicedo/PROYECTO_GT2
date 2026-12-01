@@ -129,7 +129,6 @@ model Career {
   updatedAt  DateTime      @updatedAt
 
   students    Student[]
-  subjects    Subject[]
   vacancies   Vacancy[]
   adminScopes AdminCareerScope[]
 
@@ -151,23 +150,6 @@ model AdminCareerScope {
   @@unique([userId, careerId])
   @@index([userId])
   @@index([careerId])
-}
-
-model Subject {
-  id         String        @id @default(uuid()) @db.Uuid
-  code       String        @db.VarChar(20)
-  name       String        @db.VarChar(120)
-  careerId   String        @db.Uuid
-  status     CatalogStatus @default(ACTIVE)
-  archivedAt DateTime?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
-
-  career Career @relation(fields: [careerId], references: [id], onDelete: Restrict)
-
-  @@unique([careerId, code])
-  @@index([careerId, status])
-  @@index([status])
 }
 
 model Student {

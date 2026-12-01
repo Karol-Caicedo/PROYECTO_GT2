@@ -1,14 +1,14 @@
 <section class="catalog-tab">
   <div class="catalog-tab__toolbar">
     <div>
-      <h3 class="catalog-tab__heading">Catálogo académico</h3>
+      <h3 class="catalog-tab__heading">Catálogo de carreras</h3>
       <p class="catalog-tab__hint">
-        Importa primero las carreras y luego sus asignaturas mediante CSV. Los registros en desuso se archivan sin eliminarse.
+        Importa carreras mediante CSV o elimina las que ya no necesites.
       </p>
     </div>
     @if (!readOnly()) {
       <div class="catalog-tab__actions">
-        <button type="button" class="btn btn--primary" (click)="openWizard('careers')">
+        <button type="button" class="btn btn--primary" (click)="openWizard()">
           Importar CSV
         </button>
       </div>
@@ -16,56 +16,49 @@
   </div>
 
   @if (error()) {
-    <up-error-state [message]="error()" (retry)="loadCareers(); loadSubjects()" />
+    <up-error-state [message]="error()" (retry)="loadCareers()" />
   }
   @if (success()) {
     <p class="alert alert--success" role="status" aria-live="polite">{{ success() }}</p>
   }
 
-  <up-confirm-modal
-    [open]="archiveConfirmCareer() !== null"
-    title="Confirmar archivo de carrera"
-    [message]="
-      archiveConfirmCareer()
-        ? 'La carrera ' +
-          archiveConfirmCareer()!.name +
-          ' tiene ' +
-          archiveConfirmCareer()!.activeSubjectsCount +
-          ' asignatura(s) activa(s). ¿Deseas archivarla de todas formas?'
-        : ''
-    "
-    confirmLabel="Confirmar archivo"
-    [danger]="true"
-    (confirm)="toggleCareerStatus(archiveConfirmCareer()!, true)"
-    (closed)="archiveConfirmCareer.set(null)"
-  />
+  @if (careerToDelete(); as career) {
+    <up-confirm-modal
+      [open]="true"
+      title="Eliminar carrera"
+      [message]="
+        '¿Estás seguro de que deseas eliminar permanentemente la carrera ' +
+        career.name +
+        (career.code ? ' (' + career.code + ')' : '') +
+        '? Esta acción no se puede deshacer.'
+      "
+      confirmLabel="Eliminar carrera"
+      cancelLabel="Cancelar"
+      [danger]="true"
+      [busy]="deletingCareerId() !== null"
+      (confirm)="executeDeleteCareer()"
+      (closed)="cancelDeleteCareer()"
+    />
+  }
 
   @if (wizardOpen()) {
-    <section class="catalog-wizard" aria-label="Asistente de importación CSV de catálogo">
+    <section class="catalog-wizard" aria-label="Asistente de importación CSV de carreras">
       <div class="catalog-wizard__header">
-        <h4>Importar catálogo desde CSV</h4>
+        <h4>Importar carreras desde CSV</h4>
         <button type="button" class="btn btn--ghost btn--small" (click)="closeWizard()">
           Cerrar
         </button>
       </div>
 
       <div class="catalog-wizard__controls">
-        <div class="field">
-          <label for="catalog-import-type">Tipo de catálogo</label>
-          <select
-            id="catalog-import-type"
-            [value]="importType()"
-            (change)="importType.set($any($event.target).value); wizardStep.set('upload'); previewResult.set(null)"
-          >
-            <option value="careers">Carreras (codigo_carrera, nombre_carrera)</option>
-            <option value="subjects">Asignaturas (codigo_carrera, codigo_asignatura, nombre_asignatura)</option>
-          </select>
-        </div>
+        <p class="catalog-tab__hint">
+          Columnas esperadas: <strong>codigo_carrera</strong>, <strong>nombre_carrera</strong>
+        </p>
 
         <button
           type="button"
           class="btn btn--ghost btn--small"
-          (click)="downloadTemplate(importType())"
+          (click)="downloadTemplate()"
         >
           Descargar plantilla CSV
         </button>
@@ -104,7 +97,6 @@
                 <tr>
                   <th>Fila</th>
                   <th>Acción</th>
-                  <th>Carrera</th>
                   <th>Código</th>
                   <th>Nombre</th>
                   <th>Detalle</th>
@@ -115,7 +107,6 @@
                   <tr>
                     <td>{{ row.rowNumber }}</td>
                     <td>{{ row.action }}</td>
-                    <td>{{ row.careerCode || '—' }}</td>
                     <td>{{ row.code }}</td>
                     <td>{{ row.name }}</td>
                     <td>
@@ -172,9 +163,11 @@
   <div class="catalog-section">
     <div class="catalog-section__head">
       <h4>Carreras</h4>
-      <button type="button" class="btn btn--ghost btn--small" (click)="openWizard('careers')">
-        Importar CSV de carreras
-      </button>
+      @if (!readOnly()) {
+        <button type="button" class="btn btn--ghost btn--small" (click)="openWizard()">
+          Importar CSV de carreras
+        </button>
+      }
     </div>
 
     <up-paginated-controls
@@ -200,8 +193,6 @@
             <tr>
               <th>Código</th>
               <th>Nombre</th>
-              <th>Asignaturas activas</th>
-              <th>Estado</th>
               <th>Acciones</th>
             </tr>
           </thead>
@@ -210,95 +201,15 @@
               <tr>
                 <td>{{ career.code || '—' }}</td>
                 <td>{{ career.name }}</td>
-                <td>{{ career.activeSubjectsCount }}</td>
-                <td>{{ career.status === 'ACTIVE' ? 'Activa' : 'Archivada' }}</td>
                 <td>
                   @if (!readOnly()) {
                     <button
                       type="button"
-                      class="btn btn--ghost btn--small"
-                      [disabled]="busyCareerId() === career.id"
-                      (click)="toggleCareerStatus(career)"
+                      class="btn btn--danger btn--small"
+                      [disabled]="deletingCareerId() === career.id"
+                      (click)="confirmDeleteCareer(career)"
                     >
-                      {{ career.status === 'ACTIVE' ? 'Archivar' : 'Restaurar' }}
-                    </button>
-                  } @else {
-                    <span>Solo lectura</span>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  </div>
-
-  <div class="catalog-section">
-    <div class="catalog-section__head">
-      <h4>Asignaturas</h4>
-      <div class="catalog-tab__actions">
-        <label for="subjects-career-filter">Carrera</label>
-        <select
-          id="subjects-career-filter"
-          [value]="subjectsCareerFilter()"
-          (change)="subjectsCareerFilter.set($any($event.target).value); subjectsPage.set(1); loadSubjects()"
-        >
-          <option value="">Todas</option>
-          @for (career of careers(); track career.id) {
-            <option [value]="career.id">{{ career.name }}</option>
-          }
-        </select>
-        <button type="button" class="btn btn--ghost btn--small" (click)="openWizard('subjects')">
-          Importar CSV de asignaturas
-        </button>
-      </div>
-    </div>
-
-    <up-paginated-controls
-      [page]="subjectsPage()"
-      [pageSize]="subjectsPageSize()"
-      [total]="subjectsTotal()"
-      [query]="subjectsQuery()"
-      [loading]="subjectsLoading()"
-      placeholder="Buscar asignatura por código, nombre o carrera..."
-      (queryChange)="subjectsQuery.set($event); subjectsPage.set(1); loadSubjects()"
-      (pageChange)="subjectsPage.set($event); loadSubjects()"
-      (pageSizeChange)="subjectsPageSize.set($event); subjectsPage.set(1); loadSubjects()"
-    />
-
-    @if (subjectsLoading()) {
-      <p>Cargando asignaturas...</p>
-    } @else if (subjects().length === 0) {
-      <p>No hay asignaturas registradas.</p>
-    } @else {
-      <div class="users__table-wrap">
-        <table class="users__table">
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Nombre</th>
-              <th>Carrera</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (subject of subjects(); track subject.id) {
-              <tr>
-                <td>{{ subject.code }}</td>
-                <td>{{ subject.name }}</td>
-                <td>{{ subject.careerCode ? subject.careerCode + ' — ' + subject.careerName : subject.careerName }}</td>
-                <td>{{ subject.status === 'ACTIVE' ? 'Activa' : 'Archivada' }}</td>
-                <td>
-                  @if (!readOnly()) {
-                    <button
-                      type="button"
-                      class="btn btn--ghost btn--small"
-                      [disabled]="busySubjectId() === subject.id"
-                      (click)="toggleSubjectStatus(subject)"
-                    >
-                      {{ subject.status === 'ACTIVE' ? 'Archivar' : 'Restaurar' }}
+                      Eliminar
                     </button>
                   } @else {
                     <span>Solo lectura</span>

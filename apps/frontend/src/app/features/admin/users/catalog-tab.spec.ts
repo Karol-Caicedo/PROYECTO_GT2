@@ -5,14 +5,13 @@ import { CatalogApiService } from '../../../core/catalog/catalog.service';
 import { CatalogTab } from './catalog-tab';
 
 describe('CatalogTab', () => {
-  it('lista carreras y asignaturas, ejecuta asistente CSV en pasos y confirma archivo con asignaturas activas', async () => {
+  it('lista carreras, ejecuta asistente CSV en pasos y elimina carrera con confirmación', async () => {
     const career = {
       id: 'c1',
       code: 'ING-SIS',
       name: 'Ingeniería de Sistemas',
       status: 'ACTIVE' as const,
       archivedAt: null,
-      activeSubjectsCount: 2,
       createdAt: '2026-11-30T00:00:00.000Z',
       updatedAt: '2026-11-30T00:00:00.000Z',
     };
@@ -21,11 +20,8 @@ describe('CatalogTab', () => {
       listCareers: vi.fn(() =>
         of({ items: [career], page: 1, pageSize: 10, total: 1 }),
       ),
-      listSubjects: vi.fn(() =>
-        of({ items: [], page: 1, pageSize: 10, total: 0 }),
-      ),
-      updateCareerStatus: vi.fn(() =>
-        of({ ...career, status: 'ARCHIVED' as const }),
+      deleteCareer: vi.fn(() =>
+        of({ message: 'Carrera eliminada correctamente.' }),
       ),
       previewImport: vi.fn(() =>
         of({
@@ -73,16 +69,23 @@ describe('CatalogTab', () => {
 
     expect(component.careers()).toHaveLength(1);
 
-    // Salvaguarda al archivar carrera con asignaturas activas
-    component.toggleCareerStatus(career);
-    expect(component.archiveConfirmCareer()?.id).toBe('c1');
-    component.toggleCareerStatus(career, true);
-    expect(apiMock.updateCareerStatus).toHaveBeenCalledWith('c1', 'ARCHIVED', true);
+    // Eliminación con modal de confirmación
+    component.confirmDeleteCareer(career);
+    expect(component.careerToDelete()?.id).toBe('c1');
+    component.executeDeleteCareer();
+    expect(apiMock.deleteCareer).toHaveBeenCalledWith('c1');
+    expect(component.careers()).toHaveLength(0);
+    expect(component.careerToDelete()).toBeNull();
 
     // Asistente de importación en pasos
-    const file = new File(['codigo_carrera,nombre_carrera\nADM-1,Administración'], 'c.csv');
-    component.openWizard('careers');
-    component.onFileSelected({ target: { files: [file] } } as unknown as Event);
+    const file = new File(
+      ['codigo_carrera,nombre_carrera\nADM-1,Administración'],
+      'c.csv',
+    );
+    component.openWizard();
+    component.onFileSelected({
+      target: { files: [file] },
+    } as unknown as Event);
     expect(component.wizardStep()).toBe('preview');
     component.confirmImport();
     expect(component.wizardStep()).toBe('summary');

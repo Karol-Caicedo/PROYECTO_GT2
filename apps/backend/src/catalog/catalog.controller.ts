@@ -2,12 +2,12 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
-  Patch,
   Post,
   Query,
   Res,
@@ -33,7 +33,6 @@ import type {
   CatalogImportConfirmResponse,
   CatalogImportPreviewResponse,
   PaginatedResponse,
-  SubjectCatalogItem,
 } from '@up/shared';
 import type { Response } from 'express';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
@@ -45,17 +44,12 @@ import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { Role } from '../generated/prisma/enums.js';
 import { CatalogService } from './catalog.service.js';
 import {
-  CareerCatalogItemDto,
   CatalogErrorReportDto,
   CatalogImportConfirmResponseDto,
   CatalogImportPreviewResponseDto,
   CatalogImportTypeQueryDto,
   ListCatalogCareersQueryDto,
-  ListCatalogSubjectsQueryDto,
   PaginatedCatalogCareersDto,
-  PaginatedCatalogSubjectsDto,
-  SubjectCatalogItemDto,
-  UpdateCatalogStatusDto,
 } from './dto/catalog.dto.js';
 
 const CATALOG_ID_PIPE = new ParseUUIDPipe({
@@ -96,20 +90,19 @@ export class CatalogController {
     return this.catalogService.listCareers(actor, query);
   }
 
-  @Patch('careers/:id/status')
+  @Delete('careers/:id')
   @Roles(Role.SUPER_ADMIN)
   @RequireScope('SUPER_ADMIN_ONLY')
   @ApiHeader({ name: 'X-CSRF-Token', required: true })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOperation({ summary: 'Archivar o restaurar una carrera' })
+  @ApiOperation({ summary: 'Eliminar una carrera del catálogo' })
   @ApiResponse({
     status: 200,
-    description: 'Estado de carrera actualizado',
-    type: CareerCatalogItemDto,
+    description: 'Carrera eliminada correctamente',
   })
   @ApiResponse({
     status: 400,
-    description: 'Datos inválidos',
+    description: 'Identificador inválido',
     type: ErrorResponseDto,
   })
   @ApiResponse({
@@ -129,85 +122,14 @@ export class CatalogController {
   })
   @ApiResponse({
     status: 409,
-    description: 'La carrera tiene asignaturas activas sin confirmación explícita',
+    description: 'La carrera tiene estudiantes o vacantes asociados',
     type: ErrorResponseDto,
   })
-  updateCareerStatus(
+  deleteCareer(
     @CurrentUser() actor: AuthenticatedUser,
     @Param('id', CATALOG_ID_PIPE) id: string,
-    @Body() dto: UpdateCatalogStatusDto,
-  ): Promise<CareerCatalogItem> {
-    return this.catalogService.updateCareerStatus(actor.id, id, dto);
-  }
-
-  @Get('subjects')
-  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
-  @RequireScope('ADMIN_SCOPED')
-  @ApiOperation({ summary: 'Listar asignaturas del catálogo (paginado)' })
-  @ApiResponse({
-    status: 200,
-    description: 'Listado paginado de asignaturas',
-    type: PaginatedCatalogSubjectsDto,
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Sesión ausente, vencida o inválida',
-    type: ErrorResponseDto,
-  })
-  @ApiResponse({
-    status: 403,
-    description: 'Solo administradores',
-    type: ErrorResponseDto,
-  })
-  listSubjects(
-    @CurrentUser() actor: AuthenticatedUser,
-    @Query() query: ListCatalogSubjectsQueryDto,
-  ): Promise<PaginatedResponse<SubjectCatalogItem>> {
-    return this.catalogService.listSubjects(actor, query);
-  }
-
-  @Patch('subjects/:id/status')
-  @Roles(Role.SUPER_ADMIN)
-  @RequireScope('SUPER_ADMIN_ONLY')
-  @ApiHeader({ name: 'X-CSRF-Token', required: true })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOperation({ summary: 'Archivar o restaurar una asignatura' })
-  @ApiResponse({
-    status: 200,
-    description: 'Estado de asignatura actualizado',
-    type: SubjectCatalogItemDto,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Datos inválidos',
-    type: ErrorResponseDto,
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Sesión ausente, vencida o inválida',
-    type: ErrorResponseDto,
-  })
-  @ApiResponse({
-    status: 403,
-    description: 'Sin permisos o CSRF inválido',
-    type: ErrorResponseDto,
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Asignatura no encontrada',
-    type: ErrorResponseDto,
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'No se puede restaurar si la carrera está archivada',
-    type: ErrorResponseDto,
-  })
-  updateSubjectStatus(
-    @CurrentUser() actor: AuthenticatedUser,
-    @Param('id', CATALOG_ID_PIPE) id: string,
-    @Body() dto: UpdateCatalogStatusDto,
-  ): Promise<SubjectCatalogItem> {
-    return this.catalogService.updateSubjectStatus(actor.id, id, dto);
+  ): Promise<{ message: string }> {
+    return this.catalogService.deleteCareer(actor.id, id);
   }
 
   @Post('import/preview')
@@ -221,7 +143,7 @@ export class CatalogController {
     }),
   )
   @ApiOperation({
-    summary: 'Previsualizar importación CSV de carreras o asignaturas',
+    summary: 'Previsualizar importación CSV de carreras',
   })
   @ApiConsumes('multipart/form-data')
   @ApiHeader({ name: 'X-CSRF-Token', required: true })
@@ -278,7 +200,7 @@ export class CatalogController {
     }),
   )
   @ApiOperation({
-    summary: 'Confirmar importación CSV de carreras o asignaturas',
+    summary: 'Confirmar importación CSV de carreras',
   })
   @ApiConsumes('multipart/form-data')
   @ApiHeader({ name: 'X-CSRF-Token', required: true })
@@ -373,11 +295,10 @@ export class CatalogController {
     @Res({ passthrough: true }) res: Response,
   ): StreamableFile {
     const buffer = this.catalogService.buildErrorReportCsv(dto.type, dto.rows);
-    const safeType = dto.type === 'subjects' ? 'asignaturas' : 'carreras';
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="errores-${safeType}.csv"`,
+      'attachment; filename="errores-carreras.csv"',
     );
     res.setHeader('Cache-Control', 'no-store');
     return new StreamableFile(buffer);

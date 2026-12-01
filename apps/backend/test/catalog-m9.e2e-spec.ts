@@ -7,7 +7,7 @@ import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import type { AppConfiguration } from '../src/config/configuration.js';
-import { AuditAction, CatalogStatus } from '../src/generated/prisma/enums.js';
+import { AuditAction } from '../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 const ADMIN = {
@@ -19,11 +19,10 @@ const STUDENT_1 = {
   password: 'Estudiante2026!',
 };
 
-describe('Catalog Careers & Subjects M9 (e2e)', () => {
+describe('Catalog Careers M9 (e2e)', () => {
   const suffix = randomUUID().slice(0, 6).toUpperCase();
   const c1Code = `SIS-${suffix}`;
   const c2Code = `IND-${suffix}`;
-  const s1Code = `BD-${suffix}`;
   const createdUserEmails: string[] = [];
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -63,7 +62,7 @@ describe('Catalog Careers & Subjects M9 (e2e)', () => {
     });
     const careerIds = careers.map((c) => c.id);
     if (careerIds.length > 0) {
-      await prisma.subject.deleteMany({
+      await prisma.adminCareerScope.deleteMany({
         where: { careerId: { in: careerIds } },
       });
       await prisma.career.deleteMany({
@@ -73,7 +72,7 @@ describe('Catalog Careers & Subjects M9 (e2e)', () => {
     await app.close();
   });
 
-  it('restringe acceso 401/403, ejecuta ciclo completo CSV idempotente, revalidación, salvaguardas, reporte de errores y M3', async () => {
+  it('restringe acceso 401/403, ejecuta ciclo completo CSV idempotente, reporte de errores, M3 y eliminación de carrera', async () => {
     // 401 sin autenticar
     await request(app.getHttpServer()).get('/api/catalog/careers').expect(401);
 
@@ -81,7 +80,6 @@ describe('Catalog Careers & Subjects M9 (e2e)', () => {
     const studentAgent = request.agent(app.getHttpServer());
     await studentAgent.post('/api/auth/login').send(STUDENT_1).expect(200);
     await studentAgent.get('/api/catalog/careers').expect(403);
-    await studentAgent.get('/api/catalog/subjects').expect(403);
 
     const adminAgent = request.agent(app.getHttpServer());
     await adminAgent.post('/api/auth/login').send(ADMIN).expect(200);
@@ -141,22 +139,7 @@ describe('Catalog Careers & Subjects M9 (e2e)', () => {
     expect(reimportPreview.body.unchangedCount).toBe(1);
     expect(reimportPreview.body.createCount).toBe(0);
 
-    // 3. Importar asignaturas para la carrera activa
-    const subjectsCsv = Buffer.from(
-      [
-        'codigo_carrera,codigo_asignatura,nombre_asignatura',
-        `${c1Code},${s1Code},Bases de Datos ${suffix}`,
-      ].join('\n'),
-      'utf8',
-    );
-    const subConfirm = await adminAgent
-      .post('/api/catalog/import/confirm?type=subjects')
-      .set('X-CSRF-Token', csrf)
-      .attach('file', subjectsCsv, 'asignaturas.csv')
-      .expect(200);
-    expect(subConfirm.body.createdCount).toBe(1);
-
-    // 4. Listados paginados de carreras y asignaturas
+    // 3. Listado paginado de carreras
     const listCareers = await adminAgent
       .get('/api/catalog/careers')
       .query({ q: c1Code })
@@ -164,14 +147,7 @@ describe('Catalog Careers & Subjects M9 (e2e)', () => {
     expect(listCareers.body.items).toHaveLength(1);
     const careerId = listCareers.body.items[0].id as string;
 
-    const listSubjects = await adminAgent
-      .get('/api/catalog/subjects')
-      .query({ careerId, q: s1Code })
-      .expect(200);
-    expect(listSubjects.body.items).toHaveLength(1);
-    const subjectId = listSubjects.body.items[0].id as string;
-
-    // 5. M3 importación de estudiantes valida carrera por código ACTIVE
+    // 4. M3 importación de estudiantes valida carrera por código ACTIVE
     const estEmail = `m9.est.${suffix.toLowerCase()}@gmail.com`;
     createdUserEmails.push(estEmail);
     const m3Csv = Buffer.from(
@@ -185,66 +161,30 @@ describe('Catalog Careers & Subjects M9 (e2e)', () => {
       .expect(200);
     expect(m3Preview.body.validCount).toBe(1);
 
-    // 6. Salvaguarda al archivar carrera con asignaturas activas (409 sin confirmación, 200 con confirmación)
+    // 5. Eliminar carrera sin asociados
     await adminAgent
-      .patch(`/api/catalog/careers/${careerId}/status`)
+      .delete(`/api/catalog/careers/${careerId}`)
       .set('X-CSRF-Token', csrf)
-      .send({ status: CatalogStatus.ARCHIVED })
-      .expect(409);
-
-    await adminAgent
-      .patch(`/api/catalog/careers/${careerId}/status`)
-      .set('X-CSRF-Token', csrf)
-      .send({
-        status: CatalogStatus.ARCHIVED,
-        confirmWithActiveSubjects: true,
-      })
       .expect(200);
 
-    // Carrera archivada queda fuera de GET /api/careers y marca WARNING al reaparecer en CSV
     const activeDropdown = await adminAgent.get('/api/careers').expect(200);
     expect(
       (activeDropdown.body as Array<{ id: string }>).map((c) => c.id),
     ).not.toContain(careerId);
 
-    const archivedWarning = await adminAgent
-      .post('/api/catalog/import/preview?type=careers')
-      .set('X-CSRF-Token', csrf)
-      .attach('file', validCareerCsv, 'carreras.csv')
-      .expect(200);
-    expect(archivedWarning.body.warningCount).toBe(1);
-
-    // Archivar y probar restauración bloqueada si carrera archivada
+    // Reintentar eliminar devuelve 404
     await adminAgent
-      .patch(`/api/catalog/subjects/${subjectId}/status`)
+      .delete(`/api/catalog/careers/${careerId}`)
       .set('X-CSRF-Token', csrf)
-      .send({ status: CatalogStatus.ARCHIVED })
-      .expect(200);
-    await adminAgent
-      .patch(`/api/catalog/subjects/${subjectId}/status`)
-      .set('X-CSRF-Token', csrf)
-      .send({ status: CatalogStatus.ACTIVE })
-      .expect(409);
-
-    // Restaurar carrera y asignatura
-    await adminAgent
-      .patch(`/api/catalog/careers/${careerId}/status`)
-      .set('X-CSRF-Token', csrf)
-      .send({ status: CatalogStatus.ACTIVE })
-      .expect(200);
-    await adminAgent
-      .patch(`/api/catalog/subjects/${subjectId}/status`)
-      .set('X-CSRF-Token', csrf)
-      .send({ status: CatalogStatus.ACTIVE })
-      .expect(200);
+      .expect(404);
 
     const auditImport = await prisma.auditLog.findFirst({
       where: { action: AuditAction.CATALOG_IMPORTED },
     });
-    const auditStatus = await prisma.auditLog.findFirst({
-      where: { action: AuditAction.CATALOG_STATUS_CHANGED },
+    const auditDelete = await prisma.auditLog.findFirst({
+      where: { action: AuditAction.CATALOG_STATUS_CHANGED, careerId },
     });
     expect(auditImport).not.toBeNull();
-    expect(auditStatus).not.toBeNull();
+    expect(auditDelete).not.toBeNull();
   });
 });

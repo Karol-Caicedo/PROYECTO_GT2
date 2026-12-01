@@ -1316,7 +1316,7 @@
           },
           "name": {
             "type": "string",
-            "example": "Carrera de ejemplo A"
+            "example": "Ingeniería de Sistemas"
           }
         },
         "required": [

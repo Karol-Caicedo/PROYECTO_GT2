@@ -4,9 +4,6 @@ import type {
   CareerCatalogItem,
   CatalogImportConfirmResponse,
   CatalogImportPreviewResponse,
-  CatalogImportType,
-  CatalogStatus,
-  SubjectCatalogItem,
 } from '@up/shared';
 import { CatalogApiService } from '../../../core/catalog/catalog.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
@@ -32,21 +29,11 @@ export class CatalogTab implements OnInit {
   readonly careersQuery = signal('');
   readonly careersLoading = signal(false);
 
-  readonly subjects = signal<SubjectCatalogItem[]>([]);
-  readonly subjectsPage = signal(1);
-  readonly subjectsPageSize = signal(10);
-  readonly subjectsTotal = signal(0);
-  readonly subjectsQuery = signal('');
-  readonly subjectsCareerFilter = signal('');
-  readonly subjectsLoading = signal(false);
-
-  readonly busyCareerId = signal<string | null>(null);
-  readonly busySubjectId = signal<string | null>(null);
-  readonly archiveConfirmCareer = signal<CareerCatalogItem | null>(null);
+  readonly deletingCareerId = signal<string | null>(null);
+  readonly careerToDelete = signal<CareerCatalogItem | null>(null);
 
   readonly wizardOpen = signal(false);
   readonly wizardStep = signal<ImportWizardStep>('upload');
-  readonly importType = signal<CatalogImportType>('careers');
   readonly selectedFile = signal<File | null>(null);
   readonly importLoading = signal(false);
   readonly importConfirming = signal(false);
@@ -58,7 +45,6 @@ export class CatalogTab implements OnInit {
 
   ngOnInit(): void {
     this.loadCareers();
-    this.loadSubjects();
   }
 
   loadCareers(): void {
@@ -84,113 +70,47 @@ export class CatalogTab implements OnInit {
       });
   }
 
-  loadSubjects(): void {
-    this.subjectsLoading.set(true);
-    this.catalogApi
-      .listSubjects({
-        page: this.subjectsPage(),
-        pageSize: this.subjectsPageSize(),
-        q: this.subjectsQuery() || undefined,
-        careerId: this.subjectsCareerFilter() || undefined,
-      })
-      .subscribe({
-        next: (res) => {
-          this.subjects.set(res.items);
-          this.subjectsPage.set(res.page);
-          this.subjectsPageSize.set(res.pageSize);
-          this.subjectsTotal.set(res.total);
-          this.subjectsLoading.set(false);
-        },
-        error: () => {
-          this.subjectsLoading.set(false);
-          this.error.set('No se pudo cargar el catálogo de asignaturas.');
-        },
-      });
+  confirmDeleteCareer(career: CareerCatalogItem): void {
+    this.careerToDelete.set(career);
+    this.error.set('');
+    this.success.set('');
   }
 
-  toggleCareerStatus(
-    career: CareerCatalogItem,
-    confirmWithActiveSubjects = false,
-  ): void {
-    if (this.busyCareerId()) {
-      return;
-    }
-    const nextStatus: CatalogStatus =
-      career.status === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE';
+  cancelDeleteCareer(): void {
+    this.careerToDelete.set(null);
+  }
 
-    if (
-      nextStatus === 'ARCHIVED' &&
-      career.activeSubjectsCount > 0 &&
-      !confirmWithActiveSubjects
-    ) {
-      this.archiveConfirmCareer.set(career);
+  executeDeleteCareer(): void {
+    const career = this.careerToDelete();
+    if (!career || this.deletingCareerId()) {
       return;
     }
 
-    this.busyCareerId.set(career.id);
-    this.archiveConfirmCareer.set(null);
+    this.deletingCareerId.set(career.id);
     this.error.set('');
     this.success.set('');
 
-    this.catalogApi
-      .updateCareerStatus(career.id, nextStatus, confirmWithActiveSubjects)
-      .subscribe({
-        next: (updated) => {
-          this.careers.update((list) =>
-            list.map((c) => (c.id === updated.id ? updated : c)),
-          );
-          this.busyCareerId.set(null);
-          this.success.set(
-            updated.status === 'ARCHIVED'
-              ? 'Carrera archivada correctamente.'
-              : 'Carrera restaurada correctamente.',
-          );
-        },
-        error: (err: unknown) => {
-          this.busyCareerId.set(null);
-          this.error.set(
-            this.extractError(err, 'No se pudo actualizar el estado de la carrera.'),
-          );
-        },
-      });
-  }
-
-  toggleSubjectStatus(subject: SubjectCatalogItem): void {
-    if (this.busySubjectId()) {
-      return;
-    }
-    const nextStatus: CatalogStatus =
-      subject.status === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE';
-
-    this.busySubjectId.set(subject.id);
-    this.error.set('');
-    this.success.set('');
-
-    this.catalogApi.updateSubjectStatus(subject.id, nextStatus).subscribe({
-      next: (updated) => {
-        this.subjects.update((list) =>
-          list.map((s) => (s.id === updated.id ? updated : s)),
-        );
-        this.busySubjectId.set(null);
-        this.success.set(
-          updated.status === 'ARCHIVED'
-            ? 'Asignatura archivada correctamente.'
-            : 'Asignatura restaurada correctamente.',
-        );
+    this.catalogApi.deleteCareer(career.id).subscribe({
+      next: () => {
+        this.careers.update((list) => list.filter((c) => c.id !== career.id));
+        this.careersTotal.update((total) => Math.max(0, total - 1));
+        this.deletingCareerId.set(null);
+        this.careerToDelete.set(null);
+        this.success.set(`Carrera "${career.name}" eliminada correctamente.`);
       },
       error: (err: unknown) => {
-        this.busySubjectId.set(null);
+        this.deletingCareerId.set(null);
+        this.careerToDelete.set(null);
         this.error.set(
-          this.extractError(err, 'No se pudo actualizar el estado de la asignatura.'),
+          this.extractError(err, 'No se pudo eliminar la carrera.'),
         );
       },
     });
   }
 
-  openWizard(type: CatalogImportType = 'careers'): void {
+  openWizard(): void {
     this.wizardOpen.set(true);
     this.wizardStep.set('upload');
-    this.importType.set(type);
     this.selectedFile.set(null);
     this.previewResult.set(null);
     this.confirmResult.set(null);
@@ -205,17 +125,14 @@ export class CatalogTab implements OnInit {
     this.confirmResult.set(null);
   }
 
-  downloadTemplate(type: CatalogImportType): void {
+  downloadTemplate(): void {
     const content =
-      type === 'careers'
-        ? '\uFEFFcodigo_carrera,nombre_carrera\r\nING-SIS,Ingeniería de Sistemas\r\nADM-EMP,Administración de Empresas\r\n'
-        : '\uFEFFcodigo_carrera,codigo_asignatura,nombre_asignatura\r\nING-SIS,BD-101,Bases de Datos I\r\nING-SIS,SW-202,Ingeniería de Software\r\n';
+      '\uFEFFcodigo_carrera,nombre_carrera\r\nING-SIS,Ingeniería de Sistemas\r\nADM-EMP,Administración de Empresas\r\n';
     const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download =
-      type === 'careers' ? 'plantilla-carreras.csv' : 'plantilla-asignaturas.csv';
+    link.download = 'plantilla-carreras.csv';
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -232,7 +149,7 @@ export class CatalogTab implements OnInit {
     }
 
     this.importLoading.set(true);
-    this.catalogApi.previewImport(this.importType(), file).subscribe({
+    this.catalogApi.previewImport(file).subscribe({
       next: (preview) => {
         this.previewResult.set(preview);
         this.wizardStep.set('preview');
@@ -255,13 +172,12 @@ export class CatalogTab implements OnInit {
     this.importConfirming.set(true);
     this.error.set('');
 
-    this.catalogApi.confirmImport(this.importType(), file).subscribe({
+    this.catalogApi.confirmImport(file).subscribe({
       next: (res) => {
         this.confirmResult.set(res);
         this.wizardStep.set('summary');
         this.importConfirming.set(false);
         this.loadCareers();
-        this.loadSubjects();
       },
       error: (err: unknown) => {
         this.importConfirming.set(false);
@@ -278,13 +194,13 @@ export class CatalogTab implements OnInit {
       return;
     }
     this.catalogApi
-      .downloadErrorReport(summary.type, summary.errorRows)
+      .downloadErrorReport(summary.errorRows, summary.type)
       .subscribe({
         next: (blob) => {
           const url = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = url;
-          link.download = `errores-${summary.type === 'subjects' ? 'asignaturas' : 'carreras'}.csv`;
+          link.download = 'errores-carreras.csv';
           link.click();
           URL.revokeObjectURL(url);
         },

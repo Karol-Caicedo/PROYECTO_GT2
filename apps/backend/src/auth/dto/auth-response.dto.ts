@@ -12,7 +12,7 @@ export class CareerSummaryDto implements CareerSummary {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ type: String, example: 'Carrera de ejemplo A' })
+  @ApiProperty({ type: String, example: 'Ingeniería de Sistemas' })
   name!: string;
 }
 

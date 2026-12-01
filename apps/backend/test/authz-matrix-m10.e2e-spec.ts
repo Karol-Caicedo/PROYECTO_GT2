@@ -268,9 +268,8 @@ describe('Authorization Matrix & Isolation M10 (e2e)', () => {
     // M9 catálogo solo lectura -> 403 en mutación, 200 en lectura acotada
     await aA.agent.get('/api/catalog/careers').expect(200);
     await aA.agent
-      .patch(`/api/catalog/careers/${careerAId}/status`)
+      .delete(`/api/catalog/careers/${careerAId}`)
       .set('X-CSRF-Token', aA.csrf)
-      .send({ status: 'ARCHIVED' })
       .expect(403);
   });
 

@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
 import type { AppConfiguration } from '../config/configuration.js';
@@ -55,32 +55,58 @@ describe('CatalogService', () => {
     expect(preview.errorCount).toBe(3);
   });
 
-  it('valida asignaturas contra carreras activas y rechaza inexistentes o archivadas', async () => {
+  it('elimina una carrera sin estudiantes ni vacantes y limpia alcances de admin', async () => {
+    const tx = {
+      adminCareerScope: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      career: { delete: vi.fn().mockResolvedValue({ id: 'c1' }) },
+      auditLog: { create: vi.fn().mockResolvedValue({ id: 'a1' }) },
+    };
     const prisma = {
       career: {
-        findMany: vi.fn().mockResolvedValue([
-          { id: 'c1', code: 'ING-SIS', name: 'Sistemas', status: CatalogStatus.ACTIVE },
-          { id: 'c3', code: 'DER-01', name: 'Derecho', status: CatalogStatus.ARCHIVED },
-        ]),
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'c1',
+          code: 'AGRO',
+          name: 'Agronomía',
+          _count: { students: 0, vacancies: 0 },
+        }),
       },
-      subject: {
-        findMany: vi.fn().mockResolvedValue([]),
+      $transaction: vi.fn((fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
+    } as unknown as PrismaService;
+
+    const service = new CatalogService(prisma, makeConfig(), new ScopeService(prisma));
+    const res = await service.deleteCareer('admin-1', 'c1');
+
+    expect(res.message).toContain('eliminada');
+    expect(tx.adminCareerScope.deleteMany).toHaveBeenCalledWith({
+      where: { careerId: 'c1' },
+    });
+    expect(tx.career.delete).toHaveBeenCalledWith({ where: { id: 'c1' } });
+    expect(tx.auditLog.create).toHaveBeenCalled();
+  });
+
+  it('rechaza eliminar carrera inexistente con NotFoundException y con asociados con ConflictException', async () => {
+    const prisma = {
+      career: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({
+            id: 'c1',
+            code: 'ING-SIS',
+            name: 'Ingeniería de Sistemas',
+            _count: { students: 2, vacancies: 1 },
+          }),
       },
     } as unknown as PrismaService;
 
     const service = new CatalogService(prisma, makeConfig(), new ScopeService(prisma));
-    const csv = [
-      'codigo_carrera,codigo_asignatura,nombre_asignatura',
-      'ING-SIS,BD-101,Bases de Datos',
-      'NO-EX,MAT-1,Matemática',
-      'DER-01,JUR-1,Introducción al Derecho',
-    ].join('\n');
 
-    const preview = await service.previewImport('subjects', Buffer.from(csv, 'utf8'));
-    expect(preview.createCount).toBe(1);
-    expect(preview.errorCount).toBe(2);
-    expect(preview.rows[1].errors[0]).toContain('no existe');
-    expect(preview.rows[2].errors[0]).toContain('archivada');
+    await expect(service.deleteCareer('admin-1', 'missing')).rejects.toThrow(
+      NotFoundException,
+    );
+    await expect(service.deleteCareer('admin-1', 'c1')).rejects.toThrow(
+      ConflictException,
+    );
   });
 
   it('neutraliza fórmulas en el reporte de errores CSV', () => {
