@@ -224,6 +224,7 @@ export class AdminApplicationsPage implements OnInit {
     this.applicationsApi.reviewCriteria(app.id, met, reason).subscribe({
       next: () => {
         this.applications.update((list) => list.filter((a) => a.id !== app.id));
+        this.total.update((t) => Math.max(0, t - 1));
         this.busyId.set(null);
         this.pendingAction.set(null);
         this.reasonInput.set('');
@@ -253,12 +254,27 @@ export class AdminApplicationsPage implements OnInit {
     this.success.set('');
 
     this.applicationsApi.updateStatus(app.id, status, reason).subscribe({
-      next: () => {
-        this.applications.update((list) => list.filter((a) => a.id !== app.id));
+      next: (updated) => {
+        const staysInView =
+          (this.view === 'MET' && status === 'PENDING') ||
+          (this.view === 'APPROVED' && status === 'APPROVED');
+
+        if (staysInView) {
+          this.applications.update((list) =>
+            list.map((a) => (a.id === app.id ? updated : a)),
+          );
+        } else {
+          this.applications.update((list) => list.filter((a) => a.id !== app.id));
+          this.total.update((t) => Math.max(0, t - 1));
+        }
         this.busyId.set(null);
         this.pendingAction.set(null);
         this.reasonInput.set('');
-        this.success.set('Estado de la postulación actualizado.');
+        this.success.set(
+          status === 'PENDING'
+            ? 'Postulación actualizada como pendiente.'
+            : 'Estado de la postulación actualizado.',
+        );
       },
       error: (err: unknown) => {
         this.busyId.set(null);

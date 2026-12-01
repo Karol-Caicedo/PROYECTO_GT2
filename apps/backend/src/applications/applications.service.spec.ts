@@ -4,7 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { ScopeService } from '../common/auth/scope.service.js';
 import type { AppConfiguration } from '../config/configuration.js';
-import { ApplicationStatus, CriteriaStatus, Role, UserStatus } from '../generated/prisma/enums.js';
+import {
+  ApplicationEventType,
+  ApplicationStatus,
+  CriteriaStatus,
+  Role,
+  UserStatus,
+} from '../generated/prisma/enums.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { ApplicationsService } from './applications.service.js';
@@ -23,7 +29,17 @@ const SUPER_ADMIN: AuthenticatedUser = {
 };
 
 describe('ApplicationsService (M4 motivo)', () => {
-  function createService(requireRejectionReason: boolean) {
+  function createService(
+    requireRejectionReason: boolean,
+    existingOverride?: {
+      criteriaStatus?: CriteriaStatus;
+      status?: ApplicationStatus;
+    },
+  ) {
+    const txApplicationUpdate = vi.fn();
+    const txEventCreate = vi.fn();
+    const enqueueApplicationStatusChange = vi.fn();
+
     const prisma = {
       application: {
         findUnique: vi.fn(),
@@ -36,22 +52,28 @@ describe('ApplicationsService (M4 motivo)', () => {
         fn({
           $queryRaw: vi.fn(),
           application: {
-            update: vi.fn(),
+            update: txApplicationUpdate,
             findUnique: vi.fn().mockResolvedValue({
               id: 'a1',
-              criteriaStatus: CriteriaStatus.UNREVIEWED,
+              studentId: 's1',
+              vacancyId: 'v1',
+              criteriaStatus:
+                existingOverride?.criteriaStatus ?? CriteriaStatus.UNREVIEWED,
+              status: existingOverride?.status ?? ApplicationStatus.PENDING,
               vacancy: { careerId: 'c1' },
             }),
             findFirst: vi.fn().mockResolvedValue(null),
             findUniqueOrThrow: vi.fn().mockResolvedValue({
               id: 'a1',
               average: 15,
-              criteriaStatus: CriteriaStatus.NOT_MET,
-              status: ApplicationStatus.PENDING,
+              criteriaStatus:
+                existingOverride?.criteriaStatus ?? CriteriaStatus.NOT_MET,
+              status: existingOverride?.status ?? ApplicationStatus.PENDING,
               createdAt: new Date(),
               updatedAt: new Date(),
               student: {
                 id: 's1',
+                userId: 'u1',
                 user: { code: 'EST-1', fullName: 'Ana', email: 'ana@gmail.com' },
                 career: { id: 'c1', name: 'Carrera A' },
               },
@@ -67,7 +89,7 @@ describe('ApplicationsService (M4 motivo)', () => {
               events: [],
             }),
           },
-          applicationEvent: { create: vi.fn() },
+          applicationEvent: { create: txEventCreate },
         }),
       ),
     } as unknown as PrismaService;
@@ -82,11 +104,14 @@ describe('ApplicationsService (M4 motivo)', () => {
         {} as unknown as StorageService,
         config,
         {
-          enqueueApplicationStatusChange: vi.fn(),
+          enqueueApplicationStatusChange,
         } as unknown as import('../notifications/notifications.service.js').NotificationsService,
         new ScopeService(prisma),
       ),
       prisma,
+      txApplicationUpdate,
+      txEventCreate,
+      enqueueApplicationStatusChange,
     };
   }
 
@@ -113,5 +138,51 @@ describe('ApplicationsService (M4 motivo)', () => {
     await expect(
       service.updateStatus(SUPER_ADMIN, 'a1', ApplicationStatus.REJECTED),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('registra evento y notifica al estudiante al marcar PENDING sobre una postulación ya PENDING', async () => {
+    const {
+      service,
+      txApplicationUpdate,
+      txEventCreate,
+      enqueueApplicationStatusChange,
+    } = createService(false, {
+      criteriaStatus: CriteriaStatus.MET,
+      status: ApplicationStatus.PENDING,
+    });
+
+    const result = await service.updateStatus(
+      SUPER_ADMIN,
+      'a1',
+      ApplicationStatus.PENDING,
+      'En revisión con la empresa',
+    );
+
+    expect(result.status).toBe(ApplicationStatus.PENDING);
+    expect(txApplicationUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'a1' },
+        data: expect.objectContaining({
+          status: ApplicationStatus.PENDING,
+          statusUpdatedById: SUPER_ADMIN.id,
+        }),
+      }),
+    );
+    expect(txEventCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        applicationId: 'a1',
+        eventType: ApplicationEventType.STATUS_CHANGED,
+        fromStatus: ApplicationStatus.PENDING,
+        toStatus: ApplicationStatus.PENDING,
+        reason: 'En revisión con la empresa',
+      }),
+    });
+    expect(enqueueApplicationStatusChange).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        recipientEmail: 'ana@gmail.com',
+        status: ApplicationStatus.PENDING,
+      }),
+    );
   });
 });

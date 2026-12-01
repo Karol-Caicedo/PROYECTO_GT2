@@ -115,6 +115,9 @@ export class UpTimeline {
         if (ev.toStatus === 'REJECTED') {
           return 'Postulación rechazada';
         }
+        if (ev.fromStatus === 'PENDING') {
+          return 'Marcada como pendiente';
+        }
         return 'Devuelta a pendiente';
       default:
         return ev.eventType;

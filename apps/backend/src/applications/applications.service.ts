@@ -667,7 +667,10 @@ export class ApplicationsService {
           );
         }
 
-        if (existing.status === nextStatus) {
+        if (
+          existing.status === nextStatus &&
+          nextStatus !== ApplicationStatus.PENDING
+        ) {
           return transaction.application.findUniqueOrThrow({
             where: { id: applicationId },
             include: APPLICATION_INCLUDE,

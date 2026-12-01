@@ -230,4 +230,72 @@ describe('AdminApplicationsPage', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('#admin-career-filter')).toBeNull();
   });
+
+  it('mantiene el registro en vista MET al marcar PENDING y lo retira al aprobar o rechazar', async () => {
+    const metApp: ApplicationSummary = {
+      ...SAMPLE_APP,
+      criteriaStatus: 'MET',
+      status: 'PENDING',
+    };
+    const updatedPending: ApplicationSummary = {
+      ...metApp,
+      updatedAt: '2026-12-01T11:20:00.000Z',
+    };
+    const updateStatus = vi.fn((_id: string, status: string) =>
+      of({ ...updatedPending, status }),
+    );
+
+    await TestBed.configureTestingModule({
+      imports: [AdminApplicationsPage],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              data: {
+                view: 'MET',
+                title: 'LISTADO POSTULANTES QUE CUMPLEN CON CRITERIOS DEL PERFIL',
+              },
+            },
+          },
+        },
+        {
+          provide: ApplicationsApiService,
+          useValue: {
+            listForAdmin: vi.fn(() =>
+              of({ items: [metApp], page: 1, pageSize: 20, total: 1 }),
+            ),
+            updateStatus,
+          },
+        },
+        {
+          provide: UsersApiService,
+          useValue: {
+            listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AdminApplicationsPage);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    expect(component.applications()).toHaveLength(1);
+    expect(component.total()).toBe(1);
+
+    component.changeStatus(metApp, 'PENDING', 'Seguimiento en curso');
+    expect(updateStatus).toHaveBeenCalledWith(
+      'a1',
+      'PENDING',
+      'Seguimiento en curso',
+    );
+    expect(component.applications()).toHaveLength(1);
+    expect(component.applications()[0].updatedAt).toBe(updatedPending.updatedAt);
+    expect(component.total()).toBe(1);
+
+    component.changeStatus(metApp, 'APPROVED');
+    expect(component.applications()).toHaveLength(0);
+    expect(component.total()).toBe(0);
+  });
 });
