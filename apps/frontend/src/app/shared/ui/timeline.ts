@@ -104,6 +104,8 @@ export class UpTimeline {
     switch (ev.eventType) {
       case 'SUBMITTED':
         return 'Postulación enviada';
+      case 'CRITERIA_IN_REVIEW':
+        return 'Postulación en revisión';
       case 'CRITERIA_MET':
         return 'Cumple con criterios del perfil';
       case 'CRITERIA_NOT_MET':
@@ -131,7 +133,11 @@ export class UpTimeline {
     if (ev.eventType === 'CRITERIA_NOT_MET' || ev.toStatus === 'REJECTED') {
       return 'rejected';
     }
-    if (ev.eventType === 'SUBMITTED' || ev.toStatus === 'PENDING') {
+    if (
+      ev.eventType === 'SUBMITTED' ||
+      ev.eventType === 'CRITERIA_IN_REVIEW' ||
+      ev.toStatus === 'PENDING'
+    ) {
       return 'pending';
     }
     return 'neutral';

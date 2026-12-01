@@ -160,4 +160,53 @@ describe('HistoryPage', () => {
     expect(text).toContain('Sin revisar');
     expect(text).not.toContain('Pendiente');
   });
+
+  it('muestra En revisión en el badge y en la línea de tiempo cuando criteriaStatus es IN_REVIEW', async () => {
+    const inReviewApp: ApplicationSummary = {
+      ...SAMPLE_APPS[0],
+      id: 'a4',
+      criteriaStatus: 'IN_REVIEW',
+      status: 'PENDING',
+      events: [
+        {
+          id: 'e10',
+          eventType: 'CRITERIA_IN_REVIEW',
+          fromStatus: 'UNREVIEWED',
+          toStatus: 'IN_REVIEW',
+          reason: 'Revisando documentos',
+          createdAt: '2026-12-01T12:00:00.000Z',
+        },
+      ],
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [HistoryPage],
+      providers: [
+        {
+          provide: ApplicationsApiService,
+          useValue: {
+            getMyApplications: vi.fn(() =>
+              of({ items: [inReviewApp], page: 1, pageSize: 20, total: 1 }),
+            ),
+          },
+        },
+        {
+          provide: UsersApiService,
+          useValue: {
+            listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(HistoryPage);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    expect(component.semaphoreLabel(inReviewApp)).toBe('En revisión');
+    expect(component.semaphoreKind(inReviewApp)).toBe('pending');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('En revisión');
+    expect(text).toContain('Postulación en revisión');
+  });
 });

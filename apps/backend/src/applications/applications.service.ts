@@ -531,7 +531,9 @@ export class ApplicationsService {
     }
 
     if (view === 'UNREVIEWED') {
-      where.criteriaStatus = CriteriaStatus.UNREVIEWED;
+      where.criteriaStatus = {
+        in: [CriteriaStatus.UNREVIEWED, CriteriaStatus.IN_REVIEW],
+      };
     } else if (view === 'MET') {
       where.criteriaStatus = CriteriaStatus.MET;
       where.status = ApplicationStatus.PENDING;
@@ -573,6 +575,63 @@ export class ApplicationsService {
     );
   }
 
+  async markInReview(
+    actor: AuthenticatedUser,
+    applicationId: string,
+    reason?: string,
+  ): Promise<ApplicationSummary> {
+    const cleanReason = reason && reason.length > 0 ? reason : null;
+    const now = new Date();
+
+    const updated = await this.prisma.$transaction(
+      async (transaction: Prisma.TransactionClient) => {
+        const scope = await this.scopeService.resolveScope(actor, transaction);
+        const existing = await this.scopeService.assertApplicationInScope(
+          scope,
+          applicationId,
+          transaction,
+        );
+
+        if (
+          existing.criteriaStatus !== CriteriaStatus.UNREVIEWED &&
+          existing.criteriaStatus !== CriteriaStatus.IN_REVIEW
+        ) {
+          throw new ConflictException(
+            'El criterio de esta postulación ya fue evaluado.',
+          );
+        }
+
+        await transaction.application.update({
+          where: { id: applicationId },
+          data: {
+            criteriaStatus: CriteriaStatus.IN_REVIEW,
+            criteriaReviewedAt: now,
+            criteriaReviewedById: actor.id,
+          },
+        });
+
+        await transaction.applicationEvent.create({
+          data: {
+            applicationId,
+            actorId: actor.id,
+            careerId: existing.careerId,
+            eventType: ApplicationEventType.CRITERIA_IN_REVIEW,
+            fromStatus: existing.criteriaStatus,
+            toStatus: CriteriaStatus.IN_REVIEW,
+            reason: cleanReason,
+          },
+        });
+
+        return transaction.application.findUniqueOrThrow({
+          where: { id: applicationId },
+          include: APPLICATION_INCLUDE,
+        });
+      },
+    );
+
+    return toApplicationSummary(updated);
+  }
+
   async reviewCriteria(
     actor: AuthenticatedUser,
     applicationId: string,
@@ -601,7 +660,10 @@ export class ApplicationsService {
           transaction,
         );
 
-        if (existing.criteriaStatus !== CriteriaStatus.UNREVIEWED) {
+        if (
+          existing.criteriaStatus !== CriteriaStatus.UNREVIEWED &&
+          existing.criteriaStatus !== CriteriaStatus.IN_REVIEW
+        ) {
           throw new ConflictException(
             'El criterio de esta postulación ya fue evaluado.',
           );
@@ -624,7 +686,7 @@ export class ApplicationsService {
             eventType: met
               ? ApplicationEventType.CRITERIA_MET
               : ApplicationEventType.CRITERIA_NOT_MET,
-            fromStatus: CriteriaStatus.UNREVIEWED,
+            fromStatus: existing.criteriaStatus,
             toStatus: nextCriteria,
             reason: cleanReason,
           },

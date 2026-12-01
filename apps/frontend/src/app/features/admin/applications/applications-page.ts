@@ -82,6 +82,7 @@ export class AdminApplicationsPage implements OnInit {
   readonly success = signal('');
   readonly reasonInput = signal('');
   readonly pendingAction = signal<
+    | { app: ApplicationSummary; kind: 'in_review'; label: string }
     | { app: ApplicationSummary; kind: 'criteria'; met: boolean; label: string }
     | {
         app: ApplicationSummary;
@@ -215,6 +216,15 @@ export class AdminApplicationsPage implements OnInit {
     });
   }
 
+  openInReviewConfirm(app: ApplicationSummary): void {
+    this.reasonInput.set('');
+    this.pendingAction.set({
+      app,
+      kind: 'in_review',
+      label: `Marcar en revisión la postulación de ${app.student.fullName}`,
+    });
+  }
+
   openCriteriaConfirm(app: ApplicationSummary, met: boolean): void {
     this.reasonInput.set('');
     this.pendingAction.set({
@@ -253,11 +263,40 @@ export class AdminApplicationsPage implements OnInit {
       return;
     }
     const reason = this.reasonInput().trim() || undefined;
-    if (action.kind === 'criteria') {
+    if (action.kind === 'in_review') {
+      this.markInReview(action.app, reason);
+    } else if (action.kind === 'criteria') {
       this.reviewCriteria(action.app, action.met, reason);
     } else {
       this.changeStatus(action.app, action.status, reason);
     }
+  }
+
+  markInReview(app: ApplicationSummary, reason?: string): void {
+    if (this.busyId()) {
+      return;
+    }
+    this.busyId.set(app.id);
+    this.error.set('');
+    this.success.set('');
+
+    this.applicationsApi.markInReview(app.id, reason).subscribe({
+      next: (updated) => {
+        this.applications.update((list) =>
+          list.map((a) => (a.id === app.id ? updated : a)),
+        );
+        this.busyId.set(null);
+        this.pendingAction.set(null);
+        this.reasonInput.set('');
+        this.success.set('Postulación marcada en revisión.');
+      },
+      error: (err: unknown) => {
+        this.busyId.set(null);
+        this.error.set(
+          this.extractError(err, 'No se pudo marcar la postulación en revisión.'),
+        );
+      },
+    });
   }
 
   reviewCriteria(app: ApplicationSummary, met: boolean, reason?: string): void {

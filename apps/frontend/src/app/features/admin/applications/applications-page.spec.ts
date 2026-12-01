@@ -297,6 +297,57 @@ describe('AdminApplicationsPage', () => {
     });
   });
 
+  it('marca En revisión en vista UNREVIEWED manteniendo el registro en pantalla', async () => {
+    const inReviewApp: ApplicationSummary = {
+      ...SAMPLE_APP,
+      criteriaStatus: 'IN_REVIEW',
+    };
+    const markInReview = vi.fn(() => of(inReviewApp));
+
+    await TestBed.configureTestingModule({
+      imports: [AdminApplicationsPage],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              data: { view: 'UNREVIEWED', title: 'LISTADO POSTULANTES' },
+            },
+          },
+        },
+        {
+          provide: ApplicationsApiService,
+          useValue: {
+            listForAdmin: vi.fn(() =>
+              of({ items: [SAMPLE_APP], page: 1, pageSize: 20, total: 1 }),
+            ),
+            markInReview,
+          },
+        },
+        {
+          provide: UsersApiService,
+          useValue: { listCareers: vi.fn(() => of([])) },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AdminApplicationsPage);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('En revisión');
+
+    component.markInReview(SAMPLE_APP, 'Validando documentos');
+    fixture.detectChanges();
+
+    expect(markInReview).toHaveBeenCalledWith('a1', 'Validando documentos');
+    expect(component.applications()).toHaveLength(1);
+    expect(component.applications()[0].criteriaStatus).toBe('IN_REVIEW');
+    expect(component.total()).toBe(1);
+    expect(el.textContent).toContain('En revisión ✓');
+  });
+
   it('mantiene el registro en vista MET al marcar PENDING y lo retira al aprobar o rechazar', async () => {
     const metApp: ApplicationSummary = {
       ...SAMPLE_APP,

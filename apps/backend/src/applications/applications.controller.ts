@@ -51,6 +51,7 @@ import {
   ExportApplicationsQueryDto,
   ListApplicationsQueryDto,
   ListMyApplicationsQueryDto,
+  MarkInReviewDto,
   PaginatedApplicationsDto,
   ReviewCriteriaDto,
   UpdateApplicationStatusDto,
@@ -309,6 +310,62 @@ export class ApplicationsController {
     );
     res.setHeader('Cache-Control', 'no-store');
     return new StreamableFile(result.buffer);
+  }
+
+  @Patch(':id/in-review')
+  @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
+  @RequireScope('ADMIN_SCOPED')
+  @ApiHeader({
+    name: 'X-CSRF-Token',
+    required: true,
+    description: 'Token CSRF obtenido desde GET /api/auth/csrf',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Marcar postulación en revisión',
+    description:
+      'Actualiza el estado de revisión de criterios de UNREVIEWED a IN_REVIEW y registra el evento en el historial del estudiante.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Postulación marcada en revisión',
+    type: ApplicationSummaryDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Datos o identificador inválidos',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Sesión ausente, vencida o inválida',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Sin permisos o token CSRF inválido',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Postulación no encontrada',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'El criterio ya fue evaluado',
+    type: ErrorResponseDto,
+  })
+  markInReview(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id', APPLICATION_ID_PIPE) applicationId: string,
+    @Body() dto: MarkInReviewDto,
+  ): Promise<ApplicationSummary> {
+    return this.applicationsService.markInReview(
+      actor,
+      applicationId,
+      dto.reason,
+    );
   }
 
   @Patch(':id/criteria')

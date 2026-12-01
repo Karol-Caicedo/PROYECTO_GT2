@@ -195,6 +195,11 @@ describe('ApplicationsService (M4 motivo)', () => {
     await service.findForAdmin(SUPER_ADMIN, 'UNREVIEWED', {});
     expect(findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
+        where: expect.objectContaining({
+          criteriaStatus: {
+            in: [CriteriaStatus.UNREVIEWED, CriteriaStatus.IN_REVIEW],
+          },
+        }),
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       }),
     );
@@ -223,5 +228,56 @@ describe('ApplicationsService (M4 motivo)', () => {
         orderBy: [{ average: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
       }),
     );
+  });
+
+  it('marca IN_REVIEW sin enviar correo y permite luego evaluar criterios', async () => {
+    const {
+      service,
+      txApplicationUpdate,
+      txEventCreate,
+      enqueueApplicationStatusChange,
+    } = createService(false, {
+      criteriaStatus: CriteriaStatus.UNREVIEWED,
+      status: ApplicationStatus.PENDING,
+    });
+
+    await service.markInReview(SUPER_ADMIN, 'a1', 'Revisando documentos');
+
+    expect(txApplicationUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'a1' },
+        data: expect.objectContaining({
+          criteriaStatus: CriteriaStatus.IN_REVIEW,
+          criteriaReviewedById: SUPER_ADMIN.id,
+        }),
+      }),
+    );
+    expect(txEventCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        applicationId: 'a1',
+        eventType: ApplicationEventType.CRITERIA_IN_REVIEW,
+        fromStatus: CriteriaStatus.UNREVIEWED,
+        toStatus: CriteriaStatus.IN_REVIEW,
+        reason: 'Revisando documentos',
+      }),
+    });
+    expect(enqueueApplicationStatusChange).not.toHaveBeenCalled();
+
+    const {
+      service: inReviewService,
+      txEventCreate: reviewEventCreate,
+    } = createService(false, {
+      criteriaStatus: CriteriaStatus.IN_REVIEW,
+      status: ApplicationStatus.PENDING,
+    });
+
+    await inReviewService.reviewCriteria(SUPER_ADMIN, 'a1', true);
+    expect(reviewEventCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        eventType: ApplicationEventType.CRITERIA_MET,
+        fromStatus: CriteriaStatus.IN_REVIEW,
+        toStatus: CriteriaStatus.MET,
+      }),
+    });
   });
 });

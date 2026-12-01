@@ -159,6 +159,9 @@ export class HistoryPage implements OnInit {
     if (app.criteriaStatus === 'UNREVIEWED') {
       return 'neutral';
     }
+    if (app.criteriaStatus === 'IN_REVIEW') {
+      return 'pending';
+    }
     if (app.criteriaStatus === 'NOT_MET' || app.status === 'REJECTED') {
       return 'rejected';
     }
@@ -171,6 +174,9 @@ export class HistoryPage implements OnInit {
   semaphoreLabel(app: ApplicationSummary): string {
     if (app.criteriaStatus === 'UNREVIEWED') {
       return 'Sin revisar';
+    }
+    if (app.criteriaStatus === 'IN_REVIEW') {
+      return 'En revisión';
     }
     if (app.criteriaStatus === 'NOT_MET') {
       return 'No cumple criterio';
@@ -198,6 +204,9 @@ export class HistoryPage implements OnInit {
   eventLabel(event: ApplicationEventSummary): string {
     if (event.eventType === 'SUBMITTED') {
       return 'Postulación enviada';
+    }
+    if (event.eventType === 'CRITERIA_IN_REVIEW') {
+      return 'Postulación en revisión';
     }
     if (event.eventType === 'CRITERIA_MET') {
       return 'Criterio del perfil: Cumple';

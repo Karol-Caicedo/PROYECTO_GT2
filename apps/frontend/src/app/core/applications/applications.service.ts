@@ -105,6 +105,13 @@ export class ApplicationsApiService {
     );
   }
 
+  markInReview(id: string, reason?: string): Observable<ApplicationSummary> {
+    return this.http.patch<ApplicationSummary>(
+      `${this.baseUrl}/applications/${id}/in-review`,
+      { ...(reason ? { reason } : {}) },
+    );
+  }
+
   reviewCriteria(
     id: string,
     met: boolean,

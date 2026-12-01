@@ -93,6 +93,16 @@
 }
 
 .admin-apps__actions {
+  vertical-align: middle;
+}
+
+.admin-apps__actions-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.admin-apps__actions-row {
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
@@ -123,6 +133,12 @@
 .btn--ghost {
   background: transparent;
   border: 1px solid var(--up-border);
+}
+
+.btn--review-active {
+  background: var(--up-accent);
+  color: var(--up-accent-text);
+  border: 1px solid transparent;
 }
 
 .alert {

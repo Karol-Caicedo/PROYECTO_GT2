@@ -8,7 +8,12 @@ export function isAdminRole(role: Role | string): boolean {
 export const USER_STATUSES = ['ACTIVE', 'DISABLED'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
-export const CRITERIA_STATUSES = ['UNREVIEWED', 'MET', 'NOT_MET'] as const;
+export const CRITERIA_STATUSES = [
+  'UNREVIEWED',
+  'IN_REVIEW',
+  'MET',
+  'NOT_MET',
+] as const;
 export type CriteriaStatus = (typeof CRITERIA_STATUSES)[number];
 
 export const APPLICATION_STATUSES = [
@@ -20,6 +25,7 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 export const APPLICATION_EVENT_TYPES = [
   'SUBMITTED',
+  'CRITERIA_IN_REVIEW',
   'CRITERIA_MET',
   'CRITERIA_NOT_MET',
   'STATUS_CHANGED',

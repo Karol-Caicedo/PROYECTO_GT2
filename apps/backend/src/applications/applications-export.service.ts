@@ -38,6 +38,8 @@ function criteriaLabel(status: CriteriaStatus): string {
       return 'Cumple';
     case CriteriaStatus.NOT_MET:
       return 'No cumple';
+    case CriteriaStatus.IN_REVIEW:
+      return 'En revisión';
     case CriteriaStatus.UNREVIEWED:
     default:
       return 'Sin revisar';
@@ -50,6 +52,9 @@ function applicationStatusLabel(
 ): string {
   if (criteriaStatus === CriteriaStatus.UNREVIEWED) {
     return 'Sin revisar';
+  }
+  if (criteriaStatus === CriteriaStatus.IN_REVIEW) {
+    return 'En revisión';
   }
   if (criteriaStatus === CriteriaStatus.NOT_MET) {
     return 'No cumple criterio';
@@ -173,7 +178,9 @@ export class ApplicationsExportService {
     const where: Prisma.ApplicationWhereInput = { ...scopeWhere };
 
     if (options.view === 'UNREVIEWED') {
-      where.criteriaStatus = CriteriaStatus.UNREVIEWED;
+      where.criteriaStatus = {
+        in: [CriteriaStatus.UNREVIEWED, CriteriaStatus.IN_REVIEW],
+      };
     } else if (options.view === 'MET') {
       where.criteriaStatus = CriteriaStatus.MET;
     } else if (options.view === 'APPROVED') {

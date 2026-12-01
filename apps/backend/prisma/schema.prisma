@@ -45,6 +45,7 @@ enum CatalogStatus {
 
 enum CriteriaStatus {
   UNREVIEWED
+  IN_REVIEW
   MET
   NOT_MET
 }
@@ -57,6 +58,7 @@ enum ApplicationStatus {
 
 enum ApplicationEventType {
   SUBMITTED
+  CRITERIA_IN_REVIEW
   CRITERIA_MET
   CRITERIA_NOT_MET
   STATUS_CHANGED

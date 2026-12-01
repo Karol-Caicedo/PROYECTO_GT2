@@ -146,6 +146,21 @@ export class ListMyApplicationsQueryDto extends PaginationQueryDto {
   careerId?: string;
 }
 
+export class MarkInReviewDto {
+  @ApiPropertyOptional({
+    type: String,
+    maxLength: 500,
+    description: 'Observación opcional al marcar la postulación en revisión',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString({ message: 'La observación debe ser texto.' })
+  @MaxLength(500, {
+    message: 'La observación no puede superar 500 caracteres.',
+  })
+  reason?: string;
+}
+
 export class ReviewCriteriaDto implements ReviewCriteriaRequest {
   @ApiProperty({ type: Boolean, example: true })
   @IsBoolean({ message: 'El campo met debe ser booleano.' })
