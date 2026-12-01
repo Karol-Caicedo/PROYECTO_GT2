@@ -89,8 +89,8 @@ export class AdminStatsService {
           COUNT(*) FILTER (WHERE a."criteriaStatus" = 'MET')::bigint AS met_count,
           COUNT(*) FILTER (WHERE a."criteriaStatus" = 'NOT_MET')::bigint AS not_met_count,
           COUNT(*) FILTER (WHERE a."criteriaStatus" = 'MET' AND a."status" = 'PENDING')::bigint AS pending_decision_count,
-          COUNT(*) FILTER (WHERE a."status" = 'APPROVED')::bigint AS approved_count,
-          COUNT(*) FILTER (WHERE a."status" = 'REJECTED')::bigint AS rejected_count
+          COUNT(*) FILTER (WHERE a."criteriaStatus" = 'MET' AND a."status" = 'APPROVED')::bigint AS approved_count,
+          COUNT(*) FILTER (WHERE a."criteriaStatus" = 'MET' AND a."status" = 'REJECTED')::bigint AS rejected_count
         FROM "Application" a
         INNER JOIN "Vacancy" v ON v.id = a."vacancyId"
         WHERE ${whereClause}

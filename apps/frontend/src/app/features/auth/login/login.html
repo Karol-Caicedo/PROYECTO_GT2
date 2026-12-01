@@ -7,7 +7,6 @@
       type="email"
       autocomplete="email"
       formControlName="email"
-      placeholder="correo@up.edu.pe"
       (input)="onEmailInput($event)"
       [attr.aria-invalid]="showEmailError()"
       [attr.aria-describedby]="showEmailError() ? 'login-email-error' : null"
@@ -32,7 +31,6 @@
         [type]="passwordType"
         autocomplete="current-password"
         formControlName="password"
-        placeholder="••••••••••••••"
       />
       <button
         type="button"
