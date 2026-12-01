@@ -75,6 +75,8 @@ describe('AdminDashboardPage', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('12');
     expect(el.textContent).toContain('Ingeniería de Sistemas');
+    expect(el.querySelectorAll('.kpi-card')).toHaveLength(3);
+    expect(el.textContent).not.toContain('Cupos abiertos restantes');
     expect(el.querySelectorAll('svg').length).toBeGreaterThanOrEqual(4);
 
     const component = fixture.componentInstance;

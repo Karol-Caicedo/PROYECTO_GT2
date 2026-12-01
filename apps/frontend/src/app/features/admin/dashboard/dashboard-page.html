@@ -3,7 +3,7 @@
     <div>
       <h2 class="dashboard__title">INICIO — PANEL DE ESTADÍSTICAS</h2>
       <p class="dashboard__subtitle">
-        Resumen general de postulaciones, vacantes y cupos disponibles.
+        Resumen general de postulaciones y vacantes.
       </p>
     </div>
   </header>
@@ -71,7 +71,7 @@
   }
 
   @if (loading() && !stats()) {
-    <up-skeleton variant="stats" [count]="5" label="Cargando estadísticas..." />
+    <up-skeleton variant="stats" [count]="3" label="Cargando estadísticas..." />
   } @else if (stats(); as data) {
     <div class="dashboard__kpis">
       <article class="kpi-card">
@@ -83,16 +83,8 @@
         <strong class="kpi-card__value">{{ data.summary.unreviewedCount }}</strong>
       </article>
       <article class="kpi-card">
-        <span class="kpi-card__label">Aprobadas</span>
-        <strong class="kpi-card__value">{{ data.summary.approvedCount }}</strong>
-      </article>
-      <article class="kpi-card">
         <span class="kpi-card__label">Vacantes activas</span>
         <strong class="kpi-card__value">{{ data.summary.activeVacanciesCount }}</strong>
-      </article>
-      <article class="kpi-card">
-        <span class="kpi-card__label">Cupos abiertos restantes</span>
-        <strong class="kpi-card__value">{{ data.summary.openSlotsRemaining }}</strong>
       </article>
     </div>
 
