@@ -207,6 +207,13 @@ export const ACTIVE_SELECTION_LOCK_MESSAGE =
 
 export type AdminApplicationView = 'UNREVIEWED' | 'MET' | 'APPROVED';
 
+export const ADMIN_APPLICATION_SORTS = [
+  'created_asc',
+  'average_desc',
+  'average_asc',
+] as const;
+export type AdminApplicationSort = (typeof ADMIN_APPLICATION_SORTS)[number];
+
 export interface ApplicationEventSummary {
   id: string;
   eventType: ApplicationEventType;

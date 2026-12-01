@@ -24,10 +24,23 @@
   font-size: 0.875rem;
 }
 
+.admin-apps__controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .admin-apps__filter {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+
+.admin-apps__exports {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
 }
 
 .admin-apps__filter label {

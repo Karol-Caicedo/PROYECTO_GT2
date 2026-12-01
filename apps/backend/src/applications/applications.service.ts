@@ -10,6 +10,7 @@ import { ScopeService } from '../common/auth/scope.service.js';
 import type { AppConfiguration } from '../config/configuration.js';
 import {
   ACTIVE_SELECTION_LOCK_MESSAGE,
+  type AdminApplicationSort,
   type AdminApplicationView,
   type ApplicationSummary,
   type AvailableVacanciesResponse,
@@ -505,7 +506,13 @@ export class ApplicationsService {
   async findForAdmin(
     actor: AuthenticatedUser,
     view: AdminApplicationView,
-    options: { careerId?: string; page?: number; pageSize?: number; q?: string },
+    options: {
+      careerId?: string;
+      page?: number;
+      pageSize?: number;
+      q?: string;
+      sort?: AdminApplicationSort;
+    },
   ): Promise<PaginatedResponse<ApplicationSummary>> {
     const scope = await this.scopeService.resolveScope(actor);
     const scopeWhere = this.scopeService.applicationWhere(
@@ -533,6 +540,15 @@ export class ApplicationsService {
       where.status = ApplicationStatus.APPROVED;
     }
 
+    const orderBy: Prisma.ApplicationOrderByWithRelationInput[] =
+      view === 'UNREVIEWED'
+        ? options.sort === 'average_desc'
+          ? [{ average: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }]
+          : options.sort === 'average_asc'
+            ? [{ average: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }]
+            : [{ createdAt: 'asc' }, { id: 'asc' }]
+        : [{ average: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }];
+
     const { page, pageSize, skip, take } = normalizePagination(
       options.page,
       options.pageSize,
@@ -542,7 +558,7 @@ export class ApplicationsService {
       this.prisma.application.findMany({
         where,
         include: APPLICATION_INCLUDE,
-        orderBy: [{ average: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        orderBy,
         skip,
         take,
       }),

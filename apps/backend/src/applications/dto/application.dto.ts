@@ -1,9 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ADMIN_APPLICATION_SORTS,
   APPLICATION_EVENT_TYPES,
   APPLICATION_STATUSES,
   CRITERIA_STATUSES,
   DOCUMENT_TYPES,
+  type AdminApplicationSort,
   type AdminApplicationView,
   type ApplicationEventSummary,
   type ApplicationEventType,
@@ -80,6 +82,17 @@ export class ListApplicationsQueryDto extends PaginationQueryDto {
   @Transform(({ value }) => (value === '' ? undefined : value))
   @IsUUID('4', { message: 'La carrera seleccionada no es válida.' })
   careerId?: string;
+
+  @ApiPropertyOptional({
+    enum: ADMIN_APPLICATION_SORTS,
+    enumName: 'AdminApplicationSort',
+    description:
+      'Orden aplicado en la vista UNREVIEWED (created_asc por defecto, average_desc o average_asc).',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsIn(ADMIN_APPLICATION_SORTS, { message: 'Orden de listado no válido.' })
+  sort?: AdminApplicationSort;
 }
 
 const EXPORT_FORMATS = ['csv', 'xlsx'] as const;
@@ -114,6 +127,15 @@ export class ExportApplicationsQueryDto {
   @IsString()
   @MaxLength(120)
   q?: string;
+
+  @ApiPropertyOptional({
+    enum: ADMIN_APPLICATION_SORTS,
+    enumName: 'AdminApplicationSort',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsIn(ADMIN_APPLICATION_SORTS, { message: 'Orden de exportación no válido.' })
+  sort?: AdminApplicationSort;
 }
 
 export class ListMyApplicationsQueryDto extends PaginationQueryDto {

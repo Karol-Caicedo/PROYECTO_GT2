@@ -229,6 +229,72 @@ describe('AdminApplicationsPage', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('#admin-career-filter')).toBeNull();
+    expect(el.querySelector('#admin-sort-select')).not.toBeNull();
+    expect(el.textContent).toContain('Ordenado por orden de postulación.');
+  });
+
+  it('permite ordenar por promedio ascendente y descendente solo en vista UNREVIEWED', async () => {
+    const listForAdmin = vi.fn(() =>
+      of({ items: [SAMPLE_APP], page: 1, pageSize: 20, total: 1 }),
+    );
+    await TestBed.configureTestingModule({
+      imports: [AdminApplicationsPage],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              data: { view: 'UNREVIEWED', title: 'LISTADO POSTULANTES' },
+            },
+          },
+        },
+        {
+          provide: ApplicationsApiService,
+          useValue: { listForAdmin },
+        },
+        {
+          provide: UsersApiService,
+          useValue: { listCareers: vi.fn(() => of([])) },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AdminApplicationsPage);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('#admin-sort-select')).not.toBeNull();
+    expect(component.sortSubtitle()).toBe('Ordenado por orden de postulación.');
+
+    component.onSortChange('average_desc');
+    expect(component.sortSubtitle()).toBe('Ordenado por promedio descendente.');
+    expect(listForAdmin).toHaveBeenLastCalledWith('UNREVIEWED', {
+      careerId: undefined,
+      page: 1,
+      pageSize: 20,
+      q: undefined,
+      sort: 'average_desc',
+    });
+
+    component.onSortChange('average_asc');
+    expect(component.sortSubtitle()).toBe('Ordenado por promedio ascendente.');
+    expect(listForAdmin).toHaveBeenLastCalledWith('UNREVIEWED', {
+      careerId: undefined,
+      page: 1,
+      pageSize: 20,
+      q: undefined,
+      sort: 'average_asc',
+    });
+
+    component.onSortChange('created_asc');
+    expect(component.sortSubtitle()).toBe('Ordenado por orden de postulación.');
+    expect(listForAdmin).toHaveBeenLastCalledWith('UNREVIEWED', {
+      careerId: undefined,
+      page: 1,
+      pageSize: 20,
+      q: undefined,
+    });
   });
 
   it('mantiene el registro en vista MET al marcar PENDING y lo retira al aprobar o rechazar', async () => {
@@ -280,7 +346,10 @@ describe('AdminApplicationsPage', () => {
     const fixture = TestBed.createComponent(AdminApplicationsPage);
     fixture.detectChanges();
     const component = fixture.componentInstance;
+    const el = fixture.nativeElement as HTMLElement;
 
+    expect(el.querySelector('#admin-sort-select')).toBeNull();
+    expect(component.sortSubtitle()).toBe('Ordenado por promedio descendente.');
     expect(component.applications()).toHaveLength(1);
     expect(component.total()).toBe(1);
 

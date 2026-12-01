@@ -43,6 +43,8 @@ describe('ApplicationsService (M4 motivo)', () => {
     const prisma = {
       application: {
         findUnique: vi.fn(),
+        findMany: vi.fn().mockResolvedValue([]),
+        count: vi.fn().mockResolvedValue(0),
         findFirst: vi.fn().mockResolvedValue({
           id: 'a1',
           vacancy: { careerId: 'c1' },
@@ -182,6 +184,43 @@ describe('ApplicationsService (M4 motivo)', () => {
       expect.objectContaining({
         recipientEmail: 'ana@gmail.com',
         status: ApplicationStatus.PENDING,
+      }),
+    );
+  });
+
+  it('ordena UNREVIEWED por orden de postulación por defecto y permite ordenar por promedio asc/desc', async () => {
+    const { service, prisma } = createService(false);
+    const findMany = vi.mocked(prisma.application.findMany);
+
+    await service.findForAdmin(SUPER_ADMIN, 'UNREVIEWED', {});
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    );
+
+    await service.findForAdmin(SUPER_ADMIN, 'UNREVIEWED', {
+      sort: 'average_desc',
+    });
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        orderBy: [{ average: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    );
+
+    await service.findForAdmin(SUPER_ADMIN, 'UNREVIEWED', {
+      sort: 'average_asc',
+    });
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        orderBy: [{ average: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    );
+
+    await service.findForAdmin(SUPER_ADMIN, 'MET', { sort: 'average_asc' });
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        orderBy: [{ average: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
       }),
     );
   });

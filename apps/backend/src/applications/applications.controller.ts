@@ -222,7 +222,7 @@ export class ApplicationsController {
   @ApiOperation({
     summary: 'Listar postulaciones para el administrador',
     description:
-      'Filtra por vista (UNREVIEWED, MET, APPROVED) y opcionalmente por carrera, ordenando por promedio descendente.',
+      'Filtra por vista (UNREVIEWED, MET, APPROVED) y opcionalmente por carrera. En UNREVIEWED ordena por orden de postulación por defecto y admite ordenar por promedio ascendente/descendente.',
   })
   @ApiResponse({
     status: 200,
@@ -248,6 +248,7 @@ export class ApplicationsController {
       page: query.page,
       pageSize: query.pageSize,
       q: query.q,
+      sort: query.sort,
     });
   }
 
@@ -298,6 +299,7 @@ export class ApplicationsController {
       view: query.view,
       careerId: query.careerId,
       q: query.q,
+      sort: query.sort,
     });
 
     res.setHeader('Content-Type', result.contentType);

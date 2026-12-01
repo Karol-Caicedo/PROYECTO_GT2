@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
+  AdminApplicationSort,
   AdminApplicationView,
   ApplicationStatus,
   ApplicationSummary,
@@ -79,6 +80,7 @@ export class ApplicationsApiService {
       page?: number;
       pageSize?: number;
       q?: string;
+      sort?: AdminApplicationSort;
     },
   ): Observable<PaginatedResponse<ApplicationSummary>> {
     let params = new HttpParams().set('view', view);
@@ -93,6 +95,9 @@ export class ApplicationsApiService {
     }
     if (options?.q) {
       params = params.set('q', options.q);
+    }
+    if (options?.sort) {
+      params = params.set('sort', options.sort);
     }
     return this.http.get<PaginatedResponse<ApplicationSummary>>(
       `${this.baseUrl}/applications`,
@@ -128,6 +133,7 @@ export class ApplicationsApiService {
       view?: AdminApplicationView;
       careerId?: string;
       q?: string;
+      sort?: AdminApplicationSort;
     },
   ): Observable<Blob> {
     let params = new HttpParams().set('format', format);
@@ -139,6 +145,9 @@ export class ApplicationsApiService {
     }
     if (options?.q) {
       params = params.set('q', options.q);
+    }
+    if (options?.sort) {
+      params = params.set('sort', options.sort);
     }
     return this.http.get(`${this.baseUrl}/applications/export`, {
       params,

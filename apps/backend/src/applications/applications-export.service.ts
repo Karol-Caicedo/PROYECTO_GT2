@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { AdminApplicationView } from '@up/shared';
+import type { AdminApplicationSort, AdminApplicationView } from '@up/shared';
 import ExcelJS from 'exceljs';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { ScopeService } from '../common/auth/scope.service.js';
@@ -162,6 +162,7 @@ export class ApplicationsExportService {
       view?: AdminApplicationView;
       careerId?: string;
       q?: string;
+      sort?: AdminApplicationSort;
     },
   ): Promise<{ buffer: Buffer; contentType: string; fileName: string }> {
     const scope = await this.scopeService.resolveScope(actor);
@@ -188,6 +189,15 @@ export class ApplicationsExportService {
       ];
     }
 
+    const orderBy: Prisma.ApplicationOrderByWithRelationInput[] =
+      options.view === 'UNREVIEWED'
+        ? options.sort === 'average_desc'
+          ? [{ average: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }]
+          : options.sort === 'average_asc'
+            ? [{ average: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }]
+            : [{ createdAt: 'asc' }, { id: 'asc' }]
+        : [{ average: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }];
+
     const items = await this.prisma.application.findMany({
       where,
       include: {
@@ -199,7 +209,7 @@ export class ApplicationsExportService {
         },
         vacancy: { select: { companyName: true } },
       },
-      orderBy: [{ average: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      orderBy,
     });
 
     await this.prisma.auditLog.create({

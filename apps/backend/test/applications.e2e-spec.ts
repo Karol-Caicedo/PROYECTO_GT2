@@ -191,7 +191,7 @@ describe('Applications Flow (e2e)', () => {
     });
     createdStorageKeys.push(...docs2.map((d) => d.storageKey));
 
-    // Admin LISTADO POSTULANTES (UNREVIEWED) ordenado por promedio descendente y filtro por carrera
+    // Admin LISTADO POSTULANTES (UNREVIEWED) ordenado por orden de postulación por defecto y con sort por promedio
     const unreviewedAll = await adminAgent
       .get('/api/applications')
       .query({ view: 'UNREVIEWED' })
@@ -202,8 +202,34 @@ describe('Applications Flow (e2e)', () => {
     const idx1 = unreviewedAll.body.items.findIndex(
       (a: { id: string }) => a.id === app1Id,
     );
-    expect(idx2).toBeGreaterThanOrEqual(0);
-    expect(idx1).toBeGreaterThan(idx2);
+    expect(idx1).toBeGreaterThanOrEqual(0);
+    expect(idx2).toBeGreaterThan(idx1);
+
+    const unreviewedAvgDesc = await adminAgent
+      .get('/api/applications')
+      .query({ view: 'UNREVIEWED', sort: 'average_desc' })
+      .expect(200);
+    const idx2Desc = unreviewedAvgDesc.body.items.findIndex(
+      (a: { id: string }) => a.id === app2Id,
+    );
+    const idx1Desc = unreviewedAvgDesc.body.items.findIndex(
+      (a: { id: string }) => a.id === app1Id,
+    );
+    expect(idx2Desc).toBeGreaterThanOrEqual(0);
+    expect(idx1Desc).toBeGreaterThan(idx2Desc);
+
+    const unreviewedAvgAsc = await adminAgent
+      .get('/api/applications')
+      .query({ view: 'UNREVIEWED', sort: 'average_asc' })
+      .expect(200);
+    const idx2Asc = unreviewedAvgAsc.body.items.findIndex(
+      (a: { id: string }) => a.id === app2Id,
+    );
+    const idx1Asc = unreviewedAvgAsc.body.items.findIndex(
+      (a: { id: string }) => a.id === app1Id,
+    );
+    expect(idx1Asc).toBeGreaterThanOrEqual(0);
+    expect(idx2Asc).toBeGreaterThan(idx1Asc);
 
     const unreviewedCareer1 = await adminAgent
       .get('/api/applications')

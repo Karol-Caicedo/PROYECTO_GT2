@@ -1,12 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import type {
-  AdminApplicationView,
-  ApplicationStatus,
-  ApplicationSummary,
-  CareerSummary,
-  DocumentType,
+import {
+  ADMIN_APPLICATION_SORTS,
+  type AdminApplicationSort,
+  type AdminApplicationView,
+  type ApplicationStatus,
+  type ApplicationSummary,
+  type CareerSummary,
+  type DocumentType,
 } from '@up/shared';
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -54,7 +56,22 @@ export class AdminApplicationsPage implements OnInit {
   readonly applications = signal<ApplicationSummary[]>([]);
   readonly careers = signal<CareerSummary[]>([]);
   readonly selectedCareerId = signal('');
+  readonly selectedSort = signal<AdminApplicationSort>('created_asc');
   readonly exporting = signal(false);
+
+  readonly sortSubtitle = computed(() => {
+    if (this.view !== 'UNREVIEWED') {
+      return 'Ordenado por promedio descendente.';
+    }
+    switch (this.selectedSort()) {
+      case 'average_desc':
+        return 'Ordenado por promedio descendente.';
+      case 'average_asc':
+        return 'Ordenado por promedio ascendente.';
+      default:
+        return 'Ordenado por orden de postulación.';
+    }
+  });
   readonly page = signal(1);
   readonly pageSize = signal(20);
   readonly total = signal(0);
@@ -91,6 +108,12 @@ export class AdminApplicationsPage implements OnInit {
       );
       this.searchTerm.set(params.get('q') ?? '');
       this.selectedCareerId.set(params.get('careerId') ?? '');
+      if (this.view === 'UNREVIEWED') {
+        const sort = params.get('sort') as AdminApplicationSort | null;
+        if (sort && ADMIN_APPLICATION_SORTS.includes(sort)) {
+          this.selectedSort.set(sort);
+        }
+      }
     }
     this.usersApi.listCareers().subscribe({
       next: (careers) => this.careers.set(careers),
@@ -100,6 +123,21 @@ export class AdminApplicationsPage implements OnInit {
 
   onCareerChange(careerId: string): void {
     this.selectedCareerId.set(careerId);
+    this.page.set(1);
+    this.syncQueryParams();
+    this.loadApplications();
+  }
+
+  onSortChange(sort: string): void {
+    if (this.view !== 'UNREVIEWED') {
+      return;
+    }
+    const nextSort: AdminApplicationSort = ADMIN_APPLICATION_SORTS.includes(
+      sort as AdminApplicationSort,
+    )
+      ? (sort as AdminApplicationSort)
+      : 'created_asc';
+    this.selectedSort.set(nextSort);
     this.page.set(1);
     this.syncQueryParams();
     this.loadApplications();
@@ -129,12 +167,17 @@ export class AdminApplicationsPage implements OnInit {
     this.loading.set(true);
     this.error.set('');
     const careerId = this.selectedCareerId() || undefined;
+    const sort =
+      this.view === 'UNREVIEWED' && this.selectedSort() !== 'created_asc'
+        ? this.selectedSort()
+        : undefined;
     this.applicationsApi
       .listForAdmin(this.view, {
         careerId,
         page: this.page(),
         pageSize: this.pageSize(),
         q: this.searchTerm() || undefined,
+        ...(sort ? { sort } : {}),
       })
       .subscribe({
         next: (res) => {
@@ -162,6 +205,10 @@ export class AdminApplicationsPage implements OnInit {
         pageSize: this.pageSize() !== 20 ? this.pageSize() : null,
         q: this.searchTerm() || null,
         careerId: this.selectedCareerId() || null,
+        sort:
+          this.view === 'UNREVIEWED' && this.selectedSort() !== 'created_asc'
+            ? this.selectedSort()
+            : null,
       },
       queryParamsHandling: 'merge',
       replaceUrl: true,
@@ -305,11 +352,17 @@ export class AdminApplicationsPage implements OnInit {
     this.exporting.set(true);
     this.error.set('');
 
+    const sort =
+      this.view === 'UNREVIEWED' && this.selectedSort() !== 'created_asc'
+        ? this.selectedSort()
+        : undefined;
+
     this.applicationsApi
       .exportApplications(format, {
         view: this.view,
         careerId: this.selectedCareerId() || undefined,
         q: this.searchTerm() || undefined,
+        ...(sort ? { sort } : {}),
       })
       .subscribe({
         next: (blob) => {
