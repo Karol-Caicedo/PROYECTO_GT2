@@ -3,6 +3,7 @@ import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
+  CRITERIA_NOT_MET_MESSAGE,
   DEFAULT_STATUS_MESSAGES,
   DISCARDED_BY_OTHER_SELECTION_MESSAGE,
   type ApplicationEventSummary,
@@ -222,7 +223,7 @@ export class HistoryPage implements OnInit {
       return null;
     }
     if (app.criteriaStatus === 'NOT_MET') {
-      return 'No cumples con el criterio de selección para esta vacante';
+      return CRITERIA_NOT_MET_MESSAGE;
     }
     if (app.criteriaStatus === 'DISCARDED') {
       return DISCARDED_BY_OTHER_SELECTION_MESSAGE;

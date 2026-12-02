@@ -242,7 +242,7 @@ export class ApplicationsExportService {
       },
       orderBy:
         options.view === 'REJECTED'
-          ? [{ updatedAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }]
+          ? [{ updatedAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }]
           : orderBy,
       ...(options.view === 'REJECTED' ? { distinct: ['studentId' as const] } : {}),
     });
@@ -250,8 +250,19 @@ export class ApplicationsExportService {
     const items =
       options.view === 'REJECTED'
         ? (() => {
+            const earliestFirst = [...rawItems].sort((a, b) => {
+              const updatedDiff = a.updatedAt.getTime() - b.updatedAt.getTime();
+              if (updatedDiff !== 0) {
+                return updatedDiff;
+              }
+              const createdDiff = a.createdAt.getTime() - b.createdAt.getTime();
+              if (createdDiff !== 0) {
+                return createdDiff;
+              }
+              return a.id.localeCompare(b.id);
+            });
             const seen = new Set<string>();
-            return rawItems
+            return earliestFirst
               .filter((row) => {
                 if (seen.has(row.studentId)) {
                   return false;
@@ -264,7 +275,7 @@ export class ApplicationsExportService {
                   return b.average - a.average;
                 }
                 const updatedDiff =
-                  b.updatedAt.getTime() - a.updatedAt.getTime();
+                  a.updatedAt.getTime() - b.updatedAt.getTime();
                 if (updatedDiff !== 0) {
                   return updatedDiff;
                 }

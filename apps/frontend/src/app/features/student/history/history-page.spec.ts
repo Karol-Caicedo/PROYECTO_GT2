@@ -108,7 +108,7 @@ describe('HistoryPage', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain(
-      'No cumples con el criterio de selección para esta vacante',
+      'No fuiste seleccionad@ con respecto a los demás postulantes. Conservaremos tu hoja de vida para futuras vacantes.',
     );
     expect(text).toContain(
       'Fuiste rechaz@ por la empresa, sin embargo conservaremos tu hoja de vida para futuras vacantes.',

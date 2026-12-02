@@ -453,6 +453,13 @@ describe('AdminApplicationsPage', () => {
     expect(component.applications()).toHaveLength(1);
     expect(component.total()).toBe(1);
 
+    component.openCriteriaConfirm(metApp, false);
+    expect(component.reasonInput()).toBe(
+      'No fuiste seleccionad@ con respecto a los demás postulantes. Conservaremos tu hoja de vida para futuras vacantes.',
+    );
+    component.openCriteriaConfirm(metApp, true);
+    expect(component.reasonInput()).toBe('');
+
     component.openStatusConfirm(metApp, 'PENDING');
     expect(component.reasonInput()).toBe(
       'Tu hoja de vida fue enviada a la empresa, esperamos pronta respuesta.',

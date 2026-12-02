@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   ADMIN_APPLICATION_SORTS,
+  CRITERIA_NOT_MET_MESSAGE,
   DEFAULT_STATUS_MESSAGES,
   type AdminApplicationSort,
   type AdminApplicationView,
@@ -296,7 +297,7 @@ export class AdminApplicationsPage implements OnInit {
   }
 
   openCriteriaConfirm(app: ApplicationSummary, met: boolean): void {
-    this.reasonInput.set('');
+    this.reasonInput.set(met ? '' : CRITERIA_NOT_MET_MESSAGE);
     this.pendingAction.set({
       app,
       kind: 'criteria',

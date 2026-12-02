@@ -224,6 +224,9 @@ export const DEFAULT_STATUS_MESSAGES: Record<ApplicationStatus, string> = {
 export const DISCARDED_BY_OTHER_SELECTION_MESSAGE =
   'Ya fuiste seleccionad@ para enviar tu hoja de vida a otra empresa, por eso esta postulación queda descartada.';
 
+export const CRITERIA_NOT_MET_MESSAGE =
+  'No fuiste seleccionad@ con respecto a los demás postulantes. Conservaremos tu hoja de vida para futuras vacantes.';
+
 export type AdminApplicationView =
   | 'UNREVIEWED'
   | 'MET'

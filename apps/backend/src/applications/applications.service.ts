@@ -596,12 +596,24 @@ export class ApplicationsService {
       const rejectedRows = await this.prisma.application.findMany({
         where,
         include: APPLICATION_INCLUDE,
-        orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        orderBy: [{ updatedAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
         distinct: ['studentId'],
       });
 
+      const earliestFirst = [...rejectedRows].sort((a, b) => {
+        const updatedDiff = a.updatedAt.getTime() - b.updatedAt.getTime();
+        if (updatedDiff !== 0) {
+          return updatedDiff;
+        }
+        const createdDiff = a.createdAt.getTime() - b.createdAt.getTime();
+        if (createdDiff !== 0) {
+          return createdDiff;
+        }
+        return a.id.localeCompare(b.id);
+      });
+
       const seenStudents = new Set<string>();
-      const uniqueRows = rejectedRows.filter((row) => {
+      const uniqueRows = earliestFirst.filter((row) => {
         if (seenStudents.has(row.studentId)) {
           return false;
         }
@@ -613,7 +625,7 @@ export class ApplicationsService {
         if (b.average !== a.average) {
           return b.average - a.average;
         }
-        const updatedDiff = b.updatedAt.getTime() - a.updatedAt.getTime();
+        const updatedDiff = a.updatedAt.getTime() - b.updatedAt.getTime();
         if (updatedDiff !== 0) {
           return updatedDiff;
         }

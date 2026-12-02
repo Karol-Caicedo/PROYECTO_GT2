@@ -264,13 +264,13 @@ describe('ApplicationsService (M4 motivo)', () => {
             }),
           ]),
         }),
-        orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        orderBy: [{ updatedAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
         distinct: ['studentId'],
       }),
     );
   });
 
-  it('devuelve solo un registro por estudiante en la vista REJECTED aunque tenga múltiples rechazos', async () => {
+  it('devuelve solo el primer registro por estudiante en la vista REJECTED aunque tenga múltiples rechazos', async () => {
     const { service, prisma } = createService(false);
     const baseRow = {
       average: 85,
@@ -302,7 +302,7 @@ describe('ApplicationsService (M4 motivo)', () => {
       },
       {
         ...baseRow,
-        id: 'a-older',
+        id: 'a-first',
         studentId: 's1',
         updatedAt: new Date('2026-12-01T11:00:00.000Z'),
       },
@@ -322,7 +322,7 @@ describe('ApplicationsService (M4 motivo)', () => {
 
     const res = await service.findForAdmin(SUPER_ADMIN, 'REJECTED', {});
     expect(res.total).toBe(2);
-    expect(res.items.map((i) => i.id)).toEqual(['a-other-student', 'a-latest']);
+    expect(res.items.map((i) => i.id)).toEqual(['a-other-student', 'a-first']);
   });
 
   it('marca IN_REVIEW sin enviar correo y permite luego evaluar criterios', async () => {
