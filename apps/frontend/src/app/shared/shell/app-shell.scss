@@ -74,11 +74,6 @@
   align-items: center;
   gap: var(--up-space-3);
   flex-wrap: wrap;
-  --theme-toggle-border: rgba(255, 255, 255, 0.35);
-  --theme-toggle-bg: rgba(255, 255, 255, 0.12);
-  --theme-toggle-color: var(--up-background);
-  --theme-toggle-bg-hover: rgba(255, 255, 255, 0.22);
-  --theme-toggle-border-hover: rgba(255, 255, 255, 0.5);
 }
 
 .shell__scope {

@@ -2,7 +2,7 @@ import { computed, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { isAdminRole } from '@up/shared';
 import { AuthService } from '../../core/auth/auth.service';
-import { UpIcon, UpToastRegion, UpThemeToggle } from '../ui';
+import { UpIcon, UpToastRegion } from '../ui';
 
 interface NavItem {
   label: string;
@@ -29,7 +29,7 @@ const ADMIN_NAV: readonly NavItem[] = [
 
 @Component({
   selector: 'up-app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UpIcon, UpToastRegion, UpThemeToggle],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, UpIcon, UpToastRegion],
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',
 })

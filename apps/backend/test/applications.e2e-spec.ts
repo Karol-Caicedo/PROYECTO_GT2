@@ -336,7 +336,7 @@ describe('Applications Flow (e2e)', () => {
       .send({ status: 'REJECTED', reason: 'x'.repeat(501) })
       .expect(400);
 
-    // Rechazar app1 con motivo es terminal
+    // Rechazar app1 con motivo lo mueve a vista REJECTED y permite reconsiderar luego
     const rejectReason = 'Cupo cubierto por otro candidato';
     await adminAgent
       .patch(`/api/applications/${app1Id}/status`)
@@ -344,11 +344,16 @@ describe('Applications Flow (e2e)', () => {
       .send({ status: 'REJECTED', reason: rejectReason })
       .expect(200);
 
-    await adminAgent
-      .patch(`/api/applications/${app1Id}/status`)
-      .set('X-CSRF-Token', adminCsrf)
-      .send({ status: 'PENDING' })
-      .expect(409);
+    const rejectedList = await adminAgent
+      .get('/api/applications')
+      .query({ view: 'REJECTED' })
+      .expect(200);
+    expect(
+      rejectedList.body.items.some((a: { id: string }) => a.id === app1Id),
+    ).toBe(true);
+    expect(
+      rejectedList.body.items.some((a: { id: string }) => a.id === app2Id),
+    ).toBe(true);
 
     // Historial del estudiante tiene toda la línea de tiempo y el motivo; otro estudiante no lo ve
     const history = await student1Agent
@@ -366,6 +371,21 @@ describe('Applications Flow (e2e)', () => {
       'REJECTED',
     ]);
     expect(app1History.events[4].reason).toBe(rejectReason);
+
+    // Reconsiderar desde REJECTED a PENDING funciona y devuelve a vista MET
+    await adminAgent
+      .patch(`/api/applications/${app1Id}/status`)
+      .set('X-CSRF-Token', adminCsrf)
+      .send({ status: 'PENDING' })
+      .expect(200);
+
+    const metAfterReconsider = await adminAgent
+      .get('/api/applications')
+      .query({ view: 'MET' })
+      .expect(200);
+    expect(
+      metAfterReconsider.body.items.some((a: { id: string }) => a.id === app1Id),
+    ).toBe(true);
 
     const s2History = await student2Agent
       .get('/api/applications/mine')

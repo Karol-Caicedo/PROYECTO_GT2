@@ -55,6 +55,7 @@ describe('ApplicationsService (M4 motivo)', () => {
           $queryRaw: vi.fn(),
           application: {
             update: txApplicationUpdate,
+            count: vi.fn().mockResolvedValue(0),
             findUnique: vi.fn().mockResolvedValue({
               id: 'a1',
               studentId: 's1',
@@ -90,6 +91,9 @@ describe('ApplicationsService (M4 motivo)', () => {
               documents: [],
               events: [],
             }),
+          },
+          vacancy: {
+            findUnique: vi.fn().mockResolvedValue({ slots: 5 }),
           },
           applicationEvent: { create: txEventCreate },
         }),
@@ -300,5 +304,52 @@ describe('ApplicationsService (M4 motivo)', () => {
         toStatus: CriteriaStatus.MET,
       }),
     });
+  });
+
+  it('permite pasar una postulación NOT_MET o REJECTED a PENDING o APPROVED', async () => {
+    const {
+      service: notMetService,
+      txApplicationUpdate: notMetUpdate,
+    } = createService(false, {
+      criteriaStatus: CriteriaStatus.NOT_MET,
+      status: ApplicationStatus.PENDING,
+    });
+
+    await notMetService.updateStatus(
+      SUPER_ADMIN,
+      'a1',
+      ApplicationStatus.PENDING,
+    );
+    expect(notMetUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'a1' },
+        data: expect.objectContaining({
+          criteriaStatus: CriteriaStatus.MET,
+          status: ApplicationStatus.PENDING,
+        }),
+      }),
+    );
+
+    const {
+      service: rejectedService,
+      txApplicationUpdate: rejectedUpdate,
+    } = createService(false, {
+      criteriaStatus: CriteriaStatus.MET,
+      status: ApplicationStatus.REJECTED,
+    });
+
+    await rejectedService.updateStatus(
+      SUPER_ADMIN,
+      'a1',
+      ApplicationStatus.APPROVED,
+    );
+    expect(rejectedUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'a1' },
+        data: expect.objectContaining({
+          status: ApplicationStatus.APPROVED,
+        }),
+      }),
+    );
   });
 });

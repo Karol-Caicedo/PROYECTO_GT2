@@ -782,19 +782,17 @@ export class ApplicationsService {
           transaction,
         );
 
-        if (existing.criteriaStatus !== CriteriaStatus.MET) {
+        if (
+          existing.criteriaStatus !== CriteriaStatus.MET &&
+          existing.criteriaStatus !== CriteriaStatus.NOT_MET
+        ) {
           throw new ConflictException(
-            'Solo se puede cambiar el estado de postulaciones que cumplen con los criterios del perfil.',
-          );
-        }
-
-        if (existing.status === ApplicationStatus.REJECTED) {
-          throw new ConflictException(
-            'Una postulación rechazada es definitiva y no puede cambiar de estado.',
+            'Solo se puede cambiar el estado de postulaciones con criterio evaluado.',
           );
         }
 
         if (
+          existing.criteriaStatus === CriteriaStatus.MET &&
           existing.status === nextStatus &&
           nextStatus !== ApplicationStatus.PENDING
         ) {
@@ -850,9 +848,21 @@ export class ApplicationsService {
           }
         }
 
+        const promotingFromNotMet =
+          existing.criteriaStatus === CriteriaStatus.NOT_MET &&
+          (nextStatus === ApplicationStatus.PENDING ||
+            nextStatus === ApplicationStatus.APPROVED);
+
         await transaction.application.update({
           where: { id: applicationId },
           data: {
+            ...(promotingFromNotMet
+              ? {
+                  criteriaStatus: CriteriaStatus.MET,
+                  criteriaReviewedAt: now,
+                  criteriaReviewedById: actor.id,
+                }
+              : {}),
             status: nextStatus,
             statusUpdatedAt: now,
             statusUpdatedById: actor.id,
@@ -865,7 +875,9 @@ export class ApplicationsService {
             actorId: actor.id,
             careerId: existing.careerId,
             eventType: ApplicationEventType.STATUS_CHANGED,
-            fromStatus: existing.status,
+            fromStatus: promotingFromNotMet
+              ? CriteriaStatus.NOT_MET
+              : existing.status,
             toStatus: nextStatus,
             reason: cleanReason,
           },

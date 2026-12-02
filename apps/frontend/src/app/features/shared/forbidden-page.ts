@@ -2,12 +2,12 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { defaultRouteForRole } from '../../core/auth/role.guard';
-import { UpIcon, UpThemeToggle } from '../../shared/ui';
+import { UpIcon } from '../../shared/ui';
 
 @Component({
   selector: 'up-forbidden-page',
   standalone: true,
-  imports: [RouterLink, UpIcon, UpThemeToggle],
+  imports: [RouterLink, UpIcon],
   template: `
     <div class="forbidden-wrapper">
       <div class="forbidden-card">
@@ -16,7 +16,6 @@ import { UpIcon, UpThemeToggle } from '../../shared/ui';
             <up-icon name="alert" [size]="18" />
             <span>ERROR 403: ACCESO DENEGADO</span>
           </div>
-          <up-theme-toggle />
         </div>
 
         <img

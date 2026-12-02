@@ -459,18 +459,6 @@ export class AdminApplicationsPage implements OnInit {
       : 'Rechazado';
   }
 
-  rejectedReason(app: ApplicationSummary): string | null {
-    const matching = [...app.events]
-      .reverse()
-      .find(
-        (ev) =>
-          (ev.eventType === 'CRITERIA_NOT_MET' ||
-            (ev.eventType === 'STATUS_CHANGED' && ev.toStatus === 'REJECTED')) &&
-          Boolean(ev.reason?.trim()),
-      );
-    return matching?.reason?.trim() ?? null;
-  }
-
   exportReport(format: 'csv' | 'xlsx'): void {
     if (this.exporting()) {
       return;

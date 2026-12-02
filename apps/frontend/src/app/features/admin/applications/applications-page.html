@@ -95,7 +95,7 @@
     [title]="pendingAction()?.label ?? 'Confirmar decisión'"
     [message]="
       isRejectingAction()
-        ? 'Esta decisión es definitiva y notificará al estudiante que ha sido rechazado.'
+        ? 'Esta decisión notificará al estudiante que su postulación ha sido rechazada.'
         : 'Confirma la decisión sobre esta postulación.'
     "
     [danger]="isRejectingAction()"
@@ -138,10 +138,11 @@
             @if (view !== 'APPROVED') {
               <th>Documentos PDF</th>
             }
-            @if (view === 'UNREVIEWED' || view === 'MET') {
+            @if (view === 'REJECTED') {
+              <th>Estado</th>
+            }
+            @if (view !== 'APPROVED') {
               <th>Acciones</th>
-            } @else if (view === 'REJECTED') {
-              <th>Estado / Motivo</th>
             }
           </tr>
         </thead>
@@ -178,7 +179,15 @@
                   </div>
                 </td>
               }
-              @if (view === 'UNREVIEWED' || view === 'MET') {
+              @if (view === 'REJECTED') {
+                <td class="admin-apps__outcome">
+                  <up-status-badge
+                    tone="rejected"
+                    [label]="rejectedOutcomeLabel(app)"
+                  />
+                </td>
+              }
+              @if (view !== 'APPROVED') {
                 <td class="admin-apps__actions">
                   <div class="admin-apps__actions-group">
                     @if (view === 'UNREVIEWED') {
@@ -243,18 +252,27 @@
                           Rechazar
                         </button>
                       </div>
+                    } @else if (view === 'REJECTED') {
+                      <div class="admin-apps__actions-row">
+                        <button
+                          type="button"
+                          class="btn btn--ghost btn--small"
+                          [disabled]="busyId() === app.id"
+                          (click)="openStatusConfirm(app, 'PENDING')"
+                        >
+                          Pendiente
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn--success btn--small"
+                          [disabled]="busyId() === app.id"
+                          (click)="openStatusConfirm(app, 'APPROVED')"
+                        >
+                          Aprobar
+                        </button>
+                      </div>
                     }
                   </div>
-                </td>
-              } @else if (view === 'REJECTED') {
-                <td class="admin-apps__outcome">
-                  <up-status-badge
-                    tone="rejected"
-                    [label]="rejectedOutcomeLabel(app)"
-                  />
-                  @if (rejectedReason(app); as reason) {
-                    <p class="admin-apps__reason">{{ reason }}</p>
-                  }
                 </td>
               }
             </tr>

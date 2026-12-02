@@ -468,7 +468,7 @@ describe('AdminApplicationsPage', () => {
     expect(component.total()).toBe(0);
   });
 
-  it('muestra documentos PDF, estado y motivo en vista REJECTED sin columna de acciones', async () => {
+  it('muestra documentos PDF, estado sin motivo y acciones Pendiente/Aprobar en vista REJECTED', async () => {
     const notMetApp: ApplicationSummary = {
       ...SAMPLE_APP,
       id: 'a-not-met',
@@ -511,6 +511,9 @@ describe('AdminApplicationsPage', () => {
         },
       ],
     };
+    const updateStatus = vi.fn((_id: string, status: string) =>
+      of({ ...notMetApp, criteriaStatus: 'MET', status }),
+    );
 
     await TestBed.configureTestingModule({
       imports: [AdminApplicationsPage],
@@ -534,6 +537,7 @@ describe('AdminApplicationsPage', () => {
                 total: 2,
               }),
             ),
+            updateStatus,
           },
         },
         {
@@ -546,15 +550,25 @@ describe('AdminApplicationsPage', () => {
 
     const fixture = TestBed.createComponent(AdminApplicationsPage);
     fixture.detectChanges();
+    const component = fixture.componentInstance;
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Documentos PDF');
     expect(el.textContent).toContain('CV:');
+    expect(el.textContent).toContain('Estado');
+    expect(el.textContent).not.toContain('Estado / Motivo');
     expect(el.textContent).toContain('No cumple criterios');
-    expect(el.textContent).toContain('Promedio mínimo no alcanzado');
     expect(el.textContent).toContain('Rechazado');
-    expect(el.textContent).toContain('Cupo cubierto');
-    expect(el.textContent).not.toContain('Acciones');
-    expect(el.querySelectorAll('.admin-apps__actions')).toHaveLength(0);
+    expect(el.textContent).not.toContain('Promedio mínimo no alcanzado');
+    expect(el.textContent).not.toContain('Cupo cubierto');
+    expect(el.textContent).toContain('Acciones');
+    expect(el.textContent).toContain('Pendiente');
+    expect(el.textContent).toContain('Aprobar');
+    expect(el.querySelectorAll('.admin-apps__actions')).toHaveLength(2);
+
+    component.changeStatus(notMetApp, 'PENDING');
+    expect(updateStatus).toHaveBeenCalledWith('a-not-met', 'PENDING', undefined);
+    expect(component.applications()).toHaveLength(1);
+    expect(component.total()).toBe(1);
   });
 });
