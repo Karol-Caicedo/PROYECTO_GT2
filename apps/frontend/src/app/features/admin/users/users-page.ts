@@ -20,7 +20,6 @@ import {
   validatePasswordPolicy,
   type AuthUser,
   type CareerSummary,
-  type CsvImportPreviewResponse,
   type Role,
 } from '@up/shared';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -106,11 +105,6 @@ export class UsersPage implements OnInit {
   readonly searchTerm = signal('');
   readonly formOpen = signal(false);
   readonly editingUser = signal<AuthUser | null>(null);
-  readonly importOpen = signal(false);
-  readonly importFile = signal<File | null>(null);
-  readonly importPreview = signal<CsvImportPreviewResponse | null>(null);
-  readonly importLoading = signal(false);
-  readonly importConfirming = signal(false);
 
   readonly filteredUsers = this.users;
 
@@ -538,23 +532,6 @@ export class UsersPage implements OnInit {
     });
   }
 
-  downloadUsersTemplate(): void {
-    const availableCareers = this.careers();
-    const career1 = availableCareers[0]?.name ?? 'Ingeniería de Sistemas';
-    const career2 = availableCareers[1]?.name ?? career1;
-    const content =
-      `\uFEFFfullName,email,code,role,career\r\n` +
-      `Juan Pérez,juan.perez@gmail.com,EST-101,STUDENT,${career1}\r\n` +
-      `María Gómez,maria.gomez@gmail.com,EST-102,STUDENT,${career2}\r\n`;
-    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'plantilla-usuarios.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
   private syncCareerValidator(role: Role): void {
     const careerControl = this.form.controls.careerId;
     if (role === 'STUDENT') {
@@ -564,80 +541,6 @@ export class UsersPage implements OnInit {
       careerControl.setValue('');
     }
     careerControl.updateValueAndValidity();
-  }
-
-  openImport(): void {
-    this.formOpen.set(false);
-    this.importOpen.set(true);
-    this.importFile.set(null);
-    this.importPreview.set(null);
-    this.error.set('');
-    this.success.set('');
-  }
-
-  closeImport(): void {
-    this.importOpen.set(false);
-    this.importFile.set(null);
-    this.importPreview.set(null);
-  }
-
-  onCsvFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0] ?? null;
-    this.importFile.set(file);
-    this.importPreview.set(null);
-    this.error.set('');
-    this.success.set('');
-    if (!file) {
-      return;
-    }
-
-    this.importLoading.set(true);
-    this.usersApi.previewImport(file).subscribe({
-      next: (preview) => {
-        this.importPreview.set(preview);
-        this.importLoading.set(false);
-      },
-      error: (err: unknown) => {
-        this.importLoading.set(false);
-        this.error.set(
-          this.extractErrorMessage(err, 'No se pudo previsualizar el archivo CSV.'),
-        );
-      },
-    });
-  }
-
-  confirmCsvImport(): void {
-    const file = this.importFile();
-    const preview = this.importPreview();
-    if (!file || !preview || preview.errorCount > 0 || preview.validCount === 0) {
-      return;
-    }
-    if (this.importConfirming()) {
-      return;
-    }
-
-    this.importConfirming.set(true);
-    this.error.set('');
-    this.success.set('');
-    this.usersApi.confirmImport(file).subscribe({
-      next: (res) => {
-        this.importConfirming.set(false);
-        this.importOpen.set(false);
-        this.importFile.set(null);
-        this.importPreview.set(null);
-        this.success.set(
-          `Se importaron ${res.importedCount} usuarios y se encolaron ${res.invitedCount} invitaciones.`,
-        );
-        this.loadUsers();
-      },
-      error: (err: unknown) => {
-        this.importConfirming.set(false);
-        this.error.set(
-          this.extractErrorMessage(err, 'No se pudo confirmar la importación CSV.'),
-        );
-      },
-    });
   }
 
   private extractErrorMessage(err: unknown, fallback: string): string {

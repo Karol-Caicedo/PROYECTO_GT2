@@ -8,11 +8,6 @@
     </div>
     @if (activeTab() === 'users') {
       <div class="users__actions">
-        @if (isSuperAdmin()) {
-          <button type="button" class="btn btn--ghost" (click)="openImport()">
-            Importar CSV
-          </button>
-        }
         <button type="button" class="btn btn--primary" (click)="openCreate('STUDENT')">
           Nuevo estudiante
         </button>
@@ -57,98 +52,6 @@
   }
   @if (success()) {
     <p class="alert alert--success" role="status">{{ success() }}</p>
-  }
-
-  @if (isSuperAdmin() && importOpen()) {
-    <section class="users__form" aria-label="Importación masiva CSV">
-      <h3 class="users__form-title">Importar usuarios desde CSV</h3>
-      <p class="users__subtitle">
-        Columnas admitidas: fullName, email, code, role (STUDENT/ADMIN), career (código o nombre). Máximo 1 MB y 1000 filas.
-      </p>
-
-      <div class="field">
-        <label for="users-csv-file">Archivo CSV</label>
-        <div style="display: flex; gap: var(--up-space-3); align-items: center; flex-wrap: wrap;">
-          <input
-            id="users-csv-file"
-            type="file"
-            accept=".csv,text/csv"
-            (change)="onCsvFileSelected($event)"
-          />
-          <button type="button" class="btn btn--ghost btn--small" (click)="downloadUsersTemplate()">
-            Descargar plantilla de ejemplo
-          </button>
-        </div>
-      </div>
-
-      @if (importLoading()) {
-        <p>Validando archivo CSV...</p>
-      }
-
-      @if (importPreview(); as preview) {
-        <div class="users__import-summary">
-          <p>
-            Filas: <strong>{{ preview.totalRows }}</strong> · Válidas:
-            <strong>{{ preview.validCount }}</strong> · Con errores:
-            <strong>{{ preview.errorCount }}</strong>
-          </p>
-
-          <div class="users__table-wrap">
-            <table class="users__table">
-              <thead>
-                <tr>
-                  <th>Fila</th>
-                  <th>Nombre</th>
-                  <th>Correo</th>
-                  <th>Código</th>
-                  <th>Rol</th>
-                  <th>Carrera</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of preview.rows; track row.rowNumber) {
-                  <tr>
-                    <td>{{ row.rowNumber }}</td>
-                    <td>{{ row.fullName }}</td>
-                    <td>{{ row.email }}</td>
-                    <td>{{ row.code }}</td>
-                    <td>{{ row.role }}</td>
-                    <td>{{ row.careerCode || '—' }}</td>
-                    <td>
-                      @if (row.valid) {
-                        <span>Válida</span>
-                      } @else {
-                        <span>{{ row.errors.join(' ') }}</span>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      }
-
-      <div class="users__form-actions">
-        <button
-          type="button"
-          class="btn btn--primary"
-          [disabled]="
-            importConfirming() ||
-            !importPreview() ||
-            importPreview()!.errorCount > 0 ||
-            importPreview()!.validCount === 0
-          "
-          (click)="confirmCsvImport()"
-        >
-          {{ importConfirming() ? 'Importando...' : 'Confirmar importación' }}
-        </button>
-        <button type="button" class="btn btn--ghost" (click)="closeImport()">
-          Cancelar
-        </button>
-      </div>
-    </section>
   }
 
   @if (formOpen()) {
