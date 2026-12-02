@@ -36,6 +36,9 @@ describe('NotificationsService', () => {
 
     expect(text).toContain('Tech & Co');
     expect(text).toContain('No seleccionada');
+    expect(text).toContain(
+      'Fuiste rechaz@ por la empresa, sin embargo conservaremos tu hoja de vida para futuras vacantes.',
+    );
     expect(text).not.toContain('Motivo secreto');
     expect(text).not.toContain('11.2');
     expect(html).toContain('&lt;Ana&gt;');

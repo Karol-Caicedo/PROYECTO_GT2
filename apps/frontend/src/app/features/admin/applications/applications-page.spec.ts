@@ -453,6 +453,18 @@ describe('AdminApplicationsPage', () => {
     expect(component.applications()).toHaveLength(1);
     expect(component.total()).toBe(1);
 
+    component.openStatusConfirm(metApp, 'PENDING');
+    expect(component.reasonInput()).toBe(
+      'Tu hoja de vida fue enviada a la empresa, esperamos pronta respuesta.',
+    );
+    component.openStatusConfirm(metApp, 'APPROVED');
+    expect(component.reasonInput()).toBe('Felicidades, fuiste contratad@.');
+    component.openStatusConfirm(metApp, 'REJECTED');
+    expect(component.reasonInput()).toBe(
+      'Fuiste rechaz@ por la empresa, sin embargo conservaremos tu hoja de vida para futuras vacantes.',
+    );
+    component.cancelConfirm();
+
     component.changeStatus(metApp, 'PENDING', 'Seguimiento en curso');
     expect(updateStatus).toHaveBeenCalledWith(
       'a1',

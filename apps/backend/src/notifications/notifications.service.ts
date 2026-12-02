@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { DEFAULT_STATUS_MESSAGES } from '@up/shared';
 import type { AppConfiguration } from '../config/configuration.js';
 import {
   ApplicationStatus,
@@ -77,12 +78,14 @@ export function renderNotificationContent(
     const status = String(data['status'] ?? 'PENDING') as ApplicationStatus;
     const portalUrl = String(data['portalUrl'] ?? '');
     const label = statusLabel(status);
+    const statusMessage = DEFAULT_STATUS_MESSAGES[status];
 
     return {
       text: [
         `Hola ${studentName},`,
         '',
         `Tu postulación para ${companyName} cambió de estado a: ${label}.`,
+        statusMessage,
         'Ingresa al Sistema de Gestión de Pasantías para ver el detalle completo en tu historial.',
         portalUrl ? `Portal: ${portalUrl}` : '',
       ]
@@ -97,6 +100,9 @@ export function renderNotificationContent(
           <p style="margin: 0 0 12px;">
             Tu postulación para <strong>${escapeHtml(companyName)}</strong> cambió de estado a
             <strong>${escapeHtml(label)}</strong>.
+          </p>
+          <p style="margin: 0 0 12px;">
+            ${escapeHtml(statusMessage)}
           </p>
           <p style="margin: 0;">
             Ingresa al portal para consultar el detalle completo y la línea de tiempo en tu historial.

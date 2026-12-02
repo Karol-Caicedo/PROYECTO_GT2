@@ -2,11 +2,12 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import type {
-  ApplicationEventSummary,
-  ApplicationSummary,
-  CareerSummary,
-  DocumentType,
+import {
+  DEFAULT_STATUS_MESSAGES,
+  type ApplicationEventSummary,
+  type ApplicationSummary,
+  type CareerSummary,
+  type DocumentType,
 } from '@up/shared';
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
@@ -206,13 +207,16 @@ export class HistoryPage implements OnInit {
   }
 
   statusMessage(app: ApplicationSummary): string | null {
+    if (
+      app.criteriaStatus === 'UNREVIEWED' ||
+      app.criteriaStatus === 'IN_REVIEW'
+    ) {
+      return null;
+    }
     if (app.criteriaStatus === 'NOT_MET') {
       return 'No cumples con el criterio de selección para esta vacante';
     }
-    if (app.status === 'REJECTED') {
-      return 'Has sido rechazado';
-    }
-    return null;
+    return DEFAULT_STATUS_MESSAGES[app.status];
   }
 
   eventLabel(event: ApplicationEventSummary): string {

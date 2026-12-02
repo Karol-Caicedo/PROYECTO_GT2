@@ -211,6 +211,14 @@ export interface DocumentSummary {
 export const ACTIVE_SELECTION_LOCK_MESSAGE =
   'Has sido seleccionado por una empresa para realizar una pasantía. Por esta razón, no puedes postularte a otras vacantes mientras tu selección se encuentre vigente';
 
+export const DEFAULT_STATUS_MESSAGES: Record<ApplicationStatus, string> = {
+  PENDING:
+    'Tu hoja de vida fue enviada a la empresa, esperamos pronta respuesta.',
+  APPROVED: 'Felicidades, fuiste contratad@.',
+  REJECTED:
+    'Fuiste rechaz@ por la empresa, sin embargo conservaremos tu hoja de vida para futuras vacantes.',
+};
+
 export type AdminApplicationView =
   | 'UNREVIEWED'
   | 'MET'

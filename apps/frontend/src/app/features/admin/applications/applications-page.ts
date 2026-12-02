@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   ADMIN_APPLICATION_SORTS,
+  DEFAULT_STATUS_MESSAGES,
   type AdminApplicationSort,
   type AdminApplicationView,
   type ApplicationStatus,
@@ -307,7 +308,7 @@ export class AdminApplicationsPage implements OnInit {
   }
 
   openStatusConfirm(app: ApplicationSummary, status: ApplicationStatus): void {
-    this.reasonInput.set('');
+    this.reasonInput.set(DEFAULT_STATUS_MESSAGES[status]);
     const labelMap: Record<ApplicationStatus, string> = {
       APPROVED: `Aprobar la postulación de ${app.student.fullName}`,
       REJECTED: `Rechazar la postulación de ${app.student.fullName}`,

@@ -110,7 +110,9 @@ describe('HistoryPage', () => {
     expect(text).toContain(
       'No cumples con el criterio de selección para esta vacante',
     );
-    expect(text).toContain('Has sido rechazado');
+    expect(text).toContain(
+      'Fuiste rechaz@ por la empresa, sin embargo conservaremos tu hoja de vida para futuras vacantes.',
+    );
     expect(text).toContain('TechAndes');
     expect(text).toContain('notas.pdf');
     expect(text).toContain('Postulación enviada');
