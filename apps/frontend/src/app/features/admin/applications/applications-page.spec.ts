@@ -256,6 +256,7 @@ describe('AdminApplicationsPage', () => {
             listCareers: vi.fn(() => of([])),
           },
         },
+        MOCK_VACANCIES_API,
       ],
     }).compileComponents();
 

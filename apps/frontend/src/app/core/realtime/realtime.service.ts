@@ -1,4 +1,4 @@
-import { effect, inject, Injectable, NgZone } from '@angular/core';
+import { effect, inject, Injectable, Injector, NgZone } from '@angular/core';
 import type { RealtimeEventPayload, RealtimeTopic } from '@up/shared';
 import {
   debounceTime,
@@ -15,7 +15,8 @@ import { AuthService } from '../auth/auth.service';
 })
 export class RealtimeService {
   private readonly baseUrl = environment.apiUrl;
-  private readonly auth = inject(AuthService, { optional: true });
+  private readonly injector = inject(Injector);
+  private readonly auth = this.resolveAuth();
   private readonly zone = inject(NgZone);
 
   private readonly updates$ = new Subject<RealtimeEventPayload>();
@@ -33,6 +34,14 @@ export class RealtimeService {
         this.connect();
       }
     });
+  }
+
+  private resolveAuth(): AuthService | null {
+    try {
+      return this.injector.get(AuthService, null);
+    } catch {
+      return null;
+    }
   }
 
   private isUserAuthenticated(): boolean {
