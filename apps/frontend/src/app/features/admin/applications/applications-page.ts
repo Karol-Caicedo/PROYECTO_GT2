@@ -9,6 +9,7 @@ import {
   type ApplicationSummary,
   type CareerSummary,
   type DocumentType,
+  type VacancySummary,
 } from '@up/shared';
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -40,7 +41,7 @@ export class AdminApplicationsPage implements OnInit {
   private readonly router = inject(Router, { optional: true });
   private readonly applicationsApi = inject(ApplicationsApiService);
   private readonly usersApi = inject(UsersApiService);
-  private readonly vacanciesApi = inject(VacanciesApiService);
+  private readonly vacanciesApi = inject(VacanciesApiService, { optional: true });
 
   readonly isSuperAdmin = computed(
     () => this.auth?.currentUser()?.role === 'SUPER_ADMIN',
@@ -55,9 +56,19 @@ export class AdminApplicationsPage implements OnInit {
 
   readonly applications = signal<ApplicationSummary[]>([]);
   readonly careers = signal<CareerSummary[]>([]);
+  readonly vacancies = signal<VacancySummary[]>([]);
   readonly selectedCareerId = signal('');
+  readonly selectedVacancyId = signal('');
   readonly selectedSort = signal<AdminApplicationSort>('created_asc');
   readonly exporting = signal(false);
+
+  readonly filteredVacancies = computed(() => {
+    const careerId = this.selectedCareerId();
+    if (!careerId) {
+      return this.vacancies();
+    }
+    return this.vacancies().filter((vacancy) => vacancy.careerId === careerId);
+  });
 
   readonly sortSubtitle = computed(() => {
     if (this.view !== 'UNREVIEWED') {
@@ -109,6 +120,7 @@ export class AdminApplicationsPage implements OnInit {
       );
       this.searchTerm.set(params.get('q') ?? '');
       this.selectedCareerId.set(params.get('careerId') ?? '');
+      this.selectedVacancyId.set(params.get('vacancyId') ?? '');
       if (this.view === 'UNREVIEWED') {
         const sort = params.get('sort') as AdminApplicationSort | null;
         if (sort && ADMIN_APPLICATION_SORTS.includes(sort)) {
@@ -119,11 +131,35 @@ export class AdminApplicationsPage implements OnInit {
     this.usersApi.listCareers().subscribe({
       next: (careers) => this.careers.set(careers),
     });
+    this.vacanciesApi
+      ?.listVacancies({ includeArchived: true, page: 1, pageSize: 100 })
+      .subscribe({
+        next: (res) => this.vacancies.set(res.items),
+        error: () => undefined,
+      });
     this.loadApplications();
   }
 
   onCareerChange(careerId: string): void {
     this.selectedCareerId.set(careerId);
+    const currentVacancyId = this.selectedVacancyId();
+    if (
+      careerId &&
+      currentVacancyId &&
+      !this.vacancies().some(
+        (vacancy) =>
+          vacancy.id === currentVacancyId && vacancy.careerId === careerId,
+      )
+    ) {
+      this.selectedVacancyId.set('');
+    }
+    this.page.set(1);
+    this.syncQueryParams();
+    this.loadApplications();
+  }
+
+  onVacancyChange(vacancyId: string): void {
+    this.selectedVacancyId.set(vacancyId);
     this.page.set(1);
     this.syncQueryParams();
     this.loadApplications();
@@ -168,6 +204,7 @@ export class AdminApplicationsPage implements OnInit {
     this.loading.set(true);
     this.error.set('');
     const careerId = this.selectedCareerId() || undefined;
+    const vacancyId = this.selectedVacancyId() || undefined;
     const sort =
       this.view === 'UNREVIEWED' && this.selectedSort() !== 'created_asc'
         ? this.selectedSort()
@@ -175,6 +212,7 @@ export class AdminApplicationsPage implements OnInit {
     this.applicationsApi
       .listForAdmin(this.view, {
         careerId,
+        ...(vacancyId ? { vacancyId } : {}),
         page: this.page(),
         pageSize: this.pageSize(),
         q: this.searchTerm() || undefined,
@@ -206,6 +244,7 @@ export class AdminApplicationsPage implements OnInit {
         pageSize: this.pageSize() !== 20 ? this.pageSize() : null,
         q: this.searchTerm() || null,
         careerId: this.selectedCareerId() || null,
+        vacancyId: this.selectedVacancyId() || null,
         sort:
           this.view === 'UNREVIEWED' && this.selectedSort() !== 'created_asc'
             ? this.selectedSort()
@@ -381,7 +420,7 @@ export class AdminApplicationsPage implements OnInit {
   }
 
   documentUrl(documentId: string, download = false): string {
-    return this.vacanciesApi.getDocumentUrl(documentId, download);
+    return this.vacanciesApi?.getDocumentUrl(documentId, download) ?? '';
   }
 
   exportReport(format: 'csv' | 'xlsx'): void {
@@ -391,6 +430,7 @@ export class AdminApplicationsPage implements OnInit {
     this.exporting.set(true);
     this.error.set('');
 
+    const vacancyId = this.selectedVacancyId() || undefined;
     const sort =
       this.view === 'UNREVIEWED' && this.selectedSort() !== 'created_asc'
         ? this.selectedSort()
@@ -400,6 +440,7 @@ export class AdminApplicationsPage implements OnInit {
       .exportApplications(format, {
         view: this.view,
         careerId: this.selectedCareerId() || undefined,
+        ...(vacancyId ? { vacancyId } : {}),
         q: this.searchTerm() || undefined,
         ...(sort ? { sort } : {}),
       })

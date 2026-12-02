@@ -508,6 +508,7 @@ export class ApplicationsService {
     view: AdminApplicationView,
     options: {
       careerId?: string;
+      vacancyId?: string;
       page?: number;
       pageSize?: number;
       q?: string;
@@ -520,6 +521,10 @@ export class ApplicationsService {
       options.careerId,
     );
     const where: Prisma.ApplicationWhereInput = { ...scopeWhere };
+
+    if (options.vacancyId) {
+      where.vacancyId = options.vacancyId;
+    }
 
     if (options.q) {
       where.OR = [

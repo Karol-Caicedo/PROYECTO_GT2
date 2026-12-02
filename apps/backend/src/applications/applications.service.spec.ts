@@ -205,10 +205,14 @@ describe('ApplicationsService (M4 motivo)', () => {
     );
 
     await service.findForAdmin(SUPER_ADMIN, 'UNREVIEWED', {
+      vacancyId: 'v1',
       sort: 'average_desc',
     });
     expect(findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
+        where: expect.objectContaining({
+          vacancyId: 'v1',
+        }),
         orderBy: [{ average: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
       }),
     );

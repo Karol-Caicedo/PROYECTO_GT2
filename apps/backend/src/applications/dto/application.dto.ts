@@ -83,6 +83,12 @@ export class ListApplicationsQueryDto extends PaginationQueryDto {
   @IsUUID('4', { message: 'La carrera seleccionada no es válida.' })
   careerId?: string;
 
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsUUID('4', { message: 'La vacante seleccionada no es válida.' })
+  vacancyId?: string;
+
   @ApiPropertyOptional({
     enum: ADMIN_APPLICATION_SORTS,
     enumName: 'AdminApplicationSort',
@@ -120,6 +126,12 @@ export class ExportApplicationsQueryDto {
   @Transform(({ value }) => (value === '' ? undefined : value))
   @IsUUID('4', { message: 'La carrera seleccionada no es válida.' })
   careerId?: string;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsUUID('4', { message: 'La vacante seleccionada no es válida.' })
+  vacancyId?: string;
 
   @ApiPropertyOptional({ type: String, description: 'Búsqueda de texto' })
   @IsOptional()

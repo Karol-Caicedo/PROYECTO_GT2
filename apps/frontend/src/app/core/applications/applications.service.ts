@@ -77,6 +77,7 @@ export class ApplicationsApiService {
     view: AdminApplicationView,
     options?: {
       careerId?: string;
+      vacancyId?: string;
       page?: number;
       pageSize?: number;
       q?: string;
@@ -86,6 +87,9 @@ export class ApplicationsApiService {
     let params = new HttpParams().set('view', view);
     if (options?.careerId) {
       params = params.set('careerId', options.careerId);
+    }
+    if (options?.vacancyId) {
+      params = params.set('vacancyId', options.vacancyId);
     }
     if (options?.page) {
       params = params.set('page', String(options.page));
@@ -139,6 +143,7 @@ export class ApplicationsApiService {
     options?: {
       view?: AdminApplicationView;
       careerId?: string;
+      vacancyId?: string;
       q?: string;
       sort?: AdminApplicationSort;
     },
@@ -149,6 +154,9 @@ export class ApplicationsApiService {
     }
     if (options?.careerId) {
       params = params.set('careerId', options.careerId);
+    }
+    if (options?.vacancyId) {
+      params = params.set('vacancyId', options.vacancyId);
     }
     if (options?.q) {
       params = params.set('q', options.q);

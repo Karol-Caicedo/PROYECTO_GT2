@@ -6,7 +6,39 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { UsersApiService } from '../../../core/users/users.service';
+import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { AdminApplicationsPage } from './applications-page';
+
+const MOCK_VACANCIES_API = {
+  provide: VacanciesApiService,
+  useValue: {
+    listVacancies: vi.fn(() =>
+      of({
+        items: [
+          {
+            id: 'v1',
+            companyName: 'TechAndes',
+            description: 'Backend',
+            careerId: 'c1',
+            closesAt: null,
+            slots: 2,
+            approvedCount: 0,
+            isClosed: false,
+            slotsFull: false,
+            isArchived: false,
+            archivedAt: null,
+            createdAt: '2026-11-29T10:00:00.000Z',
+            updatedAt: '2026-11-29T10:00:00.000Z',
+          },
+        ],
+        page: 1,
+        pageSize: 100,
+        total: 1,
+      }),
+    ),
+    getDocumentUrl: vi.fn((id: string) => `/api/documents/${id}`),
+  },
+};
 
 const SAMPLE_APP: ApplicationSummary = {
   id: 'a1',
@@ -60,6 +92,7 @@ describe('AdminApplicationsPage', () => {
             listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
           },
         },
+        MOCK_VACANCIES_API,
       ],
     }).compileComponents();
 
@@ -121,6 +154,7 @@ describe('AdminApplicationsPage', () => {
             listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
           },
         },
+        MOCK_VACANCIES_API,
       ],
     }).compileComponents();
 
@@ -176,6 +210,7 @@ describe('AdminApplicationsPage', () => {
             listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
           },
         },
+        MOCK_VACANCIES_API,
       ],
     }).compileComponents();
 
@@ -230,6 +265,7 @@ describe('AdminApplicationsPage', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('#admin-career-filter')).toBeNull();
     expect(el.querySelector('#admin-sort-select')).not.toBeNull();
+    expect(el.querySelector('#admin-vacancy-filter')).not.toBeNull();
     expect(el.textContent).toContain('Ordenado por orden de postulación.');
   });
 
@@ -256,6 +292,7 @@ describe('AdminApplicationsPage', () => {
           provide: UsersApiService,
           useValue: { listCareers: vi.fn(() => of([])) },
         },
+        MOCK_VACANCIES_API,
       ],
     }).compileComponents();
 
@@ -295,6 +332,15 @@ describe('AdminApplicationsPage', () => {
       pageSize: 20,
       q: undefined,
     });
+
+    component.onVacancyChange('v1');
+    expect(listForAdmin).toHaveBeenLastCalledWith('UNREVIEWED', {
+      careerId: undefined,
+      vacancyId: 'v1',
+      page: 1,
+      pageSize: 20,
+      q: undefined,
+    });
   });
 
   it('marca En revisión en vista UNREVIEWED manteniendo el registro en pantalla', async () => {
@@ -328,6 +374,7 @@ describe('AdminApplicationsPage', () => {
           provide: UsersApiService,
           useValue: { listCareers: vi.fn(() => of([])) },
         },
+        MOCK_VACANCIES_API,
       ],
     }).compileComponents();
 
@@ -391,6 +438,7 @@ describe('AdminApplicationsPage', () => {
             listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
           },
         },
+        MOCK_VACANCIES_API,
       ],
     }).compileComponents();
 

@@ -246,6 +246,7 @@ export class ApplicationsController {
   ): Promise<PaginatedResponse<ApplicationSummary>> {
     return this.applicationsService.findForAdmin(actor, query.view, {
       careerId: query.careerId,
+      vacancyId: query.vacancyId,
       page: query.page,
       pageSize: query.pageSize,
       q: query.q,
@@ -299,6 +300,7 @@ export class ApplicationsController {
       format: query.format ?? 'csv',
       view: query.view,
       careerId: query.careerId,
+      vacancyId: query.vacancyId,
       q: query.q,
       sort: query.sort,
     });

@@ -166,6 +166,7 @@ export class ApplicationsExportService {
       format: ExportFormat;
       view?: AdminApplicationView;
       careerId?: string;
+      vacancyId?: string;
       q?: string;
       sort?: AdminApplicationSort;
     },
@@ -176,6 +177,10 @@ export class ApplicationsExportService {
       options.careerId,
     );
     const where: Prisma.ApplicationWhereInput = { ...scopeWhere };
+
+    if (options.vacancyId) {
+      where.vacancyId = options.vacancyId;
+    }
 
     if (options.view === 'UNREVIEWED') {
       where.criteriaStatus = {

@@ -22,6 +22,19 @@
           </select>
         </div>
       }
+      <div class="admin-apps__filter">
+        <label for="admin-vacancy-filter">Filtrar por vacante</label>
+        <select
+          id="admin-vacancy-filter"
+          [value]="selectedVacancyId()"
+          (change)="onVacancyChange($any($event.target).value)"
+        >
+          <option value="">Todas las vacantes</option>
+          @for (vacancy of filteredVacancies(); track vacancy.id) {
+            <option [value]="vacancy.id">{{ vacancy.companyName }}</option>
+          }
+        </select>
+      </div>
       @if (isSuperAdmin()) {
         <div class="admin-apps__filter">
           <label for="admin-career-filter">Filtrar por carrera</label>
