@@ -9,9 +9,18 @@ describe('timezone.util (America/Bogota)', () => {
     expect(result.toISOString()).toBe('2026-12-02T04:59:59.999Z');
   });
 
-  it('rechaza fechas inválidas como 2026-02-30', () => {
+  it('interpreta YYYY-MM-DDTHH:mm en America/Bogota y lo convierte a UTC', () => {
+    const result = parseClosesAtInTimezone('2026-12-01T14:30', 'America/Bogota');
+    // America/Bogota es UTC-5 -> 14:30 local = 19:30 UTC
+    expect(result.toISOString()).toBe('2026-12-01T19:30:00.000Z');
+  });
+
+  it('rechaza fechas u horas inválidas como 2026-02-30 o 25:00', () => {
     expect(() =>
       parseClosesAtInTimezone('2026-02-30', 'America/Bogota'),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      parseClosesAtInTimezone('2026-12-01T25:00', 'America/Bogota'),
     ).toThrow(BadRequestException);
   });
 });

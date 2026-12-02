@@ -374,6 +374,7 @@ export class VacanciesPage implements OnInit {
     return new Intl.DateTimeFormat('es-CO', {
       timeZone: 'America/Bogota',
       dateStyle: 'medium',
+      timeStyle: 'short',
     }).format(new Date(iso));
   }
 
@@ -381,12 +382,22 @@ export class VacanciesPage implements OnInit {
     if (!iso) {
       return '';
     }
-    return new Intl.DateTimeFormat('en-CA', {
+    const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: 'America/Bogota',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
-    }).format(new Date(iso));
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date(iso));
+    const map: Record<string, string> = {};
+    for (const part of parts) {
+      if (part.type !== 'literal') {
+        map[part.type] = part.value;
+      }
+    }
+    return `${map['year']}-${map['month']}-${map['day']}T${map['hour']}:${map['minute']}`;
   }
 
   private extractError(err: unknown, fallback: string): string {

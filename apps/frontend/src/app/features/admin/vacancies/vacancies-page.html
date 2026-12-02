@@ -91,8 +91,12 @@
 
       <div class="vacancies__form-row">
         <div class="field">
-          <label for="vacancy-closes-at">Fecha de cierre (opcional)</label>
-          <input id="vacancy-closes-at" type="date" formControlName="closesAt" />
+          <label for="vacancy-closes-at">Fecha y hora de cierre (opcional)</label>
+          <input
+            id="vacancy-closes-at"
+            type="datetime-local"
+            formControlName="closesAt"
+          />
         </div>
       </div>
 

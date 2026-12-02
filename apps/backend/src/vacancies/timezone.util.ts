@@ -1,6 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 
 const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+const LOCAL_DATETIME_REGEX =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
 
 function getWallClockInTimezone(date: Date, timeZone: string): number {
   const formatter = new Intl.DateTimeFormat('en-US', {
@@ -33,34 +35,35 @@ function getWallClockInTimezone(date: Date, timeZone: string): number {
   );
 }
 
-/**
- * Interpreta una fecha YYYY-MM-DD como el final de ese día (23:59:59.999)
- * en la zona horaria indicada y devuelve el instante equivalente en UTC.
- */
-export function parseClosesAtInTimezone(
-  raw: string,
+function buildUtcDateInTimezone(
+  parts: {
+    year: number;
+    month: number;
+    day: number;
+    hour: number;
+    minute: number;
+    second: number;
+    ms: number;
+  },
   timeZone: string,
 ): Date {
-  const trimmed = raw.trim();
-  const match = DATE_ONLY_REGEX.exec(trimmed);
-
-  if (!match) {
-    const parsed = new Date(trimmed);
-    if (Number.isNaN(parsed.getTime())) {
-      throw new BadRequestException('La fecha de cierre no es válida.');
-    }
-    return parsed;
-  }
-
-  const year = Number.parseInt(match[1], 10);
-  const month = Number.parseInt(match[2], 10);
-  const day = Number.parseInt(match[3], 10);
-
-  if (month < 1 || month > 12 || day < 1 || day > 31) {
+  const { year, month, day, hour, minute, second, ms } = parts;
+  if (
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31 ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59 ||
+    second < 0 ||
+    second > 59
+  ) {
     throw new BadRequestException('La fecha de cierre no es válida.');
   }
 
-  const targetLocalMs = Date.UTC(year, month - 1, day, 23, 59, 59, 999);
+  const targetLocalMs = Date.UTC(year, month - 1, day, hour, minute, second, ms);
   const initialGuess = new Date(targetLocalMs);
   const wallMs = getWallClockInTimezone(initialGuess, timeZone);
   const offsetMs = wallMs - initialGuess.getTime();
@@ -72,10 +75,61 @@ export function parseClosesAtInTimezone(
   if (
     checkDate.getUTCFullYear() !== year ||
     checkDate.getUTCMonth() !== month - 1 ||
-    checkDate.getUTCDate() !== day
+    checkDate.getUTCDate() !== day ||
+    checkDate.getUTCHours() !== hour ||
+    checkDate.getUTCMinutes() !== minute
   ) {
     throw new BadRequestException('La fecha de cierre no es válida.');
   }
 
   return utcDate;
+}
+
+/**
+ * Interpreta una fecha YYYY-MM-DD (como 23:59:59.999) o fecha y hora local
+ * YYYY-MM-DDTHH:mm(:ss) en la zona horaria indicada y devuelve el instante equivalente en UTC.
+ */
+export function parseClosesAtInTimezone(
+  raw: string,
+  timeZone: string,
+): Date {
+  const trimmed = raw.trim();
+
+  const dateOnlyMatch = DATE_ONLY_REGEX.exec(trimmed);
+  if (dateOnlyMatch) {
+    return buildUtcDateInTimezone(
+      {
+        year: Number.parseInt(dateOnlyMatch[1], 10),
+        month: Number.parseInt(dateOnlyMatch[2], 10),
+        day: Number.parseInt(dateOnlyMatch[3], 10),
+        hour: 23,
+        minute: 59,
+        second: 59,
+        ms: 999,
+      },
+      timeZone,
+    );
+  }
+
+  const dateTimeMatch = LOCAL_DATETIME_REGEX.exec(trimmed);
+  if (dateTimeMatch) {
+    return buildUtcDateInTimezone(
+      {
+        year: Number.parseInt(dateTimeMatch[1], 10),
+        month: Number.parseInt(dateTimeMatch[2], 10),
+        day: Number.parseInt(dateTimeMatch[3], 10),
+        hour: Number.parseInt(dateTimeMatch[4], 10),
+        minute: Number.parseInt(dateTimeMatch[5], 10),
+        second: dateTimeMatch[6] ? Number.parseInt(dateTimeMatch[6], 10) : 0,
+        ms: 0,
+      },
+      timeZone,
+    );
+  }
+
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new BadRequestException('La fecha de cierre no es válida.');
+  }
+  return parsed;
 }

@@ -41,6 +41,7 @@ export class ApplyPage implements OnInit {
     return new Intl.DateTimeFormat('es-CO', {
       timeZone: 'America/Bogota',
       dateStyle: 'medium',
+      timeStyle: 'short',
     }).format(new Date(iso));
   }
 

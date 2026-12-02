@@ -101,14 +101,14 @@ describe('VacanciesPage', () => {
       careerId: CAREER_A.id,
       companyName: 'Banco del Pacífico',
       description: 'Análisis financiero',
-      closesAt: '2026-12-31',
+      closesAt: '2026-12-31T18:00',
     });
     component.onSubmit();
     expect(apiMock.createVacancy).toHaveBeenCalledWith({
       careerId: CAREER_A.id,
       companyName: 'Banco del Pacífico',
       description: 'Análisis financiero',
-      closesAt: '2026-12-31',
+      closesAt: '2026-12-31T18:00',
     });
     expect(component.vacancies()).toHaveLength(2);
 
