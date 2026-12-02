@@ -13,6 +13,7 @@ export const CRITERIA_STATUSES = [
   'IN_REVIEW',
   'MET',
   'NOT_MET',
+  'DISCARDED',
 ] as const;
 export type CriteriaStatus = (typeof CRITERIA_STATUSES)[number];
 
@@ -28,6 +29,7 @@ export const APPLICATION_EVENT_TYPES = [
   'CRITERIA_IN_REVIEW',
   'CRITERIA_MET',
   'CRITERIA_NOT_MET',
+  'AUTO_DISCARDED',
   'STATUS_CHANGED',
 ] as const;
 export type ApplicationEventType = (typeof APPLICATION_EVENT_TYPES)[number];
@@ -218,6 +220,9 @@ export const DEFAULT_STATUS_MESSAGES: Record<ApplicationStatus, string> = {
   REJECTED:
     'Fuiste rechaz@ por la empresa, sin embargo conservaremos tu hoja de vida para futuras vacantes.',
 };
+
+export const DISCARDED_BY_OTHER_SELECTION_MESSAGE =
+  'Ya fuiste seleccionad@ para enviar tu hoja de vida a otra empresa, por eso esta postulación queda descartada.';
 
 export type AdminApplicationView =
   | 'UNREVIEWED'

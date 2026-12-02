@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
+import { DISCARDED_BY_OTHER_SELECTION_MESSAGE } from '@up/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
 import { ScopeService } from '../common/auth/scope.service.js';
@@ -34,9 +35,18 @@ describe('ApplicationsService (M4 motivo)', () => {
     existingOverride?: {
       criteriaStatus?: CriteriaStatus;
       status?: ApplicationStatus;
+      otherActiveApplications?: Array<{
+        id: string;
+        criteriaStatus: CriteriaStatus;
+        vacancy: { careerId: string };
+      }>;
     },
   ) {
     const txApplicationUpdate = vi.fn();
+    const txApplicationUpdateMany = vi.fn();
+    const txApplicationFindMany = vi
+      .fn()
+      .mockResolvedValue(existingOverride?.otherActiveApplications ?? []);
     const txEventCreate = vi.fn();
     const enqueueApplicationStatusChange = vi.fn();
 
@@ -55,6 +65,8 @@ describe('ApplicationsService (M4 motivo)', () => {
           $queryRaw: vi.fn(),
           application: {
             update: txApplicationUpdate,
+            updateMany: txApplicationUpdateMany,
+            findMany: txApplicationFindMany,
             count: vi.fn().mockResolvedValue(0),
             findUnique: vi.fn().mockResolvedValue({
               id: 'a1',
@@ -116,6 +128,8 @@ describe('ApplicationsService (M4 motivo)', () => {
       ),
       prisma,
       txApplicationUpdate,
+      txApplicationUpdateMany,
+      txApplicationFindMany,
       txEventCreate,
       enqueueApplicationStatusChange,
     };
@@ -407,5 +421,93 @@ describe('ApplicationsService (M4 motivo)', () => {
         }),
       }),
     );
+  });
+
+  it('descarta automáticamente otras postulaciones activas del estudiante cuando cumple con el perfil', async () => {
+    const {
+      service,
+      txApplicationFindMany,
+      txApplicationUpdateMany,
+      txEventCreate,
+    } = createService(false, {
+      criteriaStatus: CriteriaStatus.UNREVIEWED,
+      status: ApplicationStatus.PENDING,
+      otherActiveApplications: [
+        {
+          id: 'a2',
+          criteriaStatus: CriteriaStatus.UNREVIEWED,
+          vacancy: { careerId: 'c1' },
+        },
+        {
+          id: 'a3',
+          criteriaStatus: CriteriaStatus.IN_REVIEW,
+          vacancy: { careerId: 'c1' },
+        },
+      ],
+    });
+
+    await service.reviewCriteria(SUPER_ADMIN, 'a1', true);
+
+    expect(txApplicationFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          studentId: 's1',
+          id: { not: 'a1' },
+          criteriaStatus: {
+            in: [CriteriaStatus.UNREVIEWED, CriteriaStatus.IN_REVIEW],
+          },
+        },
+      }),
+    );
+
+    expect(txApplicationUpdateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['a2', 'a3'] } },
+      data: expect.objectContaining({
+        criteriaStatus: CriteriaStatus.DISCARDED,
+        criteriaReviewedById: SUPER_ADMIN.id,
+      }),
+    });
+
+    expect(txEventCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        applicationId: 'a2',
+        eventType: ApplicationEventType.AUTO_DISCARDED,
+        fromStatus: CriteriaStatus.UNREVIEWED,
+        toStatus: CriteriaStatus.DISCARDED,
+        reason: DISCARDED_BY_OTHER_SELECTION_MESSAGE,
+      }),
+    });
+    expect(txEventCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        applicationId: 'a3',
+        eventType: ApplicationEventType.AUTO_DISCARDED,
+        fromStatus: CriteriaStatus.IN_REVIEW,
+        toStatus: CriteriaStatus.DISCARDED,
+        reason: DISCARDED_BY_OTHER_SELECTION_MESSAGE,
+      }),
+    });
+  });
+
+  it('no descarta otras postulaciones del estudiante cuando se marca que no cumple criterio', async () => {
+    const {
+      service,
+      txApplicationFindMany,
+      txApplicationUpdateMany,
+    } = createService(false, {
+      criteriaStatus: CriteriaStatus.UNREVIEWED,
+      status: ApplicationStatus.PENDING,
+      otherActiveApplications: [
+        {
+          id: 'a2',
+          criteriaStatus: CriteriaStatus.UNREVIEWED,
+          vacancy: { careerId: 'c1' },
+        },
+      ],
+    });
+
+    await service.reviewCriteria(SUPER_ADMIN, 'a1', false);
+
+    expect(txApplicationFindMany).not.toHaveBeenCalled();
+    expect(txApplicationUpdateMany).not.toHaveBeenCalled();
   });
 });

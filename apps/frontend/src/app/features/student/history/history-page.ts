@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   DEFAULT_STATUS_MESSAGES,
+  DISCARDED_BY_OTHER_SELECTION_MESSAGE,
   type ApplicationEventSummary,
   type ApplicationSummary,
   type CareerSummary,
@@ -177,7 +178,11 @@ export class HistoryPage implements OnInit {
     if (app.criteriaStatus === 'IN_REVIEW') {
       return 'pending';
     }
-    if (app.criteriaStatus === 'NOT_MET' || app.status === 'REJECTED') {
+    if (
+      app.criteriaStatus === 'NOT_MET' ||
+      app.criteriaStatus === 'DISCARDED' ||
+      app.status === 'REJECTED'
+    ) {
       return 'rejected';
     }
     if (app.status === 'APPROVED') {
@@ -195,6 +200,9 @@ export class HistoryPage implements OnInit {
     }
     if (app.criteriaStatus === 'NOT_MET') {
       return 'No cumple criterio';
+    }
+    if (app.criteriaStatus === 'DISCARDED') {
+      return 'Descartada';
     }
     switch (app.status) {
       case 'APPROVED':
@@ -216,6 +224,9 @@ export class HistoryPage implements OnInit {
     if (app.criteriaStatus === 'NOT_MET') {
       return 'No cumples con el criterio de selección para esta vacante';
     }
+    if (app.criteriaStatus === 'DISCARDED') {
+      return DISCARDED_BY_OTHER_SELECTION_MESSAGE;
+    }
     return DEFAULT_STATUS_MESSAGES[app.status];
   }
 
@@ -231,6 +242,9 @@ export class HistoryPage implements OnInit {
     }
     if (event.eventType === 'CRITERIA_NOT_MET') {
       return 'Criterio del perfil: No cumple';
+    }
+    if (event.eventType === 'AUTO_DISCARDED') {
+      return 'Postulación descartada';
     }
     return `Estado: ${event.fromStatus ?? '—'} → ${event.toStatus}`;
   }

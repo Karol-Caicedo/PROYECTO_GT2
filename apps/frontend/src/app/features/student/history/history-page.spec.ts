@@ -211,4 +211,61 @@ describe('HistoryPage', () => {
     expect(text).toContain('En revisión');
     expect(text).toContain('Postulación en revisión');
   });
+
+  it('muestra Descartada y el mensaje automático cuando otra postulación del estudiante ya fue seleccionada', async () => {
+    const discardedApp: ApplicationSummary = {
+      ...SAMPLE_APPS[0],
+      id: 'a5',
+      criteriaStatus: 'DISCARDED',
+      status: 'PENDING',
+      events: [
+        {
+          id: 'e20',
+          eventType: 'AUTO_DISCARDED',
+          fromStatus: 'UNREVIEWED',
+          toStatus: 'DISCARDED',
+          reason:
+            'Ya fuiste seleccionad@ para enviar tu hoja de vida a otra empresa, por eso esta postulación queda descartada.',
+          createdAt: '2026-12-01T13:00:00.000Z',
+        },
+      ],
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [HistoryPage],
+      providers: [
+        {
+          provide: ApplicationsApiService,
+          useValue: {
+            getMyApplications: vi.fn(() =>
+              of({ items: [discardedApp], page: 1, pageSize: 20, total: 1 }),
+            ),
+          },
+        },
+        {
+          provide: UsersApiService,
+          useValue: {
+            listCareers: vi.fn(() => of([{ id: 'c1', name: 'Carrera A' }])),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(HistoryPage);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    expect(component.semaphoreLabel(discardedApp)).toBe('Descartada');
+    expect(component.semaphoreKind(discardedApp)).toBe('rejected');
+    expect(component.statusMessage(discardedApp)).toBe(
+      'Ya fuiste seleccionad@ para enviar tu hoja de vida a otra empresa, por eso esta postulación queda descartada.',
+    );
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Descartada');
+    expect(text).toContain('Postulación descartada');
+    expect(text).toContain(
+      'Ya fuiste seleccionad@ para enviar tu hoja de vida a otra empresa, por eso esta postulación queda descartada.',
+    );
+    expect(text).not.toContain('Observación del administrador:');
+  });
 });

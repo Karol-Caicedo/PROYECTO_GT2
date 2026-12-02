@@ -11,6 +11,7 @@ import { ScopeService } from '../common/auth/scope.service.js';
 import type { AppConfiguration } from '../config/configuration.js';
 import {
   ACTIVE_SELECTION_LOCK_MESSAGE,
+  DISCARDED_BY_OTHER_SELECTION_MESSAGE,
   type AdminApplicationSort,
   type AdminApplicationView,
   type ApplicationSummary,
@@ -711,6 +712,64 @@ export class ApplicationsService {
     return toApplicationSummary(updated);
   }
 
+  private async discardOtherActiveApplications(
+    transaction: Prisma.TransactionClient,
+    params: {
+      studentId: string;
+      excludeApplicationId: string;
+      actorId: string;
+      now: Date;
+    },
+  ): Promise<string[]> {
+    const otherApplications = await transaction.application.findMany({
+      where: {
+        studentId: params.studentId,
+        id: { not: params.excludeApplicationId },
+        criteriaStatus: {
+          in: [CriteriaStatus.UNREVIEWED, CriteriaStatus.IN_REVIEW],
+        },
+      },
+      select: {
+        id: true,
+        criteriaStatus: true,
+        vacancy: { select: { careerId: true } },
+      },
+    });
+
+    if (otherApplications.length === 0) {
+      return [];
+    }
+
+    await transaction.application.updateMany({
+      where: {
+        id: { in: otherApplications.map((other) => other.id) },
+      },
+      data: {
+        criteriaStatus: CriteriaStatus.DISCARDED,
+        criteriaReviewedAt: params.now,
+        criteriaReviewedById: params.actorId,
+      },
+    });
+
+    await Promise.all(
+      otherApplications.map((other) =>
+        transaction.applicationEvent.create({
+          data: {
+            applicationId: other.id,
+            actorId: params.actorId,
+            careerId: other.vacancy.careerId,
+            eventType: ApplicationEventType.AUTO_DISCARDED,
+            fromStatus: other.criteriaStatus,
+            toStatus: CriteriaStatus.DISCARDED,
+            reason: DISCARDED_BY_OTHER_SELECTION_MESSAGE,
+          },
+        }),
+      ),
+    );
+
+    return otherApplications.map((other) => other.vacancy.careerId);
+  }
+
   async reviewCriteria(
     actor: AuthenticatedUser,
     applicationId: string,
@@ -730,7 +789,7 @@ export class ApplicationsService {
     const nextCriteria = met ? CriteriaStatus.MET : CriteriaStatus.NOT_MET;
     const now = new Date();
 
-    const updated = await this.prisma.$transaction(
+    const { updated, affectedCareerIds } = await this.prisma.$transaction(
       async (transaction: Prisma.TransactionClient) => {
         const scope = await this.scopeService.resolveScope(actor, transaction);
         const existing = await this.scopeService.assertApplicationInScope(
@@ -746,6 +805,12 @@ export class ApplicationsService {
           throw new ConflictException(
             'El criterio de esta postulación ya fue evaluado.',
           );
+        }
+
+        if (met) {
+          await transaction.$queryRaw`
+            SELECT id FROM "Student" WHERE id = ${existing.studentId} FOR UPDATE
+          `;
         }
 
         await transaction.application.update({
@@ -771,17 +836,33 @@ export class ApplicationsService {
           },
         });
 
-        return transaction.application.findUniqueOrThrow({
+        const discardedCareerIds = met
+          ? await this.discardOtherActiveApplications(transaction, {
+              studentId: existing.studentId,
+              excludeApplicationId: applicationId,
+              actorId: actor.id,
+              now,
+            })
+          : [];
+
+        const result = await transaction.application.findUniqueOrThrow({
           where: { id: applicationId },
           include: APPLICATION_INCLUDE,
         });
+
+        return {
+          updated: result,
+          affectedCareerIds: Array.from(
+            new Set([result.vacancy.careerId, ...discardedCareerIds]),
+          ),
+        };
       },
     );
 
     this.realtime?.emit({
       topic: 'applications',
       action: 'criteria_reviewed',
-      careerIds: [updated.vacancy.careerId],
+      careerIds: affectedCareerIds,
       studentUserId: updated.student.userId,
     });
 
@@ -810,7 +891,7 @@ export class ApplicationsService {
 
     const now = new Date();
 
-    const updated = await this.prisma.$transaction(
+    const { updated, affectedCareerIds } = await this.prisma.$transaction(
       async (transaction: Prisma.TransactionClient) => {
         const scope = await this.scopeService.resolveScope(actor, transaction);
         const existing = await this.scopeService.assertApplicationInScope(
@@ -833,10 +914,14 @@ export class ApplicationsService {
           existing.status === nextStatus &&
           nextStatus !== ApplicationStatus.PENDING
         ) {
-          return transaction.application.findUniqueOrThrow({
+          const unchanged = await transaction.application.findUniqueOrThrow({
             where: { id: applicationId },
             include: APPLICATION_INCLUDE,
           });
+          return {
+            updated: unchanged,
+            affectedCareerIds: [unchanged.vacancy.careerId],
+          };
         }
 
         await transaction.$queryRaw`
@@ -920,6 +1005,17 @@ export class ApplicationsService {
           },
         });
 
+        const discardedCareerIds =
+          nextStatus === ApplicationStatus.PENDING ||
+          nextStatus === ApplicationStatus.APPROVED
+            ? await this.discardOtherActiveApplications(transaction, {
+                studentId: existing.studentId,
+                excludeApplicationId: applicationId,
+                actorId: actor.id,
+                now,
+              })
+            : [];
+
         const result = await transaction.application.findUniqueOrThrow({
           where: { id: applicationId },
           include: APPLICATION_INCLUDE,
@@ -934,14 +1030,19 @@ export class ApplicationsService {
           status: nextStatus,
         });
 
-        return result;
+        return {
+          updated: result,
+          affectedCareerIds: Array.from(
+            new Set([result.vacancy.careerId, ...discardedCareerIds]),
+          ),
+        };
       },
     );
 
     this.realtime?.emit({
       topic: 'applications',
       action: 'status_changed',
-      careerIds: [updated.vacancy.careerId],
+      careerIds: affectedCareerIds,
       studentUserId: updated.student.userId,
     });
 

@@ -19,7 +19,11 @@ import { UpIcon, type UpIconName } from './icon';
             </div>
             @if (ev.reason) {
               <p class="up-timeline__reason">
-                Observación del administrador: {{ ev.reason }}
+                @if (ev.eventType === 'AUTO_DISCARDED') {
+                  {{ ev.reason }}
+                } @else {
+                  Observación del administrador: {{ ev.reason }}
+                }
               </p>
             }
           </div>
@@ -110,6 +114,8 @@ export class UpTimeline {
         return 'Cumple con criterios del perfil';
       case 'CRITERIA_NOT_MET':
         return 'No cumple con criterios del perfil';
+      case 'AUTO_DISCARDED':
+        return 'Postulación descartada';
       case 'STATUS_CHANGED':
         if (ev.toStatus === 'APPROVED') {
           return 'Postulación aprobada';
@@ -130,7 +136,11 @@ export class UpTimeline {
     if (ev.eventType === 'CRITERIA_MET' || ev.toStatus === 'APPROVED') {
       return 'approved';
     }
-    if (ev.eventType === 'CRITERIA_NOT_MET' || ev.toStatus === 'REJECTED') {
+    if (
+      ev.eventType === 'CRITERIA_NOT_MET' ||
+      ev.eventType === 'AUTO_DISCARDED' ||
+      ev.toStatus === 'REJECTED'
+    ) {
       return 'rejected';
     }
     if (

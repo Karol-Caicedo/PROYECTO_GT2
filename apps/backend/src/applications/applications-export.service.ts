@@ -38,6 +38,8 @@ function criteriaLabel(status: CriteriaStatus): string {
       return 'Cumple';
     case CriteriaStatus.NOT_MET:
       return 'No cumple';
+    case CriteriaStatus.DISCARDED:
+      return 'Descartada';
     case CriteriaStatus.IN_REVIEW:
       return 'En revisión';
     case CriteriaStatus.UNREVIEWED:
@@ -58,6 +60,9 @@ function applicationStatusLabel(
   }
   if (criteriaStatus === CriteriaStatus.NOT_MET) {
     return 'No cumple criterio';
+  }
+  if (criteriaStatus === CriteriaStatus.DISCARDED) {
+    return 'Descartada';
   }
   switch (status) {
     case ApplicationStatus.APPROVED:

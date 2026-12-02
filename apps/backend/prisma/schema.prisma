@@ -48,6 +48,7 @@ enum CriteriaStatus {
   IN_REVIEW
   MET
   NOT_MET
+  DISCARDED
 }
 
 enum ApplicationStatus {
@@ -61,6 +62,7 @@ enum ApplicationEventType {
   CRITERIA_IN_REVIEW
   CRITERIA_MET
   CRITERIA_NOT_MET
+  AUTO_DISCARDED
   STATUS_CHANGED
 }
 
