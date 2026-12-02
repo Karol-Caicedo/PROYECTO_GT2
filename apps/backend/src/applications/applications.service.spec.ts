@@ -250,9 +250,65 @@ describe('ApplicationsService (M4 motivo)', () => {
             }),
           ]),
         }),
-        orderBy: [{ average: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        distinct: ['studentId'],
       }),
     );
+  });
+
+  it('devuelve solo un registro por estudiante en la vista REJECTED aunque tenga múltiples rechazos', async () => {
+    const { service, prisma } = createService(false);
+    const baseRow = {
+      average: 85,
+      criteriaStatus: CriteriaStatus.NOT_MET,
+      status: ApplicationStatus.PENDING,
+      createdAt: new Date('2026-12-01T10:00:00.000Z'),
+      student: {
+        id: 's1',
+        userId: 'u1',
+        user: { code: '7544', fullName: 'Maria', email: 'maria@gmail.com' },
+        career: { id: 'c1', name: 'Sistemas' },
+      },
+      vacancy: {
+        id: 'v1',
+        careerId: 'c1',
+        companyName: 'Empresa A',
+        description: 'Desc',
+        isArchived: false,
+      },
+      documents: [],
+      events: [],
+    };
+    vi.mocked(prisma.application.findMany).mockResolvedValue([
+      {
+        ...baseRow,
+        id: 'a-latest',
+        studentId: 's1',
+        updatedAt: new Date('2026-12-01T15:00:00.000Z'),
+      },
+      {
+        ...baseRow,
+        id: 'a-older',
+        studentId: 's1',
+        updatedAt: new Date('2026-12-01T11:00:00.000Z'),
+      },
+      {
+        ...baseRow,
+        id: 'a-other-student',
+        studentId: 's2',
+        average: 92,
+        updatedAt: new Date('2026-12-01T12:00:00.000Z'),
+        student: {
+          ...baseRow.student,
+          id: 's2',
+          user: { code: '8001', fullName: 'Luis', email: 'luis@gmail.com' },
+        },
+      },
+    ] as never);
+
+    const res = await service.findForAdmin(SUPER_ADMIN, 'REJECTED', {});
+    expect(res.total).toBe(2);
+    expect(res.items.map((i) => i.id)).toEqual(['a-other-student', 'a-latest']);
   });
 
   it('marca IN_REVIEW sin enviar correo y permite luego evaluar criterios', async () => {

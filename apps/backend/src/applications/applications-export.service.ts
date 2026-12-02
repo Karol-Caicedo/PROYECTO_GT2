@@ -224,7 +224,7 @@ export class ApplicationsExportService {
             : [{ createdAt: 'asc' }, { id: 'asc' }]
         : [{ average: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }];
 
-    const items = await this.prisma.application.findMany({
+    const rawItems = await this.prisma.application.findMany({
       where,
       include: {
         student: {
@@ -235,8 +235,38 @@ export class ApplicationsExportService {
         },
         vacancy: { select: { companyName: true } },
       },
-      orderBy,
+      orderBy:
+        options.view === 'REJECTED'
+          ? [{ updatedAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }]
+          : orderBy,
+      ...(options.view === 'REJECTED' ? { distinct: ['studentId' as const] } : {}),
     });
+
+    const items =
+      options.view === 'REJECTED'
+        ? (() => {
+            const seen = new Set<string>();
+            return rawItems
+              .filter((row) => {
+                if (seen.has(row.studentId)) {
+                  return false;
+                }
+                seen.add(row.studentId);
+                return true;
+              })
+              .sort((a, b) => {
+                if (b.average !== a.average) {
+                  return b.average - a.average;
+                }
+                const updatedDiff =
+                  b.updatedAt.getTime() - a.updatedAt.getTime();
+                if (updatedDiff !== 0) {
+                  return updatedDiff;
+                }
+                return a.id.localeCompare(b.id);
+              });
+          })()
+        : rawItems;
 
     await this.prisma.auditLog.create({
       data: {

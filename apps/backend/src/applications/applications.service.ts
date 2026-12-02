@@ -591,6 +591,43 @@ export class ApplicationsService {
       options.pageSize,
     );
 
+    if (view === 'REJECTED') {
+      const rejectedRows = await this.prisma.application.findMany({
+        where,
+        include: APPLICATION_INCLUDE,
+        orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        distinct: ['studentId'],
+      });
+
+      const seenStudents = new Set<string>();
+      const uniqueRows = rejectedRows.filter((row) => {
+        if (seenStudents.has(row.studentId)) {
+          return false;
+        }
+        seenStudents.add(row.studentId);
+        return true;
+      });
+
+      uniqueRows.sort((a, b) => {
+        if (b.average !== a.average) {
+          return b.average - a.average;
+        }
+        const updatedDiff = b.updatedAt.getTime() - a.updatedAt.getTime();
+        if (updatedDiff !== 0) {
+          return updatedDiff;
+        }
+        return a.id.localeCompare(b.id);
+      });
+
+      const paged = uniqueRows.slice(skip, skip + take);
+      return toPaginatedResponse(
+        paged.map(toApplicationSummary),
+        page,
+        pageSize,
+        uniqueRows.length,
+      );
+    }
+
     const [rows, total] = await Promise.all([
       this.prisma.application.findMany({
         where,
