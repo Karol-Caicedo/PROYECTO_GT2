@@ -26,6 +26,7 @@ function resolveFrontendDist(): string | null {
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.set('trust proxy', 1);
   const config = app.get(ConfigService<AppConfiguration, true>);
 
   configureApp(app, config);

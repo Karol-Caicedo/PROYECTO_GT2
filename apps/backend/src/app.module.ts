@@ -36,8 +36,8 @@ import { VacanciesModule } from './vacancies/vacancies.module.js';
     }),
     ThrottlerModule.forRoot({
       throttlers: [
-        { name: 'default', ttl: 60_000, limit: 100 },
-        { name: 'auth', ttl: 60_000, limit: 10 },
+        { name: 'default', ttl: 60_000, limit: 600 },
+        { name: 'auth', ttl: 60_000, limit: 120 },
       ],
       errorMessage:
         'Demasiadas solicitudes. Intenta nuevamente en unos segundos.',

@@ -4,6 +4,7 @@ export interface AppConfiguration {
   appTimezone: string;
   database: {
     url: string;
+    poolMax: number;
   };
   cors: {
     origins: string[];
@@ -112,6 +113,7 @@ export default function configuration(): AppConfiguration {
     appTimezone: process.env.APP_TIMEZONE?.trim() || 'America/Bogota',
     database: {
       url: process.env.DATABASE_URL ?? '',
+      poolMax: Number.parseInt(process.env.DB_POOL_MAX ?? '200', 10),
     },
     cors: {
       origins: corsOrigins,

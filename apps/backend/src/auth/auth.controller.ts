@@ -45,7 +45,7 @@ export class AuthController {
   @Post('login')
   @Public()
   @SkipCsrf()
-  @Throttle({ auth: { limit: 10, ttl: 60_000 } })
+  @Throttle({ auth: { limit: 120, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
@@ -105,7 +105,7 @@ export class AuthController {
 
   @Post('refresh')
   @Public()
-  @Throttle({ auth: { limit: 20, ttl: 60_000 } })
+  @Throttle({ auth: { limit: 240, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
   @ApiCookieAuth('refresh-cookie')
@@ -204,7 +204,7 @@ export class AuthController {
   @Post('forgot-password')
   @Public()
   @SkipCsrf()
-  @Throttle({ auth: { limit: 5, ttl: 60_000 } })
+  @Throttle({ auth: { limit: 30, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
@@ -234,7 +234,7 @@ export class AuthController {
   @Post('reset-password')
   @Public()
   @SkipCsrf()
-  @Throttle({ auth: { limit: 5, ttl: 60_000 } })
+  @Throttle({ auth: { limit: 30, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
   @ApiOperation({

@@ -17,6 +17,7 @@ export const validationSchema = Joi.object({
   DATABASE_URL: Joi.string()
     .uri({ scheme: ['postgresql', 'postgres'] })
     .required(),
+  DB_POOL_MAX: Joi.number().integer().min(5).max(500).default(200),
   CORS_ORIGIN: Joi.string().default(
     'http://localhost:4200,https://proyecto-gt2.pradov.xyz',
   ),

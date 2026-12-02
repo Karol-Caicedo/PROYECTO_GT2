@@ -14,7 +14,15 @@ export class PrismaService
 {
   constructor(config: ConfigService) {
     const connectionString = config.getOrThrow<string>('database.url');
-    super({ adapter: new PrismaPg({ connectionString }) });
+    const max = config.get<number>('database.poolMax') ?? 200;
+    super({
+      adapter: new PrismaPg({
+        connectionString,
+        max,
+        idleTimeoutMillis: 30_000,
+        connectionTimeoutMillis: 10_000,
+      }),
+    });
   }
 
   async onModuleInit(): Promise<void> {
