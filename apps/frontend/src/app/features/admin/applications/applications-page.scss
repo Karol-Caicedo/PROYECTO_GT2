@@ -166,6 +166,16 @@
   color: var(--up-muted);
 }
 
+.admin-apps__auto-message {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--up-radius-sm);
+  background: var(--up-surface-subtle);
+  border-left: 3px solid var(--up-primary);
+  color: var(--up-text-soft);
+  font-size: 0.875rem;
+}
+
 .confirm-panel {
   background: var(--up-surface);
   border: 2px solid var(--up-primary);

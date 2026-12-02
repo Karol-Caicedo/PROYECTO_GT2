@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   ADMIN_APPLICATION_SORTS,
+  CRITERIA_IN_REVIEW_MESSAGE,
   CRITERIA_NOT_MET_MESSAGE,
   DEFAULT_STATUS_MESSAGES,
   type AdminApplicationSort,
@@ -106,7 +107,6 @@ export class AdminApplicationsPage implements OnInit {
   readonly busyId = signal<string | null>(null);
   readonly error = signal('');
   readonly success = signal('');
-  readonly reasonInput = signal('');
   readonly pendingAction = signal<
     | { app: ApplicationSummary; kind: 'in_review'; label: string }
     | { app: ApplicationSummary; kind: 'criteria'; met: boolean; label: string }
@@ -118,6 +118,20 @@ export class AdminApplicationsPage implements OnInit {
       }
     | null
   >(null);
+
+  readonly automaticMessage = computed<string | null>(() => {
+    const action = this.pendingAction();
+    if (!action) {
+      return null;
+    }
+    if (action.kind === 'in_review') {
+      return CRITERIA_IN_REVIEW_MESSAGE;
+    }
+    if (action.kind === 'criteria') {
+      return action.met ? null : CRITERIA_NOT_MET_MESSAGE;
+    }
+    return DEFAULT_STATUS_MESSAGES[action.status];
+  });
 
   readonly isRejectingAction = computed(() => {
     const action = this.pendingAction();
@@ -288,7 +302,6 @@ export class AdminApplicationsPage implements OnInit {
   }
 
   openInReviewConfirm(app: ApplicationSummary): void {
-    this.reasonInput.set('');
     this.pendingAction.set({
       app,
       kind: 'in_review',
@@ -297,7 +310,6 @@ export class AdminApplicationsPage implements OnInit {
   }
 
   openCriteriaConfirm(app: ApplicationSummary, met: boolean): void {
-    this.reasonInput.set(met ? '' : CRITERIA_NOT_MET_MESSAGE);
     this.pendingAction.set({
       app,
       kind: 'criteria',
@@ -309,7 +321,6 @@ export class AdminApplicationsPage implements OnInit {
   }
 
   openStatusConfirm(app: ApplicationSummary, status: ApplicationStatus): void {
-    this.reasonInput.set(DEFAULT_STATUS_MESSAGES[status]);
     const labelMap: Record<ApplicationStatus, string> = {
       APPROVED: `Aprobar la postulación de ${app.student.fullName}`,
       REJECTED: `Rechazar la postulación de ${app.student.fullName}`,
@@ -325,7 +336,6 @@ export class AdminApplicationsPage implements OnInit {
 
   cancelConfirm(): void {
     this.pendingAction.set(null);
-    this.reasonInput.set('');
   }
 
   confirmPendingAction(): void {
@@ -333,7 +343,7 @@ export class AdminApplicationsPage implements OnInit {
     if (!action) {
       return;
     }
-    const reason = this.reasonInput().trim() || undefined;
+    const reason = this.automaticMessage() ?? undefined;
     if (action.kind === 'in_review') {
       this.markInReview(action.app, reason);
     } else if (action.kind === 'criteria') {
@@ -358,7 +368,6 @@ export class AdminApplicationsPage implements OnInit {
         );
         this.busyId.set(null);
         this.pendingAction.set(null);
-        this.reasonInput.set('');
         this.success.set('Postulación marcada en revisión.');
       },
       error: (err: unknown) => {
@@ -384,7 +393,6 @@ export class AdminApplicationsPage implements OnInit {
         this.total.update((t) => Math.max(0, t - 1));
         this.busyId.set(null);
         this.pendingAction.set(null);
-        this.reasonInput.set('');
         this.success.set(
           met
             ? 'Postulante marcado como que cumple criterios.'
@@ -426,7 +434,6 @@ export class AdminApplicationsPage implements OnInit {
         }
         this.busyId.set(null);
         this.pendingAction.set(null);
-        this.reasonInput.set('');
         this.success.set(
           status === 'PENDING'
             ? 'Postulación actualizada como pendiente.'

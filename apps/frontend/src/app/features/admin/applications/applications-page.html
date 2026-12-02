@@ -104,18 +104,11 @@
     (confirm)="confirmPendingAction()"
     (closed)="cancelConfirm()"
   >
-    <div class="field">
-      <label for="decision-reason">
-        Motivo / observación (opcional salvo configuración obligatoria, máx. 500 caracteres)
-      </label>
-      <textarea
-        id="decision-reason"
-        rows="3"
-        maxlength="500"
-        [value]="reasonInput()"
-        (input)="reasonInput.set($any($event.target).value)"
-      ></textarea>
-    </div>
+    @if (automaticMessage(); as autoMsg) {
+      <p class="admin-apps__auto-message">
+        <strong>Mensaje automático:</strong> {{ autoMsg }}
+      </p>
+    }
   </up-confirm-modal>
 
   @if (loading()) {

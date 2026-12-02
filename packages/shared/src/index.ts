@@ -227,6 +227,9 @@ export const DISCARDED_BY_OTHER_SELECTION_MESSAGE =
 export const CRITERIA_NOT_MET_MESSAGE =
   'No fuiste seleccionad@ con respecto a los demás postulantes. Conservaremos tu hoja de vida para futuras vacantes.';
 
+export const CRITERIA_IN_REVIEW_MESSAGE =
+  'Los documentos adjuntos se encuentran en revisión.';
+
 export type AdminApplicationView =
   | 'UNREVIEWED'
   | 'MET'

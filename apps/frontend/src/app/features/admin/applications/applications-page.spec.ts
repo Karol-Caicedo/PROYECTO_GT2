@@ -453,21 +453,28 @@ describe('AdminApplicationsPage', () => {
     expect(component.applications()).toHaveLength(1);
     expect(component.total()).toBe(1);
 
+    component.openInReviewConfirm(metApp);
+    fixture.detectChanges();
+    expect(el.querySelector('textarea')).toBeNull();
+    expect(component.automaticMessage()).toBe(
+      'Los documentos adjuntos se encuentran en revisión.',
+    );
+
     component.openCriteriaConfirm(metApp, false);
-    expect(component.reasonInput()).toBe(
+    expect(component.automaticMessage()).toBe(
       'No fuiste seleccionad@ con respecto a los demás postulantes. Conservaremos tu hoja de vida para futuras vacantes.',
     );
     component.openCriteriaConfirm(metApp, true);
-    expect(component.reasonInput()).toBe('');
+    expect(component.automaticMessage()).toBeNull();
 
     component.openStatusConfirm(metApp, 'PENDING');
-    expect(component.reasonInput()).toBe(
+    expect(component.automaticMessage()).toBe(
       'Tu hoja de vida fue enviada a la empresa, esperamos pronta respuesta.',
     );
     component.openStatusConfirm(metApp, 'APPROVED');
-    expect(component.reasonInput()).toBe('Felicidades, fuiste contratad@.');
+    expect(component.automaticMessage()).toBe('Felicidades, fuiste contratad@.');
     component.openStatusConfirm(metApp, 'REJECTED');
-    expect(component.reasonInput()).toBe(
+    expect(component.automaticMessage()).toBe(
       'Fuiste rechaz@ por la empresa, sin embargo conservaremos tu hoja de vida para futuras vacantes.',
     );
     component.cancelConfirm();

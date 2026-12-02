@@ -3,6 +3,7 @@ import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
+  CRITERIA_IN_REVIEW_MESSAGE,
   CRITERIA_NOT_MET_MESSAGE,
   DEFAULT_STATUS_MESSAGES,
   DISCARDED_BY_OTHER_SELECTION_MESSAGE,
@@ -216,11 +217,11 @@ export class HistoryPage implements OnInit {
   }
 
   statusMessage(app: ApplicationSummary): string | null {
-    if (
-      app.criteriaStatus === 'UNREVIEWED' ||
-      app.criteriaStatus === 'IN_REVIEW'
-    ) {
+    if (app.criteriaStatus === 'UNREVIEWED') {
       return null;
+    }
+    if (app.criteriaStatus === 'IN_REVIEW') {
+      return CRITERIA_IN_REVIEW_MESSAGE;
     }
     if (app.criteriaStatus === 'NOT_MET') {
       return CRITERIA_NOT_MET_MESSAGE;

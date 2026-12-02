@@ -11,6 +11,7 @@ import { ScopeService } from '../common/auth/scope.service.js';
 import type { AppConfiguration } from '../config/configuration.js';
 import {
   ACTIVE_SELECTION_LOCK_MESSAGE,
+  CRITERIA_IN_REVIEW_MESSAGE,
   DISCARDED_BY_OTHER_SELECTION_MESSAGE,
   type AdminApplicationSort,
   type AdminApplicationView,
@@ -792,7 +793,8 @@ export class ApplicationsService {
     applicationId: string,
     reason?: string,
   ): Promise<ApplicationSummary> {
-    const cleanReason = reason && reason.length > 0 ? reason : null;
+    const cleanReason =
+      reason && reason.length > 0 ? reason : CRITERIA_IN_REVIEW_MESSAGE;
     const now = new Date();
 
     const updated = await this.prisma.$transaction(

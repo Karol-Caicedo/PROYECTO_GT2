@@ -207,9 +207,15 @@ describe('HistoryPage', () => {
 
     expect(component.semaphoreLabel(inReviewApp)).toBe('En revisión');
     expect(component.semaphoreKind(inReviewApp)).toBe('pending');
+    expect(component.statusMessage(inReviewApp)).toBe(
+      'Los documentos adjuntos se encuentran en revisión.',
+    );
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('En revisión');
     expect(text).toContain('Postulación en revisión');
+    expect(text).toContain(
+      'Los documentos adjuntos se encuentran en revisión.',
+    );
   });
 
   it('muestra Descartada y el mensaje automático cuando otra postulación del estudiante ya fue seleccionada', async () => {
