@@ -54,7 +54,7 @@ describe('UsersService', () => {
       careerId: '44444444-4444-4444-8444-444444444444',
       career: {
         id: '44444444-4444-4444-8444-444444444444',
-        name: 'Carrera de ejemplo A',
+        name: 'Ingeniería de Sistemas',
       },
     },
   };

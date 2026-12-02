@@ -10,7 +10,7 @@ import { VacanciesPage } from './vacancies-page';
 
 const CAREER_A: CareerSummary = {
   id: 'aaaa1111-1111-4111-8111-111111111111',
-  name: 'Carrera de ejemplo A',
+  name: 'Ingeniería de Sistemas',
 };
 
 const INITIAL_VACANCIES: VacancySummary[] = [
@@ -152,7 +152,7 @@ describe('VacanciesPage', () => {
 
     const component = fixture.componentInstance;
     expect(component.showCareerFilter()).toBe(false);
-    expect(component.viewingScopeText()).toBe('Estás viendo: Carrera de ejemplo A');
+    expect(component.viewingScopeText()).toBe('Estás viendo: Ingeniería de Sistemas');
 
     component.openCreate();
     expect(component.form.controls.careerId.disabled).toBe(true);
