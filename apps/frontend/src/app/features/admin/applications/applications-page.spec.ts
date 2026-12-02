@@ -480,7 +480,7 @@ describe('AdminApplicationsPage', () => {
     expect(component.total()).toBe(0);
   });
 
-  it('muestra documentos PDF, estado sin motivo y acciones Pendiente/Aprobar en vista REJECTED', async () => {
+  it('muestra documentos PDF y estado sin columna de acciones en vista REJECTED', async () => {
     const notMetApp: ApplicationSummary = {
       ...SAMPLE_APP,
       id: 'a-not-met',
@@ -523,9 +523,6 @@ describe('AdminApplicationsPage', () => {
         },
       ],
     };
-    const updateStatus = vi.fn((_id: string, status: string) =>
-      of({ ...notMetApp, criteriaStatus: 'MET', status }),
-    );
 
     await TestBed.configureTestingModule({
       imports: [AdminApplicationsPage],
@@ -549,7 +546,6 @@ describe('AdminApplicationsPage', () => {
                 total: 2,
               }),
             ),
-            updateStatus,
           },
         },
         {
@@ -562,7 +558,6 @@ describe('AdminApplicationsPage', () => {
 
     const fixture = TestBed.createComponent(AdminApplicationsPage);
     fixture.detectChanges();
-    const component = fixture.componentInstance;
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Documentos PDF');
@@ -573,14 +568,9 @@ describe('AdminApplicationsPage', () => {
     expect(el.textContent).toContain('Rechazado');
     expect(el.textContent).not.toContain('Promedio mínimo no alcanzado');
     expect(el.textContent).not.toContain('Cupo cubierto');
-    expect(el.textContent).toContain('Acciones');
-    expect(el.textContent).toContain('Pendiente');
-    expect(el.textContent).toContain('Aprobar');
-    expect(el.querySelectorAll('.admin-apps__actions')).toHaveLength(2);
-
-    component.changeStatus(notMetApp, 'PENDING');
-    expect(updateStatus).toHaveBeenCalledWith('a-not-met', 'PENDING', undefined);
-    expect(component.applications()).toHaveLength(1);
-    expect(component.total()).toBe(1);
+    expect(el.textContent).not.toContain('Acciones');
+    expect(el.textContent).not.toContain('Pendiente');
+    expect(el.textContent).not.toContain('Aprobar');
+    expect(el.querySelectorAll('.admin-apps__actions')).toHaveLength(0);
   });
 });
