@@ -263,6 +263,21 @@ describe('ApplicationsService (M4 motivo)', () => {
                 { status: ApplicationStatus.REJECTED },
               ],
             }),
+            expect.objectContaining({
+              student: {
+                applications: {
+                  none: {
+                    criteriaStatus: CriteriaStatus.MET,
+                    status: {
+                      in: [
+                        ApplicationStatus.PENDING,
+                        ApplicationStatus.APPROVED,
+                      ],
+                    },
+                  },
+                },
+              },
+            }),
           ]),
         }),
         orderBy: [{ updatedAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],

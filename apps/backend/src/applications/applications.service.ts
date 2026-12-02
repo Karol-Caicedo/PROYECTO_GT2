@@ -691,12 +691,26 @@ export class ApplicationsService {
       where.criteriaStatus = CriteriaStatus.MET;
       where.status = ApplicationStatus.PENDING;
     } else if (view === 'REJECTED') {
-      andConditions.push({
-        OR: [
-          { criteriaStatus: CriteriaStatus.NOT_MET },
-          { status: ApplicationStatus.REJECTED },
-        ],
-      });
+      andConditions.push(
+        {
+          OR: [
+            { criteriaStatus: CriteriaStatus.NOT_MET },
+            { status: ApplicationStatus.REJECTED },
+          ],
+        },
+        {
+          student: {
+            applications: {
+              none: {
+                criteriaStatus: CriteriaStatus.MET,
+                status: {
+                  in: [ApplicationStatus.PENDING, ApplicationStatus.APPROVED],
+                },
+              },
+            },
+          },
+        },
+      );
     } else {
       where.criteriaStatus = CriteriaStatus.MET;
       where.status = ApplicationStatus.APPROVED;
