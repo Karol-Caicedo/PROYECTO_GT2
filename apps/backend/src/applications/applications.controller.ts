@@ -223,7 +223,7 @@ export class ApplicationsController {
   @ApiOperation({
     summary: 'Listar postulaciones para el administrador',
     description:
-      'Filtra por vista (UNREVIEWED, MET, APPROVED) y opcionalmente por carrera. En UNREVIEWED ordena por orden de postulación por defecto y admite ordenar por promedio ascendente/descendente.',
+      'Filtra por vista (UNREVIEWED, MET, APPROVED, REJECTED) y opcionalmente por carrera o vacante. En UNREVIEWED ordena por orden de postulación por defecto y admite ordenar por promedio ascendente/descendente.',
   })
   @ApiResponse({
     status: 200,

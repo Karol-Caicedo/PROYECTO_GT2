@@ -137,7 +137,11 @@
             <th class="up-table__num">Promedio</th>
             @if (view !== 'APPROVED') {
               <th>Documentos PDF</th>
+            }
+            @if (view === 'UNREVIEWED' || view === 'MET') {
               <th>Acciones</th>
+            } @else if (view === 'REJECTED') {
+              <th>Estado / Motivo</th>
             }
           </tr>
         </thead>
@@ -174,7 +178,7 @@
                   </div>
                 </td>
               }
-              @if (view !== 'APPROVED') {
+              @if (view === 'UNREVIEWED' || view === 'MET') {
                 <td class="admin-apps__actions">
                   <div class="admin-apps__actions-group">
                     @if (view === 'UNREVIEWED') {
@@ -241,6 +245,16 @@
                       </div>
                     }
                   </div>
+                </td>
+              } @else if (view === 'REJECTED') {
+                <td class="admin-apps__outcome">
+                  <up-status-badge
+                    tone="rejected"
+                    [label]="rejectedOutcomeLabel(app)"
+                  />
+                  @if (rejectedReason(app); as reason) {
+                    <p class="admin-apps__reason">{{ reason }}</p>
+                  }
                 </td>
               }
             </tr>

@@ -23,6 +23,7 @@ const ADMIN_NAV: readonly NavItem[] = [
     route: '/admin/postulantes-cumplen',
   },
   { label: 'POSTULANTES APROBADOS', route: '/admin/aprobados' },
+  { label: 'POSTULANTES RECHAZADOS', route: '/admin/rechazados' },
   { label: 'USUARIOS', route: '/admin/usuarios' },
 ];
 

@@ -108,6 +108,17 @@
   flex-wrap: wrap;
 }
 
+.admin-apps__outcome {
+  vertical-align: middle;
+}
+
+.admin-apps__reason {
+  margin: 0.35rem 0 0;
+  color: var(--up-muted);
+  font-size: 0.75rem;
+  max-width: 18rem;
+}
+
 .btn {
   border: none;
   border-radius: var(--up-radius-sm);

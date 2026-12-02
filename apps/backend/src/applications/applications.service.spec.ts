@@ -232,6 +232,23 @@ describe('ApplicationsService (M4 motivo)', () => {
         orderBy: [{ average: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
       }),
     );
+
+    await service.findForAdmin(SUPER_ADMIN, 'REJECTED', { q: 'Ana' });
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: expect.arrayContaining([
+            expect.objectContaining({
+              OR: [
+                { criteriaStatus: CriteriaStatus.NOT_MET },
+                { status: ApplicationStatus.REJECTED },
+              ],
+            }),
+          ]),
+        }),
+        orderBy: [{ average: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+      }),
+    );
   });
 
   it('marca IN_REVIEW sin enviar correo y permite luego evaluar criterios', async () => {

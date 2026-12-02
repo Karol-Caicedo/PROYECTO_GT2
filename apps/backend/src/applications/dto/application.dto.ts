@@ -43,6 +43,7 @@ const ADMIN_VIEWS: readonly AdminApplicationView[] = [
   'UNREVIEWED',
   'MET',
   'APPROVED',
+  'REJECTED',
 ];
 
 export class CreateApplicationDto {

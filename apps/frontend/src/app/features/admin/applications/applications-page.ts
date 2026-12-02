@@ -30,6 +30,7 @@ import {
   UpEmptyState,
   UpErrorState,
   UpSkeleton,
+  UpStatusBadge,
 } from '../../../shared/ui';
 
 @Component({
@@ -40,6 +41,7 @@ import {
     UpEmptyState,
     UpErrorState,
     UpSkeleton,
+    UpStatusBadge,
   ],
   templateUrl: './applications-page.html',
   styleUrl: './applications-page.scss',
@@ -449,6 +451,24 @@ export class AdminApplicationsPage implements OnInit {
 
   documentUrl(documentId: string, download = false): string {
     return this.vacanciesApi?.getDocumentUrl(documentId, download) ?? '';
+  }
+
+  rejectedOutcomeLabel(app: ApplicationSummary): string {
+    return app.criteriaStatus === 'NOT_MET'
+      ? 'No cumple criterios'
+      : 'Rechazado';
+  }
+
+  rejectedReason(app: ApplicationSummary): string | null {
+    const matching = [...app.events]
+      .reverse()
+      .find(
+        (ev) =>
+          (ev.eventType === 'CRITERIA_NOT_MET' ||
+            (ev.eventType === 'STATUS_CHANGED' && ev.toStatus === 'REJECTED')) &&
+          Boolean(ev.reason?.trim()),
+      );
+    return matching?.reason?.trim() ?? null;
   }
 
   exportReport(format: 'csv' | 'xlsx'): void {

@@ -140,6 +140,18 @@ export const routes: Routes = [
         title: 'Postulantes aprobados | Sistema de Gestión de Pasantías',
       },
       {
+        path: 'rechazados',
+        loadComponent: () =>
+          import('./features/admin/applications/applications-page').then(
+            (module) => module.AdminApplicationsPage,
+          ),
+        data: {
+          view: 'REJECTED',
+          title: 'POSTULANTES RECHAZADOS',
+        },
+        title: 'Postulantes rechazados | Sistema de Gestión de Pasantías',
+      },
+      {
         path: 'usuarios',
         loadComponent: () =>
           import('./features/admin/users/users-page').then(

@@ -467,4 +467,94 @@ describe('AdminApplicationsPage', () => {
     expect(component.applications()).toHaveLength(0);
     expect(component.total()).toBe(0);
   });
+
+  it('muestra documentos PDF, estado y motivo en vista REJECTED sin columna de acciones', async () => {
+    const notMetApp: ApplicationSummary = {
+      ...SAMPLE_APP,
+      id: 'a-not-met',
+      criteriaStatus: 'NOT_MET',
+      status: 'PENDING',
+      documents: [
+        {
+          id: 'd1',
+          type: 'RESUME',
+          fileName: 'cv.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 1200,
+          createdAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+      events: [
+        {
+          id: 'e1',
+          eventType: 'CRITERIA_NOT_MET',
+          fromStatus: 'UNREVIEWED',
+          toStatus: 'NOT_MET',
+          reason: 'Promedio mínimo no alcanzado',
+          createdAt: '2026-12-01T11:00:00.000Z',
+        },
+      ],
+    };
+    const rejectedApp: ApplicationSummary = {
+      ...SAMPLE_APP,
+      id: 'a-rejected',
+      criteriaStatus: 'MET',
+      status: 'REJECTED',
+      events: [
+        {
+          id: 'e2',
+          eventType: 'STATUS_CHANGED',
+          fromStatus: 'PENDING',
+          toStatus: 'REJECTED',
+          reason: 'Cupo cubierto',
+          createdAt: '2026-12-01T12:00:00.000Z',
+        },
+      ],
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [AdminApplicationsPage],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              data: { view: 'REJECTED', title: 'POSTULANTES RECHAZADOS' },
+            },
+          },
+        },
+        {
+          provide: ApplicationsApiService,
+          useValue: {
+            listForAdmin: vi.fn(() =>
+              of({
+                items: [notMetApp, rejectedApp],
+                page: 1,
+                pageSize: 20,
+                total: 2,
+              }),
+            ),
+          },
+        },
+        {
+          provide: UsersApiService,
+          useValue: { listCareers: vi.fn(() => of([])) },
+        },
+        MOCK_VACANCIES_API,
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AdminApplicationsPage);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Documentos PDF');
+    expect(el.textContent).toContain('CV:');
+    expect(el.textContent).toContain('No cumple criterios');
+    expect(el.textContent).toContain('Promedio mínimo no alcanzado');
+    expect(el.textContent).toContain('Rechazado');
+    expect(el.textContent).toContain('Cupo cubierto');
+    expect(el.textContent).not.toContain('Acciones');
+    expect(el.querySelectorAll('.admin-apps__actions')).toHaveLength(0);
+  });
 });

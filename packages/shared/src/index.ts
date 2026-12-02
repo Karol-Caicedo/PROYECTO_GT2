@@ -211,7 +211,11 @@ export interface DocumentSummary {
 export const ACTIVE_SELECTION_LOCK_MESSAGE =
   'Has sido seleccionado por una empresa para realizar una pasantía. Por esta razón, no puedes postularte a otras vacantes mientras tu selección se encuentre vigente';
 
-export type AdminApplicationView = 'UNREVIEWED' | 'MET' | 'APPROVED';
+export type AdminApplicationView =
+  | 'UNREVIEWED'
+  | 'MET'
+  | 'APPROVED'
+  | 'REJECTED';
 
 export const ADMIN_APPLICATION_SORTS = [
   'created_asc',

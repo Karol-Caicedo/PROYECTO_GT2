@@ -177,6 +177,7 @@ export class ApplicationsExportService {
       options.careerId,
     );
     const where: Prisma.ApplicationWhereInput = { ...scopeWhere };
+    const andConditions: Prisma.ApplicationWhereInput[] = [];
 
     if (options.vacancyId) {
       where.vacancyId = options.vacancyId;
@@ -190,15 +191,28 @@ export class ApplicationsExportService {
       where.criteriaStatus = CriteriaStatus.MET;
     } else if (options.view === 'APPROVED') {
       where.status = ApplicationStatus.APPROVED;
+    } else if (options.view === 'REJECTED') {
+      andConditions.push({
+        OR: [
+          { criteriaStatus: CriteriaStatus.NOT_MET },
+          { status: ApplicationStatus.REJECTED },
+        ],
+      });
     }
 
     if (options.q) {
-      where.OR = [
-        { student: { user: { fullName: { contains: options.q, mode: 'insensitive' } } } },
-        { student: { user: { code: { contains: options.q, mode: 'insensitive' } } } },
-        { student: { user: { email: { contains: options.q, mode: 'insensitive' } } } },
-        { vacancy: { companyName: { contains: options.q, mode: 'insensitive' } } },
-      ];
+      andConditions.push({
+        OR: [
+          { student: { user: { fullName: { contains: options.q, mode: 'insensitive' } } } },
+          { student: { user: { code: { contains: options.q, mode: 'insensitive' } } } },
+          { student: { user: { email: { contains: options.q, mode: 'insensitive' } } } },
+          { vacancy: { companyName: { contains: options.q, mode: 'insensitive' } } },
+        ],
+      });
+    }
+
+    if (andConditions.length > 0) {
+      where.AND = andConditions;
     }
 
     const orderBy: Prisma.ApplicationOrderByWithRelationInput[] =
