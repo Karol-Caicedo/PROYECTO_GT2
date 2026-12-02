@@ -163,13 +163,7 @@ export class ApplicationsController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: [
-        'vacancyId',
-        'average',
-        'extendedTranscript',
-        'currentSchedule',
-        'resume',
-      ],
+      required: ['vacancyId'],
       properties: {
         vacancyId: { type: 'string', format: 'uuid' },
         average: { type: 'number', example: 16.5 },
@@ -182,7 +176,7 @@ export class ApplicationsController {
   @ApiOperation({
     summary: 'Enviar postulación a una vacante',
     description:
-      'Registra una postulación con promedio y 3 PDFs (certificado de notas extendido, horario actual, hoja de vida).',
+      'Registra una postulación con promedio y 3 PDFs (certificado de notas extendido, horario actual, hoja de vida), o reutiliza automáticamente los de la postulación anterior del estudiante.',
   })
   @ApiResponse({
     status: 201,

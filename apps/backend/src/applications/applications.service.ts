@@ -147,6 +147,20 @@ export class ApplicationsService {
     @Optional() private readonly realtime?: RealtimeService,
   ) {}
 
+  private async readStoredPdfBuffer(
+    storageKey: string,
+    fileName: string,
+  ): Promise<Buffer> {
+    try {
+      return await this.storage.readPdf(storageKey);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return this.storage.createFallbackPdf(fileName);
+      }
+      throw error;
+    }
+  }
+
   async getAvailableVacancies(
     userId: string,
   ): Promise<AvailableVacanciesResponse> {
@@ -159,10 +173,30 @@ export class ApplicationsService {
       throw new NotFoundException('Perfil de estudiante no encontrado.');
     }
 
-    const activeSelection = await this.prisma.application.findFirst({
-      where: { studentId: student.id, status: ApplicationStatus.APPROVED },
-      select: { id: true },
-    });
+    const [activeSelection, latestApplication] = await Promise.all([
+      this.prisma.application.findFirst({
+        where: { studentId: student.id, status: ApplicationStatus.APPROVED },
+        select: { id: true },
+      }),
+      this.prisma.application.findFirst({
+        where: { studentId: student.id },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: {
+          average: true,
+          documents: {
+            orderBy: { createdAt: 'asc' },
+            select: {
+              id: true,
+              type: true,
+              fileName: true,
+              mimeType: true,
+              sizeBytes: true,
+              createdAt: true,
+            },
+          },
+        },
+      }),
+    ]);
 
     const now = new Date();
     const vacancies = await this.prisma.vacancy.findMany({
@@ -207,12 +241,39 @@ export class ApplicationsService {
       };
     });
 
+    const hasAllThreeDocs = Boolean(
+      latestApplication &&
+        latestApplication.documents.some(
+          (doc) => doc.type === DocumentType.EXTENDED_TRANSCRIPT,
+        ) &&
+        latestApplication.documents.some(
+          (doc) => doc.type === DocumentType.CURRENT_SCHEDULE,
+        ) &&
+        latestApplication.documents.some(
+          (doc) => doc.type === DocumentType.RESUME,
+        ),
+    );
+
     return {
       hasActiveSelection: Boolean(activeSelection),
       selectionLockMessage: activeSelection
         ? ACTIVE_SELECTION_LOCK_MESSAGE
         : null,
       vacancies: mappedVacancies,
+      previousSubmission:
+        hasAllThreeDocs && latestApplication
+          ? {
+              average: latestApplication.average,
+              documents: latestApplication.documents.map((doc) => ({
+                id: doc.id,
+                type: doc.type,
+                fileName: doc.fileName,
+                mimeType: doc.mimeType,
+                sizeBytes: doc.sizeBytes,
+                createdAt: doc.createdAt.toISOString(),
+              })),
+            }
+          : null,
     };
   }
 
@@ -230,15 +291,52 @@ export class ApplicationsService {
       throw new NotFoundException('Perfil de estudiante no encontrado.');
     }
 
+    const previousApplication = await this.prisma.application.findFirst({
+      where: { studentId: student.id },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: {
+        average: true,
+        documents: {
+          select: {
+            type: true,
+            fileName: true,
+            storageKey: true,
+          },
+        },
+      },
+    });
+
+    const prevTranscript = previousApplication?.documents.find(
+      (doc) => doc.type === DocumentType.EXTENDED_TRANSCRIPT,
+    );
+    const prevSchedule = previousApplication?.documents.find(
+      (doc) => doc.type === DocumentType.CURRENT_SCHEDULE,
+    );
+    const prevResume = previousApplication?.documents.find(
+      (doc) => doc.type === DocumentType.RESUME,
+    );
+    const canReusePrevious = Boolean(
+      previousApplication && prevTranscript && prevSchedule && prevResume,
+    );
+
     const transcript = files.extendedTranscript?.[0];
     const schedule = files.currentSchedule?.[0];
     const resume = files.resume?.[0];
 
-    if (!transcript || !schedule || !resume) {
-      throw new BadRequestException(
-        'Debes adjuntar los 3 documentos en PDF: certificado de notas extendido, horario actual y hoja de vida.',
-      );
+    if (!canReusePrevious) {
+      if (dto.average === undefined || Number.isNaN(dto.average)) {
+        throw new BadRequestException('El promedio debe ser un número válido.');
+      }
+      if (!transcript || !schedule || !resume) {
+        throw new BadRequestException(
+          'Debes adjuntar los 3 documentos en PDF: certificado de notas extendido, horario actual y hoja de vida.',
+        );
+      }
     }
+
+    const effectiveAverage = canReusePrevious
+      ? previousApplication!.average
+      : dto.average!;
 
     const activeSelection = await this.prisma.application.findFirst({
       where: { studentId: student.id, status: ApplicationStatus.APPROVED },
@@ -302,18 +400,47 @@ export class ApplicationsService {
       );
     }
 
+    const transcriptBuffer = canReusePrevious
+      ? await this.readStoredPdfBuffer(
+          prevTranscript!.storageKey,
+          prevTranscript!.fileName,
+        )
+      : transcript!.buffer;
+    const scheduleBuffer = canReusePrevious
+      ? await this.readStoredPdfBuffer(
+          prevSchedule!.storageKey,
+          prevSchedule!.fileName,
+        )
+      : schedule!.buffer;
+    const resumeBuffer = canReusePrevious
+      ? await this.readStoredPdfBuffer(
+          prevResume!.storageKey,
+          prevResume!.fileName,
+        )
+      : resume!.buffer;
+
+    const transcriptFileName = canReusePrevious
+      ? prevTranscript!.fileName
+      : transcript!.originalname || 'certificado-notas.pdf';
+    const scheduleFileName = canReusePrevious
+      ? prevSchedule!.fileName
+      : schedule!.originalname || 'horario-actual.pdf';
+    const resumeFileName = canReusePrevious
+      ? prevResume!.fileName
+      : resume!.originalname || 'hoja-de-vida.pdf';
+
     const savedTranscript = await this.storage.savePdf(
-      transcript.buffer,
+      transcriptBuffer,
       'notas',
       'certificado de notas extendido',
     );
     const savedSchedule = await this.storage.savePdf(
-      schedule.buffer,
+      scheduleBuffer,
       'horario',
       'horario actual',
     );
     const savedResume = await this.storage.savePdf(
-      resume.buffer,
+      resumeBuffer,
       'cv',
       'hoja de vida',
     );
@@ -387,7 +514,7 @@ export class ApplicationsService {
             data: {
               studentId: student.id,
               vacancyId: dto.vacancyId,
-              average: dto.average,
+              average: effectiveAverage,
               criteriaStatus: CriteriaStatus.UNREVIEWED,
               status: ApplicationStatus.PENDING,
             },
@@ -399,7 +526,7 @@ export class ApplicationsService {
                 applicationId: app.id,
                 studentId: student.id,
                 type: DocumentType.EXTENDED_TRANSCRIPT,
-                fileName: transcript.originalname || 'certificado-notas.pdf',
+                fileName: transcriptFileName,
                 mimeType: 'application/pdf',
                 sizeBytes: savedTranscript.sizeBytes,
                 storageKey: savedTranscript.storageKey,
@@ -409,7 +536,7 @@ export class ApplicationsService {
                 applicationId: app.id,
                 studentId: student.id,
                 type: DocumentType.CURRENT_SCHEDULE,
-                fileName: schedule.originalname || 'horario-actual.pdf',
+                fileName: scheduleFileName,
                 mimeType: 'application/pdf',
                 sizeBytes: savedSchedule.sizeBytes,
                 storageKey: savedSchedule.storageKey,
@@ -419,7 +546,7 @@ export class ApplicationsService {
                 applicationId: app.id,
                 studentId: student.id,
                 type: DocumentType.RESUME,
-                fileName: resume.originalname || 'hoja-de-vida.pdf',
+                fileName: resumeFileName,
                 mimeType: 'application/pdf',
                 sizeBytes: savedResume.sizeBytes,
                 storageKey: savedResume.storageKey,

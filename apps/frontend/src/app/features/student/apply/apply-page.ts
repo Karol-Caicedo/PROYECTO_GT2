@@ -2,7 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import type { VacancySummary } from '@up/shared';
+import type {
+  DocumentType,
+  PreviousSubmissionSummary,
+  VacancySummary,
+} from '@up/shared';
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
 import {
@@ -46,6 +50,7 @@ export class ApplyPage implements OnInit {
   }
 
   readonly vacancies = signal<VacancySummary[]>([]);
+  readonly previousSubmission = signal<PreviousSubmissionSummary | null>(null);
   readonly hasActiveSelection = signal(false);
   readonly selectionLockMessage = signal<string | null>(null);
   readonly selectedVacancy = signal<VacancySummary | null>(null);
@@ -109,6 +114,7 @@ export class ApplyPage implements OnInit {
         this.hasActiveSelection.set(res.hasActiveSelection);
         this.selectionLockMessage.set(res.selectionLockMessage);
         this.vacancies.set(res.vacancies);
+        this.previousSubmission.set(res.previousSubmission ?? null);
         this.loading.set(false);
       },
       error: () => {
@@ -208,13 +214,62 @@ export class ApplyPage implements OnInit {
     }
   }
 
+  documentLabel(type: DocumentType): string {
+    switch (type) {
+      case 'EXTENDED_TRANSCRIPT':
+        return 'Certificado de notas extendido';
+      case 'CURRENT_SCHEDULE':
+        return 'Horario actual';
+      case 'RESUME':
+        return 'Hoja de vida';
+    }
+  }
+
   onSubmit(): void {
     const vacancy = this.selectedVacancy();
+    if (!vacancy) {
+      return;
+    }
+
+    const previous = this.previousSubmission();
+    if (previous) {
+      this.submitting.set(true);
+      this.error.set('');
+      this.success.set('');
+
+      this.applicationsApi.submitApplication(vacancy.id).subscribe({
+        next: (created) => {
+          this.submitting.set(false);
+          this.selectedVacancy.set(null);
+          this.vacancies.update((list) =>
+            list.filter((v) => v.id !== vacancy.id),
+          );
+          if (created?.documents?.length >= 3) {
+            this.previousSubmission.set({
+              average: created.average,
+              documents: created.documents,
+            });
+          }
+          this.success.set('Postulación enviada correctamente.');
+        },
+        error: (err: unknown) => {
+          this.submitting.set(false);
+          const msg =
+            err instanceof HttpErrorResponse
+              ? ((err.error as { message?: string } | null)?.message ??
+                'No se pudo enviar la postulación.')
+              : 'No se pudo enviar la postulación.';
+          this.error.set(msg);
+        },
+      });
+      return;
+    }
+
     const transcript = this.extendedTranscript();
     const schedule = this.currentSchedule();
     const cv = this.resume();
 
-    if (!vacancy || this.form.invalid || !transcript || !schedule || !cv) {
+    if (this.form.invalid || !transcript || !schedule || !cv) {
       this.form.markAllAsTouched();
       if (!transcript || !schedule || !cv) {
         this.error.set(
@@ -237,15 +292,19 @@ export class ApplyPage implements OnInit {
         resume: cv,
       })
       .subscribe({
-        next: () => {
+        next: (created) => {
           this.submitting.set(false);
           this.selectedVacancy.set(null);
           this.vacancies.update((list) =>
             list.filter((v) => v.id !== vacancy.id),
           );
-          this.success.set(
-            'Postulación enviada correctamente. Su estado inicial es Pendiente.',
-          );
+          if (created?.documents?.length >= 3) {
+            this.previousSubmission.set({
+              average: created.average,
+              documents: created.documents,
+            });
+          }
+          this.success.set('Postulación enviada correctamente.');
         },
         error: (err: unknown) => {
           this.submitting.set(false);

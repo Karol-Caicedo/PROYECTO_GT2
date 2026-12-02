@@ -283,10 +283,16 @@ export interface ApplicationSummary {
   events: ApplicationEventSummary[];
 }
 
+export interface PreviousSubmissionSummary {
+  average: number;
+  documents: DocumentSummary[];
+}
+
 export interface AvailableVacanciesResponse {
   hasActiveSelection: boolean;
   selectionLockMessage: string | null;
   vacancies: VacancySummary[];
+  previousSubmission?: PreviousSubmissionSummary | null;
 }
 
 export interface ReviewCriteriaRequest {

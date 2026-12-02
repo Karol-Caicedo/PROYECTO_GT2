@@ -57,15 +57,19 @@ export class ApplicationsApiService {
 
   submitApplication(
     vacancyId: string,
-    average: number,
-    files: SubmitApplicationFiles,
+    average?: number,
+    files?: SubmitApplicationFiles,
   ): Observable<ApplicationSummary> {
     const formData = new FormData();
     formData.append('vacancyId', vacancyId);
-    formData.append('average', String(average));
-    formData.append('extendedTranscript', files.extendedTranscript);
-    formData.append('currentSchedule', files.currentSchedule);
-    formData.append('resume', files.resume);
+    if (average !== undefined) {
+      formData.append('average', String(average));
+    }
+    if (files) {
+      formData.append('extendedTranscript', files.extendedTranscript);
+      formData.append('currentSchedule', files.currentSchedule);
+      formData.append('resume', files.resume);
+    }
 
     return this.http.post<ApplicationSummary>(
       `${this.baseUrl}/applications`,

@@ -17,6 +17,7 @@ import {
   type DocumentSummary,
   type DocumentType,
   type PaginatedResponse,
+  type PreviousSubmissionSummary,
   type ReviewCriteriaRequest,
   type UpdateApplicationStatusRequest,
 } from '@up/shared';
@@ -51,14 +52,18 @@ export class CreateApplicationDto {
   @IsUUID('4', { message: 'La vacante seleccionada no es válida.' })
   vacancyId!: string;
 
-  @ApiProperty({ type: Number, example: 57.56, minimum: 0, maximum: 100 })
-  @Transform(({ value }) =>
-    typeof value === 'string'
+  @ApiPropertyOptional({ type: Number, example: 57.56, minimum: 0, maximum: 100 })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') {
+      return undefined;
+    }
+    return typeof value === 'string'
       ? Number(value.replace(',', '.'))
       : typeof value === 'number'
         ? value
-        : Number(value),
-  )
+        : Number(value);
+  })
   @Type(() => Number)
   @IsNumber(
     { maxDecimalPlaces: 2 },
@@ -66,7 +71,7 @@ export class CreateApplicationDto {
   )
   @Min(0, { message: 'El promedio no puede ser menor a 0.' })
   @Max(100, { message: 'El promedio no puede ser mayor a 100.' })
-  average!: number;
+  average?: number;
 }
 
 export class ListApplicationsQueryDto extends PaginationQueryDto {
@@ -320,6 +325,14 @@ export class ApplicationSummaryDto implements ApplicationSummary {
   events!: ApplicationEventSummaryDto[];
 }
 
+export class PreviousSubmissionSummaryDto implements PreviousSubmissionSummary {
+  @ApiProperty({ type: Number, example: 57.56 })
+  average!: number;
+
+  @ApiProperty({ type: [DocumentSummaryDto] })
+  documents!: DocumentSummaryDto[];
+}
+
 export class AvailableVacanciesResponseDto implements AvailableVacanciesResponse {
   @ApiProperty({ type: Boolean, example: false })
   hasActiveSelection!: boolean;
@@ -329,6 +342,9 @@ export class AvailableVacanciesResponseDto implements AvailableVacanciesResponse
 
   @ApiProperty({ type: [VacancySummaryDto] })
   vacancies!: VacancySummaryDto[];
+
+  @ApiPropertyOptional({ type: PreviousSubmissionSummaryDto, nullable: true })
+  previousSubmission?: PreviousSubmissionSummaryDto | null;
 }
 
 export class PaginatedApplicationsDto

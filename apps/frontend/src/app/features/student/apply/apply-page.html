@@ -35,113 +35,142 @@
         </button>
       </div>
 
-      <div class="field">
-        <label for="app-average">Promedio ponderado (0 a 100)</label>
-        <input
-          id="app-average"
-          type="text"
-          inputmode="decimal"
-          formControlName="average"
-          placeholder="Ej: 57,56"
-          [attr.aria-invalid]="form.controls.average.touched && form.controls.average.invalid"
-          [attr.aria-describedby]="
-            form.controls.average.touched && form.controls.average.invalid
-              ? 'app-average-error'
-              : null
-          "
-        />
-        @if (form.controls.average.touched && form.controls.average.invalid) {
-          <span id="app-average-error" class="field__error">
-            Ingresa un promedio válido (0 a 100).
-          </span>
-        }
-      </div>
-
-      <div class="apply__uploads">
-        <div
-          class="apply__dropzone"
-          [class.apply__dropzone--over]="dragOverField() === 'extendedTranscript'"
-          (dragover)="onDragOver('extendedTranscript', $event)"
-          (dragleave)="onDragLeave()"
-          (drop)="onDrop('extendedTranscript', $event)"
-        >
-          <label for="app-transcript" class="apply__drop-label">
-            <up-icon name="upload" [size]="18" />
-            <span>Certificado de notas extendido (PDF, máx. 10 MB)</span>
-          </label>
-          <input
-            id="app-transcript"
-            type="file"
-            accept="application/pdf,.pdf"
-            (change)="onFileSelected('extendedTranscript', $event)"
-          />
-          @if (extendedTranscript(); as f) {
-            <p class="apply__file-info">
-              <up-icon name="file-pdf" [size]="15" />
-              <span>{{ f.name }} ({{ formatFileSize(f.size) }})</span>
+      @if (previousSubmission(); as previous) {
+        <div class="apply__reused" role="status">
+          <p class="apply__reused-notice">
+            <up-icon name="info" [size]="17" />
+            <span>
+              Ya cuentas con información registrada de tu postulación anterior. Se
+              enviará automáticamente con los mismos datos y documentos.
+            </span>
+          </p>
+          <div class="apply__reused-summary">
+            <p class="apply__reused-avg">
+              <span>Promedio ponderado registrado:</span>
+              <strong>{{ previous.average }}</strong>
             </p>
-          }
-          @if (fileErrors().extendedTranscript; as err) {
-            <p class="field__error" role="alert">{{ err }}</p>
+            <ul class="apply__reused-docs">
+              @for (doc of previous.documents; track doc.id) {
+                <li>
+                  <up-icon name="file-pdf" [size]="15" />
+                  <span>
+                    <strong>{{ documentLabel(doc.type) }}:</strong>
+                    {{ doc.fileName }} ({{ formatFileSize(doc.sizeBytes) }})
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      } @else {
+        <div class="field">
+          <label for="app-average">Promedio ponderado (0 a 100)</label>
+          <input
+            id="app-average"
+            type="text"
+            inputmode="decimal"
+            formControlName="average"
+            placeholder="Ej: 57,56"
+            [attr.aria-invalid]="form.controls.average.touched && form.controls.average.invalid"
+            [attr.aria-describedby]="
+              form.controls.average.touched && form.controls.average.invalid
+                ? 'app-average-error'
+                : null
+            "
+          />
+          @if (form.controls.average.touched && form.controls.average.invalid) {
+            <span id="app-average-error" class="field__error">
+              Ingresa un promedio válido (0 a 100).
+            </span>
           }
         </div>
 
-        <div
-          class="apply__dropzone"
-          [class.apply__dropzone--over]="dragOverField() === 'currentSchedule'"
-          (dragover)="onDragOver('currentSchedule', $event)"
-          (dragleave)="onDragLeave()"
-          (drop)="onDrop('currentSchedule', $event)"
-        >
-          <label for="app-schedule" class="apply__drop-label">
-            <up-icon name="upload" [size]="18" />
-            <span>Horario actual (PDF, máx. 10 MB)</span>
-          </label>
-          <input
-            id="app-schedule"
-            type="file"
-            accept="application/pdf,.pdf"
-            (change)="onFileSelected('currentSchedule', $event)"
-          />
-          @if (currentSchedule(); as f) {
-            <p class="apply__file-info">
-              <up-icon name="file-pdf" [size]="15" />
-              <span>{{ f.name }} ({{ formatFileSize(f.size) }})</span>
-            </p>
-          }
-          @if (fileErrors().currentSchedule; as err) {
-            <p class="field__error" role="alert">{{ err }}</p>
-          }
-        </div>
+        <div class="apply__uploads">
+          <div
+            class="apply__dropzone"
+            [class.apply__dropzone--over]="dragOverField() === 'extendedTranscript'"
+            (dragover)="onDragOver('extendedTranscript', $event)"
+            (dragleave)="onDragLeave()"
+            (drop)="onDrop('extendedTranscript', $event)"
+          >
+            <label for="app-transcript" class="apply__drop-label">
+              <up-icon name="upload" [size]="18" />
+              <span>Certificado de notas extendido (PDF, máx. 10 MB)</span>
+            </label>
+            <input
+              id="app-transcript"
+              type="file"
+              accept="application/pdf,.pdf"
+              (change)="onFileSelected('extendedTranscript', $event)"
+            />
+            @if (extendedTranscript(); as f) {
+              <p class="apply__file-info">
+                <up-icon name="file-pdf" [size]="15" />
+                <span>{{ f.name }} ({{ formatFileSize(f.size) }})</span>
+              </p>
+            }
+            @if (fileErrors().extendedTranscript; as err) {
+              <p class="field__error" role="alert">{{ err }}</p>
+            }
+          </div>
 
-        <div
-          class="apply__dropzone"
-          [class.apply__dropzone--over]="dragOverField() === 'resume'"
-          (dragover)="onDragOver('resume', $event)"
-          (dragleave)="onDragLeave()"
-          (drop)="onDrop('resume', $event)"
-        >
-          <label for="app-resume" class="apply__drop-label">
-            <up-icon name="upload" [size]="18" />
-            <span>Hoja de vida (PDF, máx. 10 MB)</span>
-          </label>
-          <input
-            id="app-resume"
-            type="file"
-            accept="application/pdf,.pdf"
-            (change)="onFileSelected('resume', $event)"
-          />
-          @if (resume(); as f) {
-            <p class="apply__file-info">
-              <up-icon name="file-pdf" [size]="15" />
-              <span>{{ f.name }} ({{ formatFileSize(f.size) }})</span>
-            </p>
-          }
-          @if (fileErrors().resume; as err) {
-            <p class="field__error" role="alert">{{ err }}</p>
-          }
+          <div
+            class="apply__dropzone"
+            [class.apply__dropzone--over]="dragOverField() === 'currentSchedule'"
+            (dragover)="onDragOver('currentSchedule', $event)"
+            (dragleave)="onDragLeave()"
+            (drop)="onDrop('currentSchedule', $event)"
+          >
+            <label for="app-schedule" class="apply__drop-label">
+              <up-icon name="upload" [size]="18" />
+              <span>Horario actual (PDF, máx. 10 MB)</span>
+            </label>
+            <input
+              id="app-schedule"
+              type="file"
+              accept="application/pdf,.pdf"
+              (change)="onFileSelected('currentSchedule', $event)"
+            />
+            @if (currentSchedule(); as f) {
+              <p class="apply__file-info">
+                <up-icon name="file-pdf" [size]="15" />
+                <span>{{ f.name }} ({{ formatFileSize(f.size) }})</span>
+              </p>
+            }
+            @if (fileErrors().currentSchedule; as err) {
+              <p class="field__error" role="alert">{{ err }}</p>
+            }
+          </div>
+
+          <div
+            class="apply__dropzone"
+            [class.apply__dropzone--over]="dragOverField() === 'resume'"
+            (dragover)="onDragOver('resume', $event)"
+            (dragleave)="onDragLeave()"
+            (drop)="onDrop('resume', $event)"
+          >
+            <label for="app-resume" class="apply__drop-label">
+              <up-icon name="upload" [size]="18" />
+              <span>Hoja de vida (PDF, máx. 10 MB)</span>
+            </label>
+            <input
+              id="app-resume"
+              type="file"
+              accept="application/pdf,.pdf"
+              (change)="onFileSelected('resume', $event)"
+            />
+            @if (resume(); as f) {
+              <p class="apply__file-info">
+                <up-icon name="file-pdf" [size]="15" />
+                <span>{{ f.name }} ({{ formatFileSize(f.size) }})</span>
+              </p>
+            }
+            @if (fileErrors().resume; as err) {
+              <p class="field__error" role="alert">{{ err }}</p>
+            }
+          </div>
         </div>
-      </div>
+      }
 
       <div class="apply__form-actions">
         <button type="submit" class="btn btn--primary" [disabled]="submitting()">

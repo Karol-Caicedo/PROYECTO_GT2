@@ -9,6 +9,7 @@ import {
   ApplicationEventType,
   ApplicationStatus,
   CriteriaStatus,
+  DocumentType,
   Role,
   UserStatus,
 } from '../generated/prisma/enums.js';
@@ -509,5 +510,153 @@ describe('ApplicationsService (M4 motivo)', () => {
 
     expect(txApplicationFindMany).not.toHaveBeenCalled();
     expect(txApplicationUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it('reutiliza automáticamente promedio y los 3 PDFs de la postulación anterior al postularse a otra vacante', async () => {
+    const txApplicationCreate = vi.fn().mockResolvedValue({ id: 'app-new' });
+    const txDocumentCreateMany = vi.fn().mockResolvedValue({ count: 3 });
+    const txEventCreate = vi.fn().mockResolvedValue({});
+    const savedBuffer = Buffer.from('%PDF-1.4 reused');
+
+    const storage = {
+      readPdf: vi.fn().mockResolvedValue(savedBuffer),
+      createFallbackPdf: vi.fn(),
+      savePdf: vi.fn(async (_buf: Buffer, prefix: string) => ({
+        storageKey: `${prefix}-copy.pdf`,
+        sizeBytes: savedBuffer.length,
+        checksum: 'abc123',
+      })),
+      deleteFile: vi.fn(),
+    } as unknown as StorageService;
+
+    const prisma = {
+      student: {
+        findUnique: vi.fn().mockResolvedValue({ id: 's1', careerId: 'c1' }),
+      },
+      vacancy: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: 'v2',
+          careerId: 'c1',
+          closesAt: null,
+          slots: 5,
+        }),
+      },
+      application: {
+        findFirst: vi
+          .fn()
+          .mockResolvedValueOnce({
+            average: 88.5,
+            documents: [
+              {
+                type: DocumentType.EXTENDED_TRANSCRIPT,
+                fileName: 'notas.pdf',
+                storageKey: 'notas-prev.pdf',
+              },
+              {
+                type: DocumentType.CURRENT_SCHEDULE,
+                fileName: 'horario.pdf',
+                storageKey: 'horario-prev.pdf',
+              },
+              {
+                type: DocumentType.RESUME,
+                fileName: 'cv.pdf',
+                storageKey: 'cv-prev.pdf',
+              },
+            ],
+          })
+          .mockResolvedValueOnce(null),
+        count: vi.fn().mockResolvedValue(0),
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
+      $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+        fn({
+          $queryRaw: vi.fn(),
+          vacancy: {
+            findUnique: vi.fn().mockResolvedValue({
+              careerId: 'c1',
+              closesAt: null,
+              slots: 5,
+              isArchived: false,
+            }),
+          },
+          application: {
+            count: vi.fn().mockResolvedValue(0),
+            findFirst: vi.fn().mockResolvedValue(null),
+            create: txApplicationCreate,
+            findUniqueOrThrow: vi.fn().mockResolvedValue({
+              id: 'app-new',
+              average: 88.5,
+              criteriaStatus: CriteriaStatus.UNREVIEWED,
+              status: ApplicationStatus.PENDING,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+              student: {
+                id: 's1',
+                userId: 'u1',
+                user: { code: 'EST-1', fullName: 'Ana', email: 'ana@gmail.com' },
+                career: { id: 'c1', name: 'Carrera A' },
+              },
+              vacancy: {
+                id: 'v2',
+                careerId: 'c1',
+                companyName: 'Empresa B',
+                description: 'Desc',
+                isArchived: false,
+              },
+              documents: [],
+              events: [],
+            }),
+          },
+          document: { createMany: txDocumentCreateMany },
+          applicationEvent: { create: txEventCreate },
+        }),
+      ),
+    } as unknown as PrismaService;
+
+    const config = {
+      get: vi.fn(() => ({ requireRejectionReason: false })),
+    } as unknown as ConfigService<AppConfiguration, true>;
+
+    const service = new ApplicationsService(
+      prisma,
+      storage,
+      config,
+      {
+        enqueueApplicationStatusChange: vi.fn(),
+      } as unknown as import('../notifications/notifications.service.js').NotificationsService,
+      new ScopeService(prisma),
+    );
+
+    const created = await service.create('u1', { vacancyId: 'v2' }, {});
+
+    expect(created.average).toBe(88.5);
+    expect(storage.readPdf).toHaveBeenCalledTimes(3);
+    expect(storage.savePdf).toHaveBeenCalledTimes(3);
+    expect(txApplicationCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        studentId: 's1',
+        vacancyId: 'v2',
+        average: 88.5,
+      }),
+    });
+    expect(txDocumentCreateMany).toHaveBeenCalledWith({
+      data: expect.arrayContaining([
+        expect.objectContaining({
+          type: DocumentType.EXTENDED_TRANSCRIPT,
+          fileName: 'notas.pdf',
+          storageKey: 'notas-copy.pdf',
+        }),
+        expect.objectContaining({
+          type: DocumentType.CURRENT_SCHEDULE,
+          fileName: 'horario.pdf',
+          storageKey: 'horario-copy.pdf',
+        }),
+        expect.objectContaining({
+          type: DocumentType.RESUME,
+          fileName: 'cv.pdf',
+          storageKey: 'cv-copy.pdf',
+        }),
+      ]),
+    });
   });
 });
