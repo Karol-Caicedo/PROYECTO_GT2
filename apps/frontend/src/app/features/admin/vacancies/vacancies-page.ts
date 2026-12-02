@@ -1,9 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import type { CareerSummary, VacancySummary } from '@up/shared';
 import { AuthService } from '../../../core/auth/auth.service';
+import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
@@ -31,6 +40,8 @@ import {
 })
 export class VacanciesPage implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly realtime = inject(RealtimeService, { optional: true });
   private readonly vacanciesApi = inject(VacanciesApiService);
   private readonly auth = inject(AuthService, { optional: true });
   private readonly usersApi = inject(UsersApiService, { optional: true });
@@ -110,11 +121,19 @@ export class VacanciesPage implements OnInit {
       });
     }
     this.loadVacancies();
+    this.realtime
+      ?.onTopics(['vacancies', 'applications'])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.loadVacancies(true);
+      });
   }
 
-  loadVacancies(): void {
-    this.loading.set(true);
-    this.error.set('');
+  loadVacancies(silent = false): void {
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
     this.vacanciesApi
       .listVacancies({
         includeArchived: this.includeArchived(),
@@ -132,8 +151,10 @@ export class VacanciesPage implements OnInit {
           this.loading.set(false);
         },
         error: () => {
-          this.loading.set(false);
-          this.error.set('No se pudieron cargar las vacantes.');
+          if (!silent) {
+            this.loading.set(false);
+            this.error.set('No se pudieron cargar las vacantes.');
+          }
         },
       });
   }

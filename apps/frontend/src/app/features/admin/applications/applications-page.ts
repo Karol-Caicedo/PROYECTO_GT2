@@ -1,5 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   ADMIN_APPLICATION_SORTS,
@@ -13,6 +21,7 @@ import {
 } from '@up/shared';
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
@@ -39,6 +48,8 @@ export class AdminApplicationsPage implements OnInit {
   private readonly auth = inject(AuthService, { optional: true });
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router, { optional: true });
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly realtime = inject(RealtimeService, { optional: true });
   private readonly applicationsApi = inject(ApplicationsApiService);
   private readonly usersApi = inject(UsersApiService);
   private readonly vacanciesApi = inject(VacanciesApiService, { optional: true });
@@ -131,13 +142,26 @@ export class AdminApplicationsPage implements OnInit {
     this.usersApi.listCareers().subscribe({
       next: (careers) => this.careers.set(careers),
     });
+    this.loadVacancies();
+    this.loadApplications();
+    this.realtime
+      ?.onTopics(['applications', 'vacancies'])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        if (event.topic === 'vacancies') {
+          this.loadVacancies();
+        }
+        this.loadApplications(true);
+      });
+  }
+
+  private loadVacancies(): void {
     this.vacanciesApi
       ?.listVacancies({ includeArchived: true, page: 1, pageSize: 100 })
       .subscribe({
         next: (res) => this.vacancies.set(res.items),
         error: () => undefined,
       });
-    this.loadApplications();
   }
 
   onCareerChange(careerId: string): void {
@@ -200,9 +224,11 @@ export class AdminApplicationsPage implements OnInit {
     this.loadApplications();
   }
 
-  loadApplications(): void {
-    this.loading.set(true);
-    this.error.set('');
+  loadApplications(silent = false): void {
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
     const careerId = this.selectedCareerId() || undefined;
     const vacancyId = this.selectedVacancyId() || undefined;
     const sort =
@@ -227,8 +253,10 @@ export class AdminApplicationsPage implements OnInit {
           this.loading.set(false);
         },
         error: () => {
-          this.loading.set(false);
-          this.error.set('No se pudo cargar el listado de postulantes.');
+          if (!silent) {
+            this.loading.set(false);
+            this.error.set('No se pudo cargar el listado de postulantes.');
+          }
         },
       });
   }

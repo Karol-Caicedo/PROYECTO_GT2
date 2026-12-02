@@ -2,6 +2,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { PaginatedResponse, VacancySummary } from '@up/shared';
@@ -18,6 +19,7 @@ import {
   type Prisma,
 } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import type { CreateVacancyDto, UpdateVacancyDto } from './dto/vacancy.dto.js';
 import { parseClosesAtInTimezone } from './timezone.util.js';
 
@@ -79,6 +81,7 @@ export class VacanciesService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService<AppConfiguration, true>,
     private readonly scopeService: ScopeService,
+    @Optional() private readonly realtime?: RealtimeService,
   ) {}
 
   private resolveClosesAt(
@@ -178,6 +181,12 @@ export class VacanciesService {
       include: VACANCY_SUMMARY_INCLUDE,
     });
 
+    this.realtime?.emit({
+      topic: 'vacancies',
+      action: 'created',
+      careerIds: [created.careerId],
+    });
+
     return toVacancySummary(created);
   }
 
@@ -206,6 +215,12 @@ export class VacanciesService {
         },
         include: VACANCY_SUMMARY_INCLUDE,
       });
+    });
+
+    this.realtime?.emit({
+      topic: 'vacancies',
+      action: 'updated',
+      careerIds: [updated.careerId],
     });
 
     return toVacancySummary(updated);
@@ -240,6 +255,12 @@ export class VacanciesService {
       });
     });
 
+    this.realtime?.emit({
+      topic: 'vacancies',
+      action: 'archived',
+      careerIds: [archived.careerId],
+    });
+
     return toVacancySummary(archived);
   }
 
@@ -247,9 +268,13 @@ export class VacanciesService {
     actor: AuthenticatedUser,
     vacancyId: string,
   ): Promise<{ message: string }> {
-    await this.prisma.$transaction(async (tx) => {
+    const deletedCareerId = await this.prisma.$transaction(async (tx) => {
       const scope = await this.scopeService.resolveScope(actor, tx);
-      await this.scopeService.assertVacancyInScope(scope, vacancyId, tx);
+      const existing = await this.scopeService.assertVacancyInScope(
+        scope,
+        vacancyId,
+        tx,
+      );
 
       const applications = await tx.application.findMany({
         where: { vacancyId },
@@ -272,6 +297,14 @@ export class VacanciesService {
       await tx.vacancy.delete({
         where: { id: vacancyId },
       });
+
+      return existing.careerId;
+    });
+
+    this.realtime?.emit({
+      topic: 'vacancies',
+      action: 'deleted',
+      careerIds: [deletedCareerId],
     });
 
     return { message: 'Vacante eliminada correctamente.' };

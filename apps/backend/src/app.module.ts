@@ -22,6 +22,7 @@ import { DocumentsModule } from './documents/documents.module.js';
 import { HealthModule } from './health/health.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { UsersModule } from './users/users.module.js';
 import { VacanciesModule } from './vacancies/vacancies.module.js';
@@ -43,6 +44,7 @@ import { VacanciesModule } from './vacancies/vacancies.module.js';
     }),
     ScheduleModule.forRoot(),
     PrismaModule,
+    RealtimeModule,
     StorageModule,
     SecurityModule,
     NotificationsModule,

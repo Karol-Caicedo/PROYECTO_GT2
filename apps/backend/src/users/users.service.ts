@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AuthUser, PaginatedResponse } from '@up/shared';
@@ -30,6 +31,7 @@ import {
   UserStatus,
 } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import type { CreateUserDto } from './dto/create-user.dto.js';
 import type { ListUsersQueryDto } from './dto/list-users-query.dto.js';
 import {
@@ -55,7 +57,30 @@ export class UsersService {
     private readonly config: ConfigService<AppConfiguration, true>,
     private readonly passwordService: PasswordService,
     private readonly scopeService: ScopeService,
+    @Optional() private readonly realtime?: RealtimeService,
   ) {}
+
+  private emitUserChange(
+    action: string,
+    user: {
+      student?: { careerId: string } | null;
+      careerScopes?: Array<{ careerId: string }>;
+    } | null,
+    extraCareerIds: string[] = [],
+  ): void {
+    const careerSet = new Set<string>(extraCareerIds);
+    if (user?.student?.careerId) {
+      careerSet.add(user.student.careerId);
+    }
+    for (const scope of user?.careerScopes ?? []) {
+      careerSet.add(scope.careerId);
+    }
+    this.realtime?.emit({
+      topic: 'users',
+      action,
+      careerIds: [...careerSet],
+    });
+  }
 
   async findAll(
     actor: AuthenticatedUser,
@@ -205,6 +230,7 @@ export class UsersService {
         },
       );
 
+      this.emitUserChange('created', created);
       return toAuthUser(toAuthenticatedUser(created));
     } catch (error) {
       this.rethrowUniqueConflict(error);
@@ -327,6 +353,7 @@ export class UsersService {
         },
       );
 
+      this.emitUserChange('updated', updated);
       return toAuthUser(toAuthenticatedUser(updated));
     } catch (error) {
       this.rethrowUniqueConflict(error);
@@ -432,6 +459,7 @@ export class UsersService {
       },
     );
 
+    this.emitUserChange('status_changed', updated);
     return toAuthUser(toAuthenticatedUser(updated));
   }
 
@@ -538,6 +566,7 @@ export class UsersService {
       });
     });
 
+    this.emitUserChange('deleted', target, actor.careerIds);
     return { message: 'Usuario borrado correctamente.' };
   }
 
@@ -619,6 +648,7 @@ export class UsersService {
       });
     });
 
+    this.emitUserChange('scopes_updated', updated);
     return toAuthUser(toAuthenticatedUser(updated));
   }
 
@@ -735,6 +765,7 @@ export class UsersService {
         });
       });
 
+      this.emitUserChange('role_updated', updated);
       return toAuthUser(toAuthenticatedUser(updated));
     } catch (error) {
       this.rethrowUniqueConflict(error);

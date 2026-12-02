@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import type {
   ApplicationEventSummary,
@@ -8,6 +9,7 @@ import type {
   DocumentType,
 } from '@up/shared';
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
+import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
@@ -34,6 +36,8 @@ import {
   styleUrl: './history-page.scss',
 })
 export class HistoryPage implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly realtime = inject(RealtimeService, { optional: true });
   private readonly applicationsApi = inject(ApplicationsApiService);
   private readonly usersApi = inject(UsersApiService);
   private readonly vacanciesApi = inject(VacanciesApiService);
@@ -66,6 +70,12 @@ export class HistoryPage implements OnInit {
       next: (careers) => this.careers.set(careers),
     });
     this.loadHistory();
+    this.realtime
+      ?.onTopics(['applications'])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.loadHistory(true);
+      });
   }
 
   onCareerChange(careerId: string): void {
@@ -95,9 +105,11 @@ export class HistoryPage implements OnInit {
     this.loadHistory();
   }
 
-  loadHistory(): void {
-    this.loading.set(true);
-    this.error.set('');
+  loadHistory(silent = false): void {
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
     const careerId = this.selectedCareerId() || undefined;
     this.applicationsApi
       .getMyApplications({
@@ -115,8 +127,10 @@ export class HistoryPage implements OnInit {
           this.loading.set(false);
         },
         error: () => {
-          this.loading.set(false);
-          this.error.set('No se pudo cargar el historial de postulaciones.');
+          if (!silent) {
+            this.loading.set(false);
+            this.error.set('No se pudo cargar el historial de postulaciones.');
+          }
         },
       });
   }

@@ -1,5 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -16,6 +24,7 @@ import {
   type Role,
 } from '@up/shared';
 import { AuthService } from '../../../core/auth/auth.service';
+import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
 import {
@@ -59,6 +68,8 @@ function passwordPolicyValidator(
 })
 export class UsersPage implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly realtime = inject(RealtimeService, { optional: true });
   private readonly usersApi = inject(UsersApiService);
   private readonly auth = inject(AuthService, { optional: true });
   private readonly route = inject(ActivatedRoute, { optional: true });
@@ -163,6 +174,12 @@ export class UsersPage implements OnInit {
     }
     this.loadCareers();
     this.loadUsers();
+    this.realtime
+      ?.onTopics(['users'])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.loadUsers(true);
+      });
   }
 
   loadCareers(): void {
@@ -172,9 +189,11 @@ export class UsersPage implements OnInit {
     });
   }
 
-  loadUsers(): void {
-    this.loading.set(true);
-    this.error.set('');
+  loadUsers(silent = false): void {
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
     const role = this.roleFilter();
 
     this.usersApi
@@ -193,8 +212,10 @@ export class UsersPage implements OnInit {
           this.loading.set(false);
         },
         error: () => {
-          this.loading.set(false);
-          this.error.set('No se pudo cargar el listado de usuarios.');
+          if (!silent) {
+            this.loading.set(false);
+            this.error.set('No se pudo cargar el listado de usuarios.');
+          }
         },
       });
   }

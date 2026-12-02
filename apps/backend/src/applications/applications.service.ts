@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user.js';
@@ -29,6 +30,7 @@ import {
   DocumentType,
 } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import type { CreateApplicationDto } from './dto/application.dto.js';
@@ -54,7 +56,13 @@ const APPLICATION_INCLUDE = {
     },
   },
   vacancy: {
-    select: { id: true, companyName: true, description: true, isArchived: true },
+    select: {
+      id: true,
+      careerId: true,
+      companyName: true,
+      description: true,
+      isArchived: true,
+    },
   },
   documents: {
     orderBy: { createdAt: 'asc' as const },
@@ -135,6 +143,7 @@ export class ApplicationsService {
     private readonly config: ConfigService<AppConfiguration, true>,
     private readonly notifications: NotificationsService,
     private readonly scopeService: ScopeService,
+    @Optional() private readonly realtime?: RealtimeService,
   ) {}
 
   async getAvailableVacancies(
@@ -436,6 +445,13 @@ export class ApplicationsService {
         },
       );
 
+      this.realtime?.emit({
+        topic: 'applications',
+        action: 'submitted',
+        careerIds: [created.vacancy.careerId],
+        studentUserId: actorUserId,
+      });
+
       return toApplicationSummary(created);
     } catch (error) {
       await Promise.all(savedKeys.map((key) => this.storage.deleteFile(key)));
@@ -634,6 +650,13 @@ export class ApplicationsService {
       },
     );
 
+    this.realtime?.emit({
+      topic: 'applications',
+      action: 'in_review',
+      careerIds: [updated.vacancy.careerId],
+      studentUserId: updated.student.userId,
+    });
+
     return toApplicationSummary(updated);
   }
 
@@ -703,6 +726,13 @@ export class ApplicationsService {
         });
       },
     );
+
+    this.realtime?.emit({
+      topic: 'applications',
+      action: 'criteria_reviewed',
+      careerIds: [updated.vacancy.careerId],
+      studentUserId: updated.student.userId,
+    });
 
     return toApplicationSummary(updated);
   }
@@ -844,6 +874,13 @@ export class ApplicationsService {
         return result;
       },
     );
+
+    this.realtime?.emit({
+      topic: 'applications',
+      action: 'status_changed',
+      careerIds: [updated.vacancy.careerId],
+      studentUserId: updated.student.userId,
+    });
 
     return toApplicationSummary(updated);
   }

@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { VacancySummary } from '@up/shared';
 import { ApplicationsApiService } from '../../../core/applications/applications.service';
+import { RealtimeService } from '../../../core/realtime/realtime.service';
 import {
   UpEmptyState,
   UpErrorState,
@@ -28,6 +30,8 @@ const MAX_PDF_SIZE_BYTES = 10 * 1024 * 1024;
 })
 export class ApplyPage implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly realtime = inject(RealtimeService, { optional: true });
   private readonly applicationsApi = inject(ApplicationsApiService);
 
   formatDate(iso: string | null | undefined): string {
@@ -86,11 +90,19 @@ export class ApplyPage implements OnInit {
 
   ngOnInit(): void {
     this.loadAvailable();
+    this.realtime
+      ?.onTopics(['vacancies', 'applications'])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.loadAvailable(true);
+      });
   }
 
-  loadAvailable(): void {
-    this.loading.set(true);
-    this.error.set('');
+  loadAvailable(silent = false): void {
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
     this.applicationsApi.getAvailableVacancies().subscribe({
       next: (res) => {
         this.hasActiveSelection.set(res.hasActiveSelection);
@@ -99,8 +111,10 @@ export class ApplyPage implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.loading.set(false);
-        this.error.set('No se pudieron cargar las vacantes disponibles.');
+        if (!silent) {
+          this.loading.set(false);
+          this.error.set('No se pudieron cargar las vacantes disponibles.');
+        }
       },
     });
   }

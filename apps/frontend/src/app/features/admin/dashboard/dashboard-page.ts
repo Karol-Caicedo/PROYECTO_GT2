@@ -1,4 +1,12 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type {
   AdminStatsResponse,
   ApplicationStatus,
@@ -7,6 +15,7 @@ import type {
 } from '@up/shared';
 import { AdminStatsApiService } from '../../../core/admin-stats/admin-stats.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { UpErrorState, UpSkeleton } from '../../../shared/ui';
@@ -19,6 +28,8 @@ import { UpErrorState, UpSkeleton } from '../../../shared/ui';
 })
 export class AdminDashboardPage implements OnInit {
   private readonly auth = inject(AuthService, { optional: true });
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly realtime = inject(RealtimeService, { optional: true });
   private readonly statsApi = inject(AdminStatsApiService);
   private readonly usersApi = inject(UsersApiService);
   private readonly vacanciesApi = inject(VacanciesApiService);
@@ -51,18 +62,33 @@ export class AdminDashboardPage implements OnInit {
       next: (careers) => this.careers.set(careers),
       error: () => undefined,
     });
+    this.loadVacancies();
+    this.loadStats();
+    this.realtime
+      ?.onTopics(['applications', 'vacancies'])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        if (event.topic === 'vacancies') {
+          this.loadVacancies();
+        }
+        this.loadStats(true);
+      });
+  }
+
+  private loadVacancies(): void {
     this.vacanciesApi
       .listVacancies({ includeArchived: true, page: 1, pageSize: 100 })
       .subscribe({
         next: (res) => this.vacancies.set(res.items),
         error: () => undefined,
       });
-    this.loadStats();
   }
 
-  loadStats(): void {
-    this.loading.set(true);
-    this.error.set('');
+  loadStats(silent = false): void {
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
     this.statsApi
       .getStats({
         from: this.fromDate() || undefined,
@@ -76,8 +102,10 @@ export class AdminDashboardPage implements OnInit {
           this.loading.set(false);
         },
         error: () => {
-          this.loading.set(false);
-          this.error.set('No se pudieron cargar las estadísticas.');
+          if (!silent) {
+            this.loading.set(false);
+            this.error.set('No se pudieron cargar las estadísticas.');
+          }
         },
       });
   }

@@ -220,6 +220,16 @@ export const ADMIN_APPLICATION_SORTS = [
 ] as const;
 export type AdminApplicationSort = (typeof ADMIN_APPLICATION_SORTS)[number];
 
+export const REALTIME_TOPICS = ['applications', 'vacancies', 'users'] as const;
+export type RealtimeTopic = (typeof REALTIME_TOPICS)[number];
+
+export interface RealtimeEventPayload {
+  topic: RealtimeTopic;
+  action: string;
+  careerId?: string;
+  timestamp: string;
+}
+
 export interface ApplicationEventSummary {
   id: string;
   eventType: ApplicationEventType;
