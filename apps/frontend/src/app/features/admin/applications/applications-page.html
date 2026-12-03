@@ -123,6 +123,7 @@
       <table class="up-table admin-apps__table">
         <thead>
           <tr>
+            <th class="up-table__num">Código postulante</th>
             <th>id_estudiante</th>
             <th>Nombre completo</th>
             <th>Carrera</th>
@@ -142,6 +143,7 @@
         <tbody>
           @for (app of applications(); track app.id) {
             <tr>
+              <td class="up-table__num"><strong>{{ app.applicantCode }}</strong></td>
               <td>{{ app.student.code }}</td>
               <td>{{ app.student.fullName }}</td>
               <td>{{ app.student.career.name }}</td>

@@ -42,6 +42,7 @@ const MOCK_VACANCIES_API = {
 
 const SAMPLE_APP: ApplicationSummary = {
   id: 'a1',
+  applicantCode: 101,
   average: 17.5,
   criteriaStatus: 'UNREVIEWED',
   status: 'PENDING',
@@ -574,6 +575,12 @@ describe('AdminApplicationsPage', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
+    const headers = Array.from(el.querySelectorAll('thead th')).map((th) =>
+      th.textContent?.trim(),
+    );
+    expect(headers[0]).toBe('Código postulante');
+    expect(headers[1]).toBe('id_estudiante');
+    expect(el.textContent).toContain('101');
     expect(el.textContent).toContain('Documentos PDF');
     expect(el.textContent).toContain('CV:');
     expect(el.textContent).toContain('Estado');

@@ -9,6 +9,7 @@ import {
 
 const SAMPLE_ROWS: ExportRow[] = [
   {
+    applicantCode: 1,
     studentCode: '2026001',
     studentName: '=CMD("calc")',
     studentEmail: 'ana@gmail.com',
@@ -46,8 +47,10 @@ describe('ApplicationsExportService', () => {
     await wb.xlsx.load(buf as never);
     const sheet = wb.getWorksheet('Postulaciones');
     expect(sheet).toBeDefined();
-    expect(sheet!.getRow(1).getCell(1).value).toBe('Código');
-    expect(sheet!.getRow(2).getCell(2).value).toBe("'=CMD(\"calc\")");
-    expect(sheet!.getRow(2).getCell(5).value).toBe("'@TechCorp");
+    expect(sheet!.getRow(1).getCell(1).value).toBe('Código postulante');
+    expect(sheet!.getRow(1).getCell(2).value).toBe('Código');
+    expect(sheet!.getRow(2).getCell(1).value).toBe(1);
+    expect(sheet!.getRow(2).getCell(3).value).toBe("'=CMD(\"calc\")");
+    expect(sheet!.getRow(2).getCell(6).value).toBe("'@TechCorp");
   });
 });

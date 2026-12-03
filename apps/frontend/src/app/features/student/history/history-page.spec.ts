@@ -9,6 +9,7 @@ import { HistoryPage } from './history-page';
 const SAMPLE_APPS: ApplicationSummary[] = [
   {
     id: 'a1',
+    applicantCode: 1,
     average: 17,
     criteriaStatus: 'NOT_MET',
     status: 'PENDING',
@@ -58,6 +59,7 @@ const SAMPLE_APPS: ApplicationSummary[] = [
   },
   {
     id: 'a2',
+    applicantCode: 2,
     average: 16,
     criteriaStatus: 'MET',
     status: 'REJECTED',

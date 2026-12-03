@@ -76,6 +76,7 @@ function applicationStatusLabel(
 }
 
 export interface ExportRow {
+  applicantCode: number;
   studentCode: string;
   studentName: string;
   studentEmail: string;
@@ -89,6 +90,7 @@ export interface ExportRow {
 
 export function buildCsvBuffer(rows: ExportRow[]): Buffer {
   const headers = [
+    'Código postulante',
     'Código',
     'Estudiante',
     'Correo',
@@ -104,6 +106,7 @@ export function buildCsvBuffer(rows: ExportRow[]): Buffer {
   for (const row of rows) {
     lines.push(
       [
+        row.applicantCode,
         row.studentCode,
         row.studentName,
         row.studentEmail,
@@ -127,6 +130,7 @@ export async function buildXlsxBuffer(rows: ExportRow[]): Promise<Buffer> {
   const sheet = workbook.addWorksheet('Postulaciones');
 
   sheet.columns = [
+    { header: 'Código postulante', key: 'applicantCode', width: 18 },
     { header: 'Código', key: 'studentCode', width: 16 },
     { header: 'Estudiante', key: 'studentName', width: 28 },
     { header: 'Correo', key: 'studentEmail', width: 30 },
@@ -142,6 +146,7 @@ export async function buildXlsxBuffer(rows: ExportRow[]): Promise<Buffer> {
 
   for (const row of rows) {
     sheet.addRow({
+      applicantCode: row.applicantCode,
       studentCode: sanitizeSpreadsheetCell(row.studentCode),
       studentName: sanitizeSpreadsheetCell(row.studentName),
       studentEmail: sanitizeSpreadsheetCell(row.studentEmail),
@@ -318,6 +323,7 @@ export class ApplicationsExportService {
     });
 
     const rows: ExportRow[] = items.map((app) => ({
+      applicantCode: app.applicantCode,
       studentCode: app.student.user.code,
       studentName: app.student.user.fullName,
       studentEmail: app.student.user.email,

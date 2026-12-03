@@ -297,6 +297,9 @@ export class ApplicationSummaryDto implements ApplicationSummary {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string;
 
+  @ApiProperty({ type: Number, example: 1 })
+  applicantCode!: number;
+
   @ApiProperty({ type: Number, example: 16.5 })
   average!: number;
 

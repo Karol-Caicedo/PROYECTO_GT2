@@ -103,6 +103,7 @@ describe('ApplyPage', () => {
     const submitApplication = vi.fn(() =>
       of({
         id: 'app-2',
+        applicantCode: 2,
         average: 91.5,
         criteriaStatus: 'UNREVIEWED' as const,
         status: 'PENDING' as const,

@@ -81,6 +81,7 @@ describe('ApplicationsService (M4 motivo)', () => {
             findFirst: vi.fn().mockResolvedValue(null),
             findUniqueOrThrow: vi.fn().mockResolvedValue({
               id: 'a1',
+              applicantCode: 1,
               average: 15,
               criteriaStatus:
                 existingOverride?.criteriaStatus ?? CriteriaStatus.NOT_MET,
@@ -289,6 +290,7 @@ describe('ApplicationsService (M4 motivo)', () => {
   it('devuelve solo el primer registro por estudiante en la vista REJECTED aunque tenga múltiples rechazos', async () => {
     const { service, prisma } = createService(false);
     const baseRow = {
+      applicantCode: 1,
       average: 85,
       criteriaStatus: CriteriaStatus.NOT_MET,
       status: ApplicationStatus.PENDING,
@@ -600,6 +602,7 @@ describe('ApplicationsService (M4 motivo)', () => {
             create: txApplicationCreate,
             findUniqueOrThrow: vi.fn().mockResolvedValue({
               id: 'app-new',
+              applicantCode: 12,
               average: 88.5,
               criteriaStatus: CriteriaStatus.UNREVIEWED,
               status: ApplicationStatus.PENDING,

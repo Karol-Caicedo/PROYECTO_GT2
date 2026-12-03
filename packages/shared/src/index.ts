@@ -264,6 +264,7 @@ export interface ApplicationEventSummary {
 
 export interface ApplicationSummary {
   id: string;
+  applicantCode: number;
   average: number;
   criteriaStatus: CriteriaStatus;
   status: ApplicationStatus;

@@ -97,6 +97,7 @@ type ApplicationWithRelations = Prisma.ApplicationGetPayload<{
 function toApplicationSummary(row: ApplicationWithRelations): ApplicationSummary {
   return {
     id: row.id,
+    applicantCode: row.applicantCode,
     average: row.average,
     criteriaStatus: row.criteriaStatus,
     status: row.status,
@@ -673,14 +674,25 @@ export class ApplicationsService {
     }
 
     if (options.q) {
-      andConditions.push({
-        OR: [
-          { student: { user: { fullName: { contains: options.q, mode: 'insensitive' } } } },
-          { student: { user: { code: { contains: options.q, mode: 'insensitive' } } } },
-          { student: { user: { email: { contains: options.q, mode: 'insensitive' } } } },
-          { vacancy: { companyName: { contains: options.q, mode: 'insensitive' } } },
-        ],
-      });
+      const trimmedQ = options.q.trim();
+      const numericApplicantCode = /^\d+$/.test(trimmedQ)
+        ? Number.parseInt(trimmedQ, 10)
+        : null;
+      const searchClauses: Prisma.ApplicationWhereInput[] = [
+        { student: { user: { fullName: { contains: options.q, mode: 'insensitive' } } } },
+        { student: { user: { code: { contains: options.q, mode: 'insensitive' } } } },
+        { student: { user: { email: { contains: options.q, mode: 'insensitive' } } } },
+        { vacancy: { companyName: { contains: options.q, mode: 'insensitive' } } },
+      ];
+      if (
+        numericApplicantCode !== null &&
+        Number.isSafeInteger(numericApplicantCode) &&
+        numericApplicantCode > 0 &&
+        numericApplicantCode <= 2_147_483_647
+      ) {
+        searchClauses.push({ applicantCode: numericApplicantCode });
+      }
+      andConditions.push({ OR: searchClauses });
     }
 
     if (view === 'UNREVIEWED') {
