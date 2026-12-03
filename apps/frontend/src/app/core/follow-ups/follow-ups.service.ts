@@ -17,6 +17,12 @@ export class FollowUpsApiService {
   private readonly baseUrl = environment.apiUrl;
   private readonly http = inject(HttpClient);
 
+  getMyFollowUp(): Observable<ApplicantFollowUpSummary | null> {
+    return this.http.get<ApplicantFollowUpSummary | null>(
+      `${this.baseUrl}/follow-ups/mine`,
+    );
+  }
+
   listCandidates(careerId?: string): Observable<HiredCandidateSummary[]> {
     let params = new HttpParams();
     if (careerId) {

@@ -47,6 +47,7 @@ function makeFollowUpRow(overrides: Record<string, unknown> = {}) {
       applicantCode: 7,
       vacancy: { careerId: 'c1', companyName: 'DIAN' },
       student: {
+        userId: 'u-student-1',
         career: { id: 'c1', name: 'Ingeniería de Sistemas' },
         user: { code: '584', fullName: 'Karol Caicedo Moreno' },
       },
@@ -89,12 +90,16 @@ describe('FollowUpsService', () => {
       );
 
     const prisma = {
+      student: {
+        findUnique: vi.fn().mockResolvedValue({ id: 's1' }),
+      },
       application: {
         findMany: applicationFindMany,
         findFirst: applicationFindFirst,
       },
       applicantFollowUp: {
         findMany: vi.fn().mockResolvedValue([makeFollowUpRow()]),
+        findFirst: vi.fn().mockResolvedValue(makeFollowUpRow()),
         count: vi.fn().mockResolvedValue(1),
         create: followUpCreate,
         findUnique: followUpFindUnique,
@@ -229,5 +234,14 @@ describe('FollowUpsService', () => {
       }),
     );
     expect(updated.contractNumber).toBe('CTR-2026-002');
+  });
+
+  it('devuelve el seguimiento guardado del estudiante autenticado para su dashboard', async () => {
+    const { service } = createService();
+    const mine = await service.findMine('u-student-1');
+    expect(mine).not.toBeNull();
+    expect(mine?.companyName).toBe('DIAN');
+    expect(mine?.companyTutorName).toBe('Carlos Mendoza');
+    expect(mine?.facultyTutorName).toBe('Dra. Laura Gómez');
   });
 });

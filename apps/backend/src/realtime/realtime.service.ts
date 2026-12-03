@@ -48,7 +48,7 @@ export class RealtimeService {
     }
 
     if (actor.role === Role.STUDENT) {
-      if (event.topic === 'applications') {
+      if (event.topic === 'applications' || event.topic === 'follow-ups') {
         return event.studentUserId === actor.id;
       }
       if (event.topic === 'vacancies') {

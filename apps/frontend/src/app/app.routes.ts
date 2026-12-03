@@ -53,6 +53,14 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard('STUDENT')],
     children: [
       {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/student/dashboard/student-dashboard-page').then(
+            (module) => module.StudentDashboardPage,
+          ),
+        title: 'Dashboard | Sistema de Gestión de Pasantías',
+      },
+      {
         path: 'vacantes',
         loadComponent: () =>
           import('./features/student/apply/apply-page').then(
@@ -68,7 +76,7 @@ export const routes: Routes = [
           ),
         title: 'Historial de postulaciones | Sistema de Gestión de Pasantías',
       },
-      { path: '', pathMatch: 'full', redirectTo: 'vacantes' },
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
   },
   {

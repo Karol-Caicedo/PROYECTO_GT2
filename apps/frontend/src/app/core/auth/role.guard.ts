@@ -5,7 +5,7 @@ import { AuthService } from './auth.service';
 import { UpToastService } from '../../shared/ui';
 
 export function defaultRouteForRole(role: Role): string {
-  return isAdminRole(role) ? '/admin/dashboard' : '/estudiante/vacantes';
+  return isAdminRole(role) ? '/admin/dashboard' : '/estudiante/dashboard';
 }
 
 export function roleGuard(...allowedRoles: Role[]): CanActivateFn {

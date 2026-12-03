@@ -10,6 +10,7 @@ interface NavItem {
 }
 
 const STUDENT_NAV: readonly NavItem[] = [
+  { label: 'DASHBOARD', route: '/estudiante/dashboard' },
   { label: 'POSTULARSE A VACANTES', route: '/estudiante/vacantes' },
   { label: 'HISTORIAL ESTADO POSTULACIONES', route: '/estudiante/historial' },
 ];

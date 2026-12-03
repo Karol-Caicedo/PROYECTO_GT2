@@ -1,0 +1,202 @@
+<section class="student-dashboard">
+  <header class="student-dashboard__header">
+    <div>
+      <h2 class="student-dashboard__title">DASHBOARD</h2>
+      <p class="student-dashboard__subtitle">
+        Consulta el avance de tu proceso de pasantía y el estado de todas tus
+        postulaciones.
+      </p>
+    </div>
+    <div class="student-dashboard__actions">
+      <a routerLink="/estudiante/vacantes" class="btn btn--primary">
+        Postularse a vacantes
+      </a>
+      <a routerLink="/estudiante/historial" class="btn btn--ghost">
+        Ver historial completo
+      </a>
+    </div>
+  </header>
+
+  @if (error()) {
+    <up-error-state [message]="error()" (retry)="loadDashboard()" />
+  }
+
+  @if (loading()) {
+    <up-skeleton variant="cards" [count]="2" label="Cargando dashboard..." />
+  } @else {
+    <article class="internship-card">
+      <div class="internship-card__head">
+        <div>
+          <h3 class="internship-card__title">Mi proceso de pasantía</h3>
+          <p class="internship-card__subtitle">
+            Información tomada del registro de seguimiento de pasantía.
+          </p>
+        </div>
+        @if (followUp(); as fu) {
+          <up-status-badge
+            [tone]="progressInfo()?.isFinished ? 'approved' : 'active'"
+            [label]="
+              progressInfo()?.isFinished ? 'Proceso finalizado' : 'Contratado'
+            "
+          />
+        }
+      </div>
+
+      @if (followUp(); as fu) {
+        <div class="internship-card__grid">
+          <div class="info-tile">
+            <span class="info-tile__label">Empresa que te contrató</span>
+            <strong class="info-tile__value">{{ fu.companyName }}</strong>
+            <small class="info-tile__sub">Contrato Nº {{ fu.contractNumber }}</small>
+          </div>
+
+          <div class="info-tile">
+            <span class="info-tile__label">Fecha de inicio / contrato</span>
+            <strong class="info-tile__value">
+              {{ formatDateOnly(fu.hiredAt) }}
+            </strong>
+            <small class="info-tile__sub">Convenio: {{ fu.agreementDuration }}</small>
+          </div>
+
+          <div class="info-tile">
+            <span class="info-tile__label">Fecha de terminación</span>
+            <strong class="info-tile__value">
+              {{ formatDateOnly(fu.endsAt) }}
+            </strong>
+            <small class="info-tile__sub">
+              Duración total: {{ progressInfo()?.totalDays ?? fu.totalDays }} días
+            </small>
+          </div>
+
+          <div class="info-tile">
+            <span class="info-tile__label">Tutor de empresa</span>
+            <strong class="info-tile__value">{{ fu.companyTutorName }}</strong>
+            <small class="info-tile__sub">{{ fu.companyEmail }}</small>
+          </div>
+
+          <div class="info-tile">
+            <span class="info-tile__label">Tutor docente</span>
+            <strong class="info-tile__value">{{ fu.facultyTutorName }}</strong>
+            <small class="info-tile__sub">{{ fu.facultyEmail }}</small>
+          </div>
+        </div>
+
+        @if (progressInfo(); as progress) {
+          <div class="progress-block">
+            <div class="progress-block__top">
+              <div>
+                <span class="progress-block__label">Progreso de pasantía</span>
+                <strong class="progress-block__countdown">
+                  {{ progress.remainingLabel }}
+                </strong>
+              </div>
+              <span class="progress-block__percent">{{ progress.percent }}%</span>
+            </div>
+
+            <div
+              class="progress-bar"
+              role="progressbar"
+              aria-label="Progreso del contrato de pasantía"
+              [attr.aria-valuenow]="progress.percent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div
+                class="progress-bar__fill"
+                [style.width.%]="progress.percent"
+              ></div>
+            </div>
+
+            <div class="progress-block__dates">
+              <span>Inicio: {{ formatDateOnly(fu.hiredAt) }}</span>
+              <span>
+                {{ progress.elapsedDays }} de {{ progress.totalDays }} días
+                transcurridos
+              </span>
+              <span>Fin: {{ formatDateOnly(fu.endsAt) }}</span>
+            </div>
+          </div>
+        }
+      } @else {
+        <div class="internship-card__empty">
+          <p>
+            Aún no cuentas con un registro activo en
+            <strong>Seguimiento de postulantes</strong>. Cuando seas contratado
+            y el coordinador registre tu contrato, verás aquí la empresa, las
+            fechas de inicio y terminación, tus tutores y el progreso diario de
+            tu proceso.
+          </p>
+        </div>
+      }
+    </article>
+
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-card__label">Total postulaciones</span>
+        <strong class="kpi-card__value">{{ applicationCounts().total }}</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">En proceso</span>
+        <strong class="kpi-card__value">
+          {{ applicationCounts().inProgress }}
+        </strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">Contratado</span>
+        <strong class="kpi-card__value">{{ applicationCounts().hired }}</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">No seleccionadas / descartadas</span>
+        <strong class="kpi-card__value">{{ applicationCounts().closed }}</strong>
+      </div>
+    </div>
+
+    <article class="apps-panel">
+      <div class="apps-panel__head">
+        <h3>Mis postulaciones y estados</h3>
+        <a routerLink="/estudiante/historial" class="apps-panel__link">
+          Ver línea de tiempo y documentos
+        </a>
+      </div>
+
+      @if (applications().length === 0) {
+        <up-empty-state
+          title="Aún no has enviado postulaciones"
+          description="Ingresa a Postularse a vacantes para participar en las convocatorias de tu carrera."
+        />
+      } @else {
+        <div class="up-table-wrap">
+          <table class="up-table">
+            <thead>
+              <tr>
+                <th>Empresa / Vacante</th>
+                <th>Fecha postulación</th>
+                <th>Estado</th>
+                <th>Mensaje</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (app of applications(); track app.id) {
+                <tr>
+                  <td>
+                    <strong>{{ app.vacancy.companyName }}</strong>
+                  </td>
+                  <td>{{ app.createdAt | date: 'short' }}</td>
+                  <td>
+                    <up-status-badge
+                      [tone]="semaphoreKind(app)"
+                      [label]="semaphoreLabel(app)"
+                    />
+                  </td>
+                  <td class="apps-panel__msg">
+                    {{ statusMessage(app) ?? 'En espera de revisión.' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </article>
+  }
+</section>

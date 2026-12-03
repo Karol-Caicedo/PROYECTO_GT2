@@ -51,6 +51,35 @@ const FOLLOW_UP_ID_PIPE = new ParseUUIDPipe({
 export class FollowUpsController {
   constructor(private readonly followUpsService: FollowUpsService) {}
 
+  @Get('mine')
+  @Roles(Role.STUDENT)
+  @RequireScope('STUDENT_OWN')
+  @ApiOperation({
+    summary: 'Obtener seguimiento del estudiante autenticado',
+    description:
+      'Devuelve el registro de seguimiento guardado para el estudiante contratado actual, o null si aún no tiene seguimiento.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Seguimiento del estudiante (o null)',
+    type: ApplicantFollowUpSummaryDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Sesión ausente, vencida o inválida',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Solo estudiantes',
+    type: ErrorResponseDto,
+  })
+  findMine(
+    @CurrentUser() actor: AuthenticatedUser,
+  ): Promise<ApplicantFollowUpSummary | null> {
+    return this.followUpsService.findMine(actor.id);
+  }
+
   @Get('candidates')
   @Roles(Role.SUPER_ADMIN, Role.CAREER_ADMIN)
   @RequireScope('ADMIN_SCOPED')

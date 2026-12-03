@@ -42,6 +42,7 @@ const FOLLOW_UP_INCLUDE = {
       },
       student: {
         select: {
+          userId: true,
           career: {
             select: {
               id: true,
@@ -168,6 +169,29 @@ export class FollowUpsService {
       },
       hasFollowUp: Boolean(row.followUp),
     }));
+  }
+
+  async findMine(userId: string): Promise<ApplicantFollowUpSummary | null> {
+    const student = await this.prisma.student.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+
+    if (!student) {
+      throw new NotFoundException('Perfil de estudiante no encontrado.');
+    }
+
+    const row = await this.prisma.applicantFollowUp.findFirst({
+      where: {
+        application: {
+          studentId: student.id,
+        },
+      },
+      include: FOLLOW_UP_INCLUDE,
+      orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+    });
+
+    return row ? toFollowUpSummary(row) : null;
   }
 
   async findAll(
@@ -316,6 +340,7 @@ export class FollowUpsService {
         topic: 'follow-ups',
         action: 'created',
         careerIds: [approvedApp.vacancy.careerId],
+        studentUserId: created.application.student.userId,
       });
 
       return toFollowUpSummary(created);
@@ -407,6 +432,7 @@ export class FollowUpsService {
       topic: 'follow-ups',
       action: 'updated',
       careerIds: [existing.application.vacancy.careerId],
+      studentUserId: existing.application.student.userId,
     });
 
     return toFollowUpSummary(updated);

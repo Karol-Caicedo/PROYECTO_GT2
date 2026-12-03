@@ -24,7 +24,7 @@ function makeUser(role: 'SUPER_ADMIN' | 'CAREER_ADMIN' | 'STUDENT'): AuthUser {
 }
 
 describe('AppShell', () => {
-  it('muestra las 2 vistas requeridas para ESTUDIANTE', async () => {
+  it('muestra las 3 vistas requeridas para ESTUDIANTE con DASHBOARD antes de POSTULARSE A VACANTES', async () => {
     const userSignal = signal<AuthUser | null>(makeUser('STUDENT'));
 
     await TestBed.configureTestingModule({
@@ -49,6 +49,7 @@ describe('AppShell', () => {
     ).map((el) => el.textContent?.trim());
 
     expect(links).toEqual([
+      'DASHBOARD',
       'POSTULARSE A VACANTES',
       'HISTORIAL ESTADO POSTULACIONES',
     ]);
