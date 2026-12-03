@@ -19,10 +19,10 @@ const ADMIN_NAV: readonly NavItem[] = [
   { label: 'VACANTES', route: '/admin/vacantes' },
   { label: 'LISTADO POSTULANTES', route: '/admin/postulantes' },
   {
-    label: 'LISTADO POSTULANTES QUE CUMPLEN CON CRITERIOS DEL PERFIL',
+    label: 'POSTULANTES SELECCIONADOS',
     route: '/admin/postulantes-cumplen',
   },
-  { label: 'POSTULANTES APROBADOS', route: '/admin/aprobados' },
+  { label: 'POSTULANTES CONTRATADOS', route: '/admin/aprobados' },
   { label: 'POSTULANTES RECHAZADOS', route: '/admin/rechazados' },
   { label: 'USUARIOS', route: '/admin/usuarios' },
 ];

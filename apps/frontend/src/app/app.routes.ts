@@ -118,9 +118,9 @@ export const routes: Routes = [
           ),
         data: {
           view: 'MET',
-          title: 'LISTADO POSTULANTES QUE CUMPLEN CON CRITERIOS DEL PERFIL',
+          title: 'POSTULANTES SELECCIONADOS',
         },
-        title: 'Postulantes que cumplen | Sistema de Gestión de Pasantías',
+        title: 'Postulantes seleccionados | Sistema de Gestión de Pasantías',
       },
       {
         path: 'enviar-hojas-de-vida',
@@ -135,9 +135,9 @@ export const routes: Routes = [
           ),
         data: {
           view: 'APPROVED',
-          title: 'POSTULANTES APROBADOS',
+          title: 'POSTULANTES CONTRATADOS',
         },
-        title: 'Postulantes aprobados | Sistema de Gestión de Pasantías',
+        title: 'Postulantes contratados | Sistema de Gestión de Pasantías',
       },
       {
         path: 'rechazados',

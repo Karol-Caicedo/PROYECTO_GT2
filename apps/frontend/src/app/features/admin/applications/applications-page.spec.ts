@@ -136,7 +136,7 @@ describe('AdminApplicationsPage', () => {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
-              data: { view: 'APPROVED', title: 'POSTULANTES APROBADOS' },
+              data: { view: 'APPROVED', title: 'POSTULANTES CONTRATADOS' },
             },
           },
         },
@@ -192,7 +192,7 @@ describe('AdminApplicationsPage', () => {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
-              data: { view: 'APPROVED', title: 'POSTULANTES APROBADOS' },
+              data: { view: 'APPROVED', title: 'POSTULANTES CONTRATADOS' },
             },
           },
         },
@@ -420,7 +420,7 @@ describe('AdminApplicationsPage', () => {
             snapshot: {
               data: {
                 view: 'MET',
-                title: 'LISTADO POSTULANTES QUE CUMPLEN CON CRITERIOS DEL PERFIL',
+                title: 'POSTULANTES SELECCIONADOS',
               },
             },
           },
