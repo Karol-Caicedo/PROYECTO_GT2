@@ -85,6 +85,7 @@ describe('AppShell', () => {
       'POSTULANTES SELECCIONADOS',
       'POSTULANTES CONTRATADOS',
       'POSTULANTES RECHAZADOS',
+      'SEGUIMIENTO POSTULANTES',
       'USUARIOS',
     ]);
 

@@ -152,6 +152,14 @@ export const routes: Routes = [
         title: 'Postulantes rechazados | Sistema de Gestión de Pasantías',
       },
       {
+        path: 'seguimiento',
+        loadComponent: () =>
+          import('./features/admin/follow-ups/follow-ups-page').then(
+            (module) => module.FollowUpsPage,
+          ),
+        title: 'Seguimiento postulantes | Sistema de Gestión de Pasantías',
+      },
+      {
         path: 'usuarios',
         loadComponent: () =>
           import('./features/admin/users/users-page').then(

@@ -19,6 +19,7 @@ import { RolesGuard } from './common/guards/roles.guard.js';
 import configuration from './config/configuration.js';
 import { validationSchema } from './config/validation.js';
 import { DocumentsModule } from './documents/documents.module.js';
+import { FollowUpsModule } from './follow-ups/follow-ups.module.js';
 import { HealthModule } from './health/health.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -56,6 +57,7 @@ import { VacanciesModule } from './vacancies/vacancies.module.js';
     VacanciesModule,
     ApplicationsModule,
     DocumentsModule,
+    FollowUpsModule,
     AdminMailModule,
     AdminStatsModule,
     HealthModule,

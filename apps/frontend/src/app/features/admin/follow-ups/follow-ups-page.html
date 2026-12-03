@@ -1,0 +1,508 @@
+<section class="follow-ups">
+  <header class="follow-ups__header">
+    <div>
+      <h2 class="follow-ups__title">SEGUIMIENTO POSTULANTES</h2>
+      <p class="follow-ups__subtitle">
+        Registra y actualiza el seguimiento de los estudiantes del listado de
+        POSTULANTES CONTRATADOS.
+      </p>
+    </div>
+
+    <div class="follow-ups__header-actions">
+      @if (isSuperAdmin() && careers().length > 0) {
+        <div class="field field--inline">
+          <label for="fu-career-filter">Filtrar por carrera</label>
+          <select
+            id="fu-career-filter"
+            [value]="selectedCareerId()"
+            (change)="onCareerChange($any($event.target).value)"
+          >
+            <option value="">Todas las carreras</option>
+            @for (career of careers(); track career.id) {
+              <option [value]="career.id">{{ career.name }}</option>
+            }
+          </select>
+        </div>
+      }
+      @if (!formOpen()) {
+        <button type="button" class="btn btn--primary" (click)="openCreate()">
+          Nuevo seguimiento
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="alert alert--error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="alert alert--success" role="status">{{ success() }}</p>
+  }
+
+  @if (formOpen()) {
+    <form
+      class="follow-ups__form"
+      [formGroup]="form"
+      (ngSubmit)="onSubmit()"
+      novalidate
+    >
+      <div class="follow-ups__form-head">
+        <h3>
+          {{
+            editingItem()
+              ? 'Actualizar seguimiento de postulante'
+              : 'Nuevo registro de seguimiento'
+          }}
+        </h3>
+        <button
+          type="button"
+          class="btn btn--ghost btn--small"
+          (click)="cancelForm()"
+        >
+          Cerrar
+        </button>
+      </div>
+
+      @if (!editingItem()) {
+        <div class="follow-ups__picker-row">
+          <div class="field">
+            <label for="fu-student-code">Id estudiante (de contratados)</label>
+            <input
+              id="fu-student-code"
+              type="text"
+              formControlName="studentCode"
+              list="hired-candidates-list"
+              autocomplete="off"
+              placeholder="Escribe el ID o selecciona un contratado"
+              (input)="onStudentCodeInput($any($event.target).value)"
+            />
+            <datalist id="hired-candidates-list">
+              @for (cand of candidates(); track cand.applicationId) {
+                <option [value]="cand.studentCode">
+                  {{ cand.studentName }} — {{ cand.companyName }}
+                </option>
+              }
+            </datalist>
+            @if (studentCodeInput().trim() && !matchedCandidate()) {
+              <span class="field__error">
+                El ID no corresponde a un estudiante en POSTULANTES CONTRATADOS.
+              </span>
+            }
+            @if (matchedCandidate()?.hasFollowUp) {
+              <span class="field__error">
+                Este estudiante ya tiene un registro de seguimiento.
+                <button
+                  type="button"
+                  class="link-btn"
+                  (click)="loadExistingForMatchedCandidate()"
+                >
+                  Cargar para actualizar
+                </button>
+              </span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="fu-candidate-select">
+              Seleccionar postulante contratado
+            </label>
+            <select
+              id="fu-candidate-select"
+              [value]="matchedCandidate()?.applicationId ?? ''"
+              (change)="onCandidateSelected($any($event.target).value)"
+            >
+              <option value="">Selecciona un estudiante contratado...</option>
+              @for (cand of candidates(); track cand.applicationId) {
+                <option [value]="cand.applicationId">
+                  {{ cand.studentCode }} — {{ cand.studentName }} ({{
+                    cand.companyName
+                  }}){{ cand.hasFollowUp ? ' [Con seguimiento]' : '' }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+      }
+
+      <div class="follow-ups__grid">
+        <div class="field">
+          <label for="fu-contract-number">Nº Contrato</label>
+          <input
+            id="fu-contract-number"
+            type="text"
+            formControlName="contractNumber"
+            maxlength="120"
+            placeholder="Ej: CTR-2026-001"
+          />
+          @if (
+            form.controls.contractNumber.touched &&
+            form.controls.contractNumber.invalid
+          ) {
+            <span class="field__error">Ingresa el número de contrato.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="fu-company-name">Nombre empresa</label>
+          <input
+            id="fu-company-name"
+            type="text"
+            readonly
+            [value]="
+              editingItem()?.companyName ?? matchedCandidate()?.companyName ?? ''
+            "
+            placeholder="Se completa automáticamente"
+          />
+        </div>
+
+        @if (editingItem(); as current) {
+          <div class="field">
+            <label for="fu-student-code-readonly">Id estudiante</label>
+            <input
+              id="fu-student-code-readonly"
+              type="text"
+              readonly
+              [value]="current.studentCode"
+            />
+          </div>
+        }
+
+        <div class="field">
+          <label for="fu-student-name">Nombre</label>
+          <input
+            id="fu-student-name"
+            type="text"
+            readonly
+            [value]="
+              editingItem()?.studentName ?? matchedCandidate()?.studentName ?? ''
+            "
+            placeholder="Se completa automáticamente al elegir el ID"
+          />
+        </div>
+
+        <div class="field">
+          <label for="fu-hired-at">Fecha contratación</label>
+          <input
+            id="fu-hired-at"
+            type="date"
+            formControlName="hiredAt"
+            (input)="onHiredAtInput($any($event.target).value)"
+          />
+          @if (form.controls.hiredAt.touched && form.controls.hiredAt.invalid) {
+            <span class="field__error">
+              Selecciona la fecha de contratación.
+            </span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="fu-ends-at">Fecha fin</label>
+          <input
+            id="fu-ends-at"
+            type="date"
+            formControlName="endsAt"
+            (input)="onEndsAtInput($any($event.target).value)"
+          />
+          @if (form.controls.endsAt.touched && form.controls.endsAt.invalid) {
+            <span class="field__error">Selecciona la fecha de fin.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="fu-agreement-duration">Tiempo convenio</label>
+          <input
+            id="fu-agreement-duration"
+            type="text"
+            formControlName="agreementDuration"
+            maxlength="120"
+            placeholder="Ej: 6 meses"
+          />
+          @if (
+            form.controls.agreementDuration.touched &&
+            form.controls.agreementDuration.invalid
+          ) {
+            <span class="field__error">Ingresa el tiempo del convenio.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="fu-remaining">Tiempo restante</label>
+          <input
+            id="fu-remaining"
+            type="text"
+            readonly
+            [value]="remainingPreview()?.label ?? ''"
+            placeholder="Se calcula automáticamente con inicio y fin"
+          />
+          @if (remainingPreview()?.invalid) {
+            <span class="field__error">{{ remainingPreview()?.label }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="fu-company-tutor">Nombre tutor empresa</label>
+          <input
+            id="fu-company-tutor"
+            type="text"
+            formControlName="companyTutorName"
+            maxlength="200"
+          />
+          @if (
+            form.controls.companyTutorName.touched &&
+            form.controls.companyTutorName.invalid
+          ) {
+            <span class="field__error">
+              Ingresa el nombre del tutor de la empresa.
+            </span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="fu-company-email">Correo empresa</label>
+          <input
+            id="fu-company-email"
+            type="email"
+            upLowercaseEmail
+            formControlName="companyEmail"
+            maxlength="254"
+          />
+          @if (
+            form.controls.companyEmail.touched &&
+            form.controls.companyEmail.invalid
+          ) {
+            <span class="field__error">
+              Ingresa un correo válido de la empresa.
+            </span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="fu-faculty-tutor">Nombre tutor / docente</label>
+          <input
+            id="fu-faculty-tutor"
+            type="text"
+            formControlName="facultyTutorName"
+            maxlength="200"
+          />
+          @if (
+            form.controls.facultyTutorName.touched &&
+            form.controls.facultyTutorName.invalid
+          ) {
+            <span class="field__error">
+              Ingresa el nombre del tutor o docente.
+            </span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="fu-faculty-email">Correo docente</label>
+          <input
+            id="fu-faculty-email"
+            type="email"
+            upLowercaseEmail
+            formControlName="facultyEmail"
+            maxlength="254"
+          />
+          @if (
+            form.controls.facultyEmail.touched &&
+            form.controls.facultyEmail.invalid
+          ) {
+            <span class="field__error">
+              Ingresa un correo válido del docente.
+            </span>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field__label-row">
+          <label for="fu-assigned-functions">Funciones asignadas</label>
+          <span
+            class="field__counter"
+            [class.field__counter--over]="
+              assignedFunctionsWordCount() > maxAssignedFunctionsWords
+            "
+          >
+            {{ assignedFunctionsWordCount() }} /
+            {{ maxAssignedFunctionsWords }} palabras
+          </span>
+        </div>
+        <textarea
+          id="fu-assigned-functions"
+          rows="5"
+          formControlName="assignedFunctions"
+          (input)="onAssignedFunctionsInput($any($event.target).value)"
+        ></textarea>
+        @if (
+          form.controls.assignedFunctions.touched &&
+          form.controls.assignedFunctions.hasError('required')
+        ) {
+          <span class="field__error">
+            Describe las funciones asignadas al estudiante.
+          </span>
+        }
+        @if (form.controls.assignedFunctions.hasError('maxWords')) {
+          <span class="field__error">
+            Las funciones asignadas no pueden superar las
+            {{ maxAssignedFunctionsWords }} palabras.
+          </span>
+        }
+      </div>
+
+      <div class="field">
+        <div class="field__label-row">
+          <label for="fu-performance">Desempeño</label>
+          <span
+            class="field__counter"
+            [class.field__counter--over]="
+              performanceWordCount() > maxPerformanceWords
+            "
+          >
+            {{ performanceWordCount() }} / {{ maxPerformanceWords }} palabras
+          </span>
+        </div>
+        <textarea
+          id="fu-performance"
+          rows="7"
+          formControlName="performance"
+          (input)="onPerformanceInput($any($event.target).value)"
+        ></textarea>
+        @if (
+          form.controls.performance.touched &&
+          form.controls.performance.hasError('required')
+        ) {
+          <span class="field__error">Registra el desempeño del estudiante.</span>
+        }
+        @if (form.controls.performance.hasError('maxWords')) {
+          <span class="field__error">
+            El desempeño no puede superar las
+            {{ maxPerformanceWords }} palabras.
+          </span>
+        }
+      </div>
+
+      <div class="follow-ups__form-actions">
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          {{
+            saving()
+              ? 'Guardando...'
+              : editingItem()
+                ? 'Actualizar registro'
+                : 'Guardar seguimiento'
+          }}
+        </button>
+        <button type="button" class="btn btn--ghost" (click)="cancelForm()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  }
+
+  <up-paginated-controls
+    [page]="page()"
+    [pageSize]="pageSize()"
+    [total]="total()"
+    [query]="searchTerm()"
+    [loading]="loading()"
+    placeholder="Buscar por contrato, ID, nombre, empresa o tutor..."
+    (queryChange)="onQueryChange($event)"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)"
+  />
+
+  @if (loading()) {
+    <up-skeleton
+      variant="table"
+      [count]="3"
+      label="Cargando seguimiento de postulantes..."
+    />
+  } @else if (followUps().length === 0) {
+    <up-empty-state
+      title="Aún no hay registros de seguimiento"
+      description="Crea un nuevo seguimiento seleccionando un estudiante del listado de POSTULANTES CONTRATADOS."
+    />
+  } @else {
+    <div class="up-table-wrap follow-ups__table-wrap">
+      <table class="up-table follow-ups__table">
+        <thead>
+          <tr>
+            <th>Nº Contrato</th>
+            <th>Empresa</th>
+            <th>id_estudiante</th>
+            <th>Nombre</th>
+            <th>Fecha contratación</th>
+            <th>Fecha fin</th>
+            <th>Tiempo convenio</th>
+            <th>Tiempo restante</th>
+            <th>Tutor empresa</th>
+            <th>Tutor / Docente</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of followUps(); track item.id) {
+            <tr>
+              <td><strong>{{ item.contractNumber }}</strong></td>
+              <td>{{ item.companyName }}</td>
+              <td>{{ item.studentCode }}</td>
+              <td>{{ item.studentName }}</td>
+              <td>{{ item.hiredAt }}</td>
+              <td>{{ item.endsAt }}</td>
+              <td>{{ item.agreementDuration }}</td>
+              <td>
+                <up-status-badge
+                  [tone]="remainingTone(item)"
+                  [label]="item.remainingLabel"
+                />
+              </td>
+              <td>
+                <div class="contact-cell">
+                  <span>{{ item.companyTutorName }}</span>
+                  <small>{{ item.companyEmail }}</small>
+                </div>
+              </td>
+              <td>
+                <div class="contact-cell">
+                  <span>{{ item.facultyTutorName }}</span>
+                  <small>{{ item.facultyEmail }}</small>
+                </div>
+              </td>
+              <td class="follow-ups__actions">
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--small"
+                  (click)="toggleExpanded(item.id)"
+                >
+                  {{ expandedId() === item.id ? 'Ocultar' : 'Detalle' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--primary btn--small"
+                  (click)="openEdit(item)"
+                >
+                  Actualizar
+                </button>
+              </td>
+            </tr>
+            @if (expandedId() === item.id) {
+              <tr class="follow-ups__detail-row">
+                <td colspan="11">
+                  <div class="follow-ups__detail-grid">
+                    <div>
+                      <h4>Funciones asignadas</h4>
+                      <p>{{ item.assignedFunctions }}</p>
+                    </div>
+                    <div>
+                      <h4>Desempeño</h4>
+                      <p>{{ item.performance }}</p>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

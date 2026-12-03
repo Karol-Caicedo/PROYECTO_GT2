@@ -243,7 +243,12 @@ export const ADMIN_APPLICATION_SORTS = [
 ] as const;
 export type AdminApplicationSort = (typeof ADMIN_APPLICATION_SORTS)[number];
 
-export const REALTIME_TOPICS = ['applications', 'vacancies', 'users'] as const;
+export const REALTIME_TOPICS = [
+  'applications',
+  'vacancies',
+  'users',
+  'follow-ups',
+] as const;
 export type RealtimeTopic = (typeof REALTIME_TOPICS)[number];
 
 export interface RealtimeEventPayload {
@@ -480,4 +485,162 @@ export interface CatalogImportConfirmResponse {
   unchangedCount: number;
   skippedCount: number;
   errorRows: CatalogImportPreviewRow[];
+}
+
+export const FOLLOW_UP_ASSIGNED_FUNCTIONS_MAX_WORDS = 1000;
+export const FOLLOW_UP_PERFORMANCE_MAX_WORDS = 3000;
+
+export function countWords(value: string | null | undefined): number {
+  if (!value) {
+    return 0;
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return 0;
+  }
+  return trimmed.split(/\s+/).length;
+}
+
+const MS_PER_DAY = 86_400_000;
+
+function parseIsoCalendarDayUtc(dateStr: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr.trim());
+  if (!match) {
+    return null;
+  }
+  const year = Number.parseInt(match[1], 10);
+  const month = Number.parseInt(match[2], 10);
+  const day = Number.parseInt(match[3], 10);
+  return Date.UTC(year, month - 1, day);
+}
+
+function getBogotaTodayUtc(referenceDate: Date): number {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(referenceDate);
+  const year = Number(parts.find((p) => p.type === 'year')?.value ?? '1970');
+  const month = Number(parts.find((p) => p.type === 'month')?.value ?? '1');
+  const day = Number(parts.find((p) => p.type === 'day')?.value ?? '1');
+  return Date.UTC(year, month - 1, day);
+}
+
+export interface FollowUpRemainingInfo {
+  totalDays: number;
+  remainingDays: number;
+  label: string;
+}
+
+export function computeFollowUpRemaining(
+  hiredAt: string,
+  endsAt: string,
+  referenceDate: Date = new Date(),
+): FollowUpRemainingInfo {
+  const startUtc = parseIsoCalendarDayUtc(hiredAt);
+  const endUtc = parseIsoCalendarDayUtc(endsAt);
+  if (startUtc === null || endUtc === null) {
+    return { totalDays: 0, remainingDays: 0, label: 'Fechas inválidas' };
+  }
+
+  const totalDays = Math.max(0, Math.round((endUtc - startUtc) / MS_PER_DAY));
+  const todayUtc = getBogotaTodayUtc(referenceDate);
+  const effectiveStart = Math.max(todayUtc, startUtc);
+  const diffFromToday = Math.round((endUtc - todayUtc) / MS_PER_DAY);
+  const remainingDays = Math.max(0, Math.round((endUtc - effectiveStart) / MS_PER_DAY));
+
+  if (diffFromToday < 0) {
+    const overdue = Math.abs(diffFromToday);
+    return {
+      totalDays,
+      remainingDays: 0,
+      label: `Finalizado hace ${overdue} ${overdue === 1 ? 'día' : 'días'}`,
+    };
+  }
+
+  if (diffFromToday === 0) {
+    return {
+      totalDays,
+      remainingDays: 0,
+      label: 'Finaliza hoy (0 días restantes)',
+    };
+  }
+
+  if (todayUtc < startUtc) {
+    return {
+      totalDays,
+      remainingDays: diffFromToday,
+      label: `Faltan ${diffFromToday} ${diffFromToday === 1 ? 'día' : 'días'} para terminar (${totalDays} ${totalDays === 1 ? 'día' : 'días'} de convenio)`,
+    };
+  }
+
+  return {
+    totalDays,
+    remainingDays,
+    label: `Faltan ${remainingDays} ${remainingDays === 1 ? 'día' : 'días'} para terminar`,
+  };
+}
+
+export interface HiredCandidateSummary {
+  applicationId: string;
+  applicantCode: number;
+  studentCode: string;
+  studentName: string;
+  companyName: string;
+  career: CareerSummary;
+  hasFollowUp: boolean;
+}
+
+export interface ApplicantFollowUpSummary {
+  id: string;
+  applicationId: string;
+  applicantCode: number;
+  contractNumber: string;
+  companyName: string;
+  studentCode: string;
+  studentName: string;
+  career: CareerSummary;
+  hiredAt: string;
+  endsAt: string;
+  agreementDuration: string;
+  totalDays: number;
+  remainingDays: number;
+  remainingLabel: string;
+  companyTutorName: string;
+  companyEmail: string;
+  facultyTutorName: string;
+  facultyEmail: string;
+  assignedFunctions: string;
+  performance: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateApplicantFollowUpRequest {
+  applicationId?: string;
+  studentCode?: string;
+  contractNumber: string;
+  hiredAt: string;
+  endsAt: string;
+  agreementDuration: string;
+  companyTutorName: string;
+  companyEmail: string;
+  facultyTutorName: string;
+  facultyEmail: string;
+  assignedFunctions: string;
+  performance: string;
+}
+
+export interface UpdateApplicantFollowUpRequest {
+  contractNumber?: string;
+  hiredAt?: string;
+  endsAt?: string;
+  agreementDuration?: string;
+  companyTutorName?: string;
+  companyEmail?: string;
+  facultyTutorName?: string;
+  facultyEmail?: string;
+  assignedFunctions?: string;
+  performance?: string;
 }
