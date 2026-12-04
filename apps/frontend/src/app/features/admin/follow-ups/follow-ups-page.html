@@ -35,9 +35,6 @@
   @if (error()) {
     <p class="alert alert--error" role="alert">{{ error() }}</p>
   }
-  @if (success()) {
-    <p class="alert alert--success" role="status">{{ success() }}</p>
-  }
 
   @if (formOpen()) {
     <form

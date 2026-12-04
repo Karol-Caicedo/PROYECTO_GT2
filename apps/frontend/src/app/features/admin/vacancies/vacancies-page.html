@@ -50,9 +50,6 @@
   @if (error()) {
     <up-error-state [message]="error()" (retry)="loadVacancies()" />
   }
-  @if (success()) {
-    <p class="alert alert--success" role="status">{{ success() }}</p>
-  }
 
   @if (formOpen()) {
     <form class="vacancies__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>

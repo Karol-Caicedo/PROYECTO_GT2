@@ -15,12 +15,6 @@
   @if (error()) {
     <up-error-state [message]="error()" (retry)="loadAvailable()" />
   }
-  @if (success()) {
-    <p class="alert alert--success" role="status">
-      <up-icon name="check" [size]="18" />
-      <span>{{ success() }}</span>
-    </p>
-  }
 
   @if (selectedVacancy(); as vacancy) {
     <form class="apply__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>

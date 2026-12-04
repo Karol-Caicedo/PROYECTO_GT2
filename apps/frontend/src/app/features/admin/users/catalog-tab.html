@@ -18,9 +18,6 @@
   @if (error()) {
     <up-error-state [message]="error()" (retry)="loadCareers()" />
   }
-  @if (success()) {
-    <p class="alert alert--success" role="status" aria-live="polite">{{ success() }}</p>
-  }
 
   @if (careerToDelete(); as career) {
     <up-confirm-modal

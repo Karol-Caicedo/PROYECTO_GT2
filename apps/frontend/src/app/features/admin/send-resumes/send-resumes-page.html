@@ -9,9 +9,6 @@
   @if (error()) {
     <up-error-state [message]="error()" (retry)="loadOutbox()" />
   }
-  @if (success()) {
-    <p class="alert alert--success" role="status">{{ success() }}</p>
-  }
 
   <section class="panel">
     <div class="panel__head">

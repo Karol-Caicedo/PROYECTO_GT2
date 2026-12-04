@@ -86,9 +86,6 @@
   @if (error()) {
     <up-error-state [message]="error()" (retry)="loadApplications()" />
   }
-  @if (success()) {
-    <p class="alert alert--success" role="status">{{ success() }}</p>
-  }
 
   <up-confirm-modal
     [open]="pendingAction() !== null"
