@@ -71,6 +71,15 @@ export class AdminStatsSummaryDto implements AdminStatsSummary {
 
   @ApiProperty({ type: Number })
   openSlotsRemaining!: number;
+
+  @ApiProperty({ type: Number, example: 42.5 })
+  hiringRatePercent!: number;
+
+  @ApiProperty({ type: Number, example: 12 })
+  activeFollowUpsCount!: number;
+
+  @ApiProperty({ type: Number, example: 3 })
+  endingSoonFollowUpsCount!: number;
 }
 
 export class AdminStatsByStatusDto implements AdminStatsByStatus {

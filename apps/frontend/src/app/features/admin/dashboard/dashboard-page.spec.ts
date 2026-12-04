@@ -22,6 +22,9 @@ describe('AdminDashboardPage', () => {
           rejectedCount: 2,
           activeVacanciesCount: 5,
           openSlotsRemaining: 8,
+          hiringRatePercent: 37.5,
+          activeFollowUpsCount: 6,
+          endingSoonFollowUpsCount: 2,
         },
         byStatus: [
           { status: 'PENDING' as const, count: 7 },
@@ -75,7 +78,11 @@ describe('AdminDashboardPage', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('12');
     expect(el.textContent).toContain('Ingeniería de Sistemas');
-    expect(el.querySelectorAll('.kpi-card')).toHaveLength(3);
+    expect(el.querySelectorAll('.kpi-card')).toHaveLength(6);
+    expect(el.textContent).toContain('Tasa de contratación');
+    expect(el.textContent).toContain('37.5%');
+    expect(el.textContent).toContain('Pasantías en curso');
+    expect(el.textContent).toContain('Próximas a finalizar (≤ 15 días)');
     expect(el.textContent).not.toContain('Cupos abiertos restantes');
     expect(el.querySelectorAll('svg').length).toBeGreaterThanOrEqual(4);
 

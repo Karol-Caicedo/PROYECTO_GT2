@@ -404,6 +404,9 @@ export interface AdminStatsSummary {
   rejectedCount: number;
   activeVacanciesCount: number;
   openSlotsRemaining: number;
+  hiringRatePercent: number;
+  activeFollowUpsCount: number;
+  endingSoonFollowUpsCount: number;
 }
 
 export interface AdminStatsByStatus {

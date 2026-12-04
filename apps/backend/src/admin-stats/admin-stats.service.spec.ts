@@ -42,6 +42,8 @@ describe('AdminStatsService', () => {
           pending_decision_count: 4n,
           approved_count: 4n,
           rejected_count: 2n,
+          distinct_applicants_count: 8n,
+          hired_students_count: 4n,
         },
       ])
       .mockResolvedValueOnce([
@@ -65,6 +67,12 @@ describe('AdminStatsService', () => {
         {
           active_vacancies: 2n,
           open_slots_remaining: 4n,
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          active_follow_ups_count: 5n,
+          ending_soon_count: 2n,
         },
       ]);
 
@@ -97,6 +105,9 @@ describe('AdminStatsService', () => {
       rejectedCount: 2,
       activeVacanciesCount: 2,
       openSlotsRemaining: 4,
+      hiringRatePercent: 50,
+      activeFollowUpsCount: 5,
+      endingSoonFollowUpsCount: 2,
     });
     expect(res.byCareer).toEqual([
       { careerId: 'c1', careerName: 'Sistemas', count: 7, approvedCount: 3 },

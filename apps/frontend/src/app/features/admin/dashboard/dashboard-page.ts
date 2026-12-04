@@ -71,7 +71,7 @@ export class AdminDashboardPage implements OnInit {
     this.loadVacancies();
     this.loadStats();
     this.realtime
-      ?.onTopics(['applications', 'vacancies'])
+      ?.onTopics(['applications', 'vacancies', 'follow-ups'])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((event) => {
         if (event.topic === 'vacancies') {

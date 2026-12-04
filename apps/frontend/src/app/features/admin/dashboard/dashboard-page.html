@@ -73,7 +73,7 @@
   }
 
   @if (loading() && !stats()) {
-    <up-skeleton variant="stats" [count]="3" label="Cargando estadísticas..." />
+    <up-skeleton variant="stats" [count]="6" label="Cargando estadísticas..." />
   } @else if (stats(); as data) {
     <div class="dashboard__kpis">
       <article class="kpi-card">
@@ -87,6 +87,18 @@
       <article class="kpi-card">
         <span class="kpi-card__label">Vacantes activas</span>
         <strong class="kpi-card__value">{{ data.summary.activeVacanciesCount }}</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-card__label">Tasa de contratación</span>
+        <strong class="kpi-card__value">{{ data.summary.hiringRatePercent }}%</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-card__label">Pasantías en curso</span>
+        <strong class="kpi-card__value">{{ data.summary.activeFollowUpsCount }}</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-card__label">Próximas a finalizar (≤ 15 días)</span>
+        <strong class="kpi-card__value">{{ data.summary.endingSoonFollowUpsCount }}</strong>
       </article>
     </div>
 
