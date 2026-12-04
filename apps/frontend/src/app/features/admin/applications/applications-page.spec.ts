@@ -268,7 +268,7 @@ describe('AdminApplicationsPage', () => {
     expect(el.querySelector('#admin-career-filter')).toBeNull();
     expect(el.querySelector('#admin-sort-select')).not.toBeNull();
     expect(el.querySelector('#admin-vacancy-filter')).not.toBeNull();
-    expect(el.textContent).toContain('Ordenado por orden de postulación.');
+    expect(el.textContent).not.toContain('Ordenado por orden de postulación.');
   });
 
   it('permite ordenar por promedio ascendente y descendente solo en vista UNREVIEWED', async () => {
