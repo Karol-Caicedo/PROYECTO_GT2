@@ -111,6 +111,7 @@ describe('AuthService', () => {
   });
 
   it('trata el fallo de /auth/me como ausencia de sesión', async () => {
+    sessionStorage.setItem('up_tab_session_active', '1');
     const restored = service.restoreSession();
     const req = httpMock.expectOne((request) =>
       request.url.includes('/auth/me'),
@@ -122,5 +123,6 @@ describe('AuthService', () => {
 
     await expect(restored).resolves.toBeNull();
     expect(service.isAuthenticated()).toBe(false);
+    expect(sessionStorage.getItem('up_tab_session_active')).toBeNull();
   });
 });
