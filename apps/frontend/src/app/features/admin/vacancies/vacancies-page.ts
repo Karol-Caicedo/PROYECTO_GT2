@@ -16,6 +16,7 @@ import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
+import { getBogotaTodayDateTimeMin } from '../../../shared/date-min.util';
 import {
   UpConfirmModal,
   UpEmptyState,
@@ -65,6 +66,7 @@ export class VacanciesPage implements OnInit {
   readonly editingVacancy = signal<VacancySummary | null>(null);
   readonly error = signal('');
   readonly success = signal('');
+  readonly minCloseDateTime = getBogotaTodayDateTimeMin();
 
   readonly visibleVacancies = this.vacancies;
   readonly isSuperAdmin = computed(() => this.auth?.currentUser()?.role === 'SUPER_ADMIN');

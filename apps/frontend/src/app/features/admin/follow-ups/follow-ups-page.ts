@@ -30,6 +30,7 @@ import { FollowUpsApiService } from '../../../core/follow-ups/follow-ups.service
 import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { PaginatedControls } from '../../../shared/pagination/paginated-controls';
+import { getBogotaTodayDateString } from '../../../shared/date-min.util';
 import {
   UpEmptyState,
   UpErrorState,
@@ -75,6 +76,7 @@ export class FollowUpsPage implements OnInit {
 
   readonly maxAssignedFunctionsWords = FOLLOW_UP_ASSIGNED_FUNCTIONS_MAX_WORDS;
   readonly maxPerformanceWords = FOLLOW_UP_PERFORMANCE_MAX_WORDS;
+  readonly minDate = getBogotaTodayDateString();
 
   readonly followUps = signal<ApplicantFollowUpSummary[]>([]);
   readonly candidates = signal<HiredCandidateSummary[]>([]);
@@ -131,6 +133,11 @@ export class FollowUpsPage implements OnInit {
   readonly availableCandidatesForCreate = computed(() =>
     this.candidates().filter((c) => !c.hasFollowUp),
   );
+
+  readonly minEndsAt = computed(() => {
+    const start = this.hiredAtInput().trim();
+    return start && start > this.minDate ? start : this.minDate;
+  });
 
   readonly form = this.fb.nonNullable.group({
     contractNumber: ['', [Validators.required, Validators.maxLength(120)]],

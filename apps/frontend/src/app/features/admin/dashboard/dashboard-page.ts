@@ -18,6 +18,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { UsersApiService } from '../../../core/users/users.service';
 import { VacanciesApiService } from '../../../core/vacancies/vacancies.service';
+import { getBogotaTodayDateString } from '../../../shared/date-min.util';
 import { UpErrorState, UpSkeleton } from '../../../shared/ui';
 
 @Component({
@@ -44,6 +45,11 @@ export class AdminDashboardPage implements OnInit {
 
   readonly fromDate = signal('');
   readonly toDate = signal('');
+  readonly minDate = getBogotaTodayDateString();
+  readonly minToDate = computed(() => {
+    const from = this.fromDate().trim();
+    return from && from > this.minDate ? from : this.minDate;
+  });
   readonly selectedVacancyId = signal('');
   readonly selectedCareerId = signal('');
 

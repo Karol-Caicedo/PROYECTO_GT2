@@ -186,6 +186,7 @@
             id="fu-hired-at"
             type="date"
             formControlName="hiredAt"
+            [min]="minDate"
             (input)="onHiredAtInput($any($event.target).value)"
           />
           @if (form.controls.hiredAt.touched && form.controls.hiredAt.invalid) {
@@ -201,6 +202,7 @@
             id="fu-ends-at"
             type="date"
             formControlName="endsAt"
+            [min]="minEndsAt()"
             (input)="onEndsAtInput($any($event.target).value)"
           />
           @if (form.controls.endsAt.touched && form.controls.endsAt.invalid) {
