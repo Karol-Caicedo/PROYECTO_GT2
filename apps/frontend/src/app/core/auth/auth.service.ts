@@ -9,6 +9,8 @@ import type {
 import { environment } from '../../../environments/environment';
 import { CSRF_COOKIE, readCookie } from './csrf';
 
+const TAB_SESSION_KEY = 'up_tab_session_active';
+
 @Injectable({
   providedIn: 'root',
 })
@@ -33,6 +35,7 @@ export class AuthService {
       })
       .pipe(
         tap((response) => {
+          this.markTabSessionActive();
           this.userSignal.set(response.user);
           this.updateCsrfTokenFromCookie();
         }),
@@ -44,6 +47,7 @@ export class AuthService {
       .post<LoginResponse>(`${this.baseUrl}/auth/refresh`, {})
       .pipe(
         tap((response) => {
+          this.markTabSessionActive();
           this.userSignal.set(response.user);
           this.updateCsrfTokenFromCookie();
         }),
@@ -82,6 +86,10 @@ export class AuthService {
   }
 
   restoreSession(): Promise<AuthUser | null> {
+    if (!this.hasActiveTabSession()) {
+      this.clear();
+      return Promise.resolve(null);
+    }
     return firstValueFrom(this.me())
       .then((user) => {
         this.userSignal.set(user);
@@ -94,12 +102,42 @@ export class AuthService {
   }
 
   clear(): void {
+    this.clearTabSession();
     this.userSignal.set(null);
     this.csrfSignal.set('');
   }
 
   getCsrfToken(): string {
     return this.csrfSignal();
+  }
+
+  private hasActiveTabSession(): boolean {
+    try {
+      return typeof sessionStorage !== 'undefined' &&
+        sessionStorage.getItem(TAB_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private markTabSessionActive(): void {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(TAB_SESSION_KEY, '1');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private clearTabSession(): void {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem(TAB_SESSION_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
   }
 
   private updateCsrfTokenFromCookie(): void {

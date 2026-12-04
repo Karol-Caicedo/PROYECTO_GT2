@@ -17,15 +17,9 @@ export interface AuthCookiePayload {
 @Injectable()
 export class CookieService {
   private readonly secure: boolean;
-  private readonly accessMaxAge: number;
-  private readonly refreshMaxAge: number;
 
   constructor(config: ConfigService<AppConfiguration, true>) {
     this.secure = config.get('auth.cookieSecure', { infer: true });
-    this.accessMaxAge =
-      config.get('auth.accessTtlSeconds', { infer: true }) * 1000;
-    this.refreshMaxAge =
-      config.get('auth.refreshTtlDays', { infer: true }) * 24 * 60 * 60 * 1000;
   }
 
   setAuthCookies(response: Response, payload: AuthCookiePayload): void {
@@ -33,13 +27,11 @@ export class CookieService {
       ...this.baseOptions(),
       httpOnly: true,
       path: '/api',
-      maxAge: this.accessMaxAge,
     });
     response.cookie(REFRESH_COOKIE, payload.refreshToken, {
       ...this.baseOptions(),
       httpOnly: true,
       path: '/api/auth',
-      maxAge: this.refreshMaxAge,
     });
     this.setCsrfCookie(response, payload.csrfToken);
   }
@@ -49,7 +41,6 @@ export class CookieService {
       ...this.baseOptions(),
       httpOnly: false,
       path: '/',
-      maxAge: this.refreshMaxAge,
     });
   }
 

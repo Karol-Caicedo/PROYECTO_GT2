@@ -78,9 +78,8 @@ describe('AdminDashboardPage', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('12');
     expect(el.textContent).toContain('Ingeniería de Sistemas');
-    expect(el.querySelectorAll('.kpi-card')).toHaveLength(6);
-    expect(el.textContent).toContain('Tasa de contratación');
-    expect(el.textContent).toContain('37.5%');
+    expect(el.querySelectorAll('.kpi-card')).toHaveLength(5);
+    expect(el.textContent).not.toContain('Tasa de contratación');
     expect(el.textContent).toContain('Pasantías en curso');
     expect(el.textContent).toContain('Próximas a finalizar (≤ 15 días)');
     expect(el.textContent).not.toContain('Cupos abiertos restantes');

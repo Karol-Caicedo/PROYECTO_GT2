@@ -21,6 +21,7 @@ describe('AuthService', () => {
     httpMock.verify();
     service.clear();
     document.cookie = '';
+    sessionStorage.clear();
   });
 
   it('mantiene la sesión autenticada a partir de la respuesta del login', () => {
@@ -76,8 +77,16 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBe(false);
   });
 
-  it('restaura la sesión consultando /auth/me sin depender de la cookie CSRF', async () => {
+  it('no restaura la sesión automáticamente en una pestaña nueva sin login previo', async () => {
+    sessionStorage.clear();
+    const restored = await service.restoreSession();
+    expect(restored).toBeNull();
+    expect(service.isAuthenticated()).toBe(false);
+  });
+
+  it('restaura la sesión consultando /auth/me cuando la pestaña actual ya inició sesión', async () => {
     document.cookie = '';
+    sessionStorage.setItem('up_tab_session_active', '1');
 
     const restored = service.restoreSession();
     const req = httpMock.expectOne((request) =>
