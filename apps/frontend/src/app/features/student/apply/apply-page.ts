@@ -127,7 +127,7 @@ export class ApplyPage implements OnInit {
   }
 
   openApply(vacancy: VacancySummary): void {
-    if (this.hasActiveSelection()) {
+    if (this.hasActiveSelection() || vacancy.slotsFull) {
       return;
     }
     this.selectedVacancy.set(vacancy);

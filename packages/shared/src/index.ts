@@ -573,8 +573,8 @@ export function computeFollowUpRemaining(
   if (todayUtc < startUtc) {
     return {
       totalDays,
-      remainingDays: diffFromToday,
-      label: `Faltan ${diffFromToday} ${diffFromToday === 1 ? 'día' : 'días'} para terminar (${totalDays} ${totalDays === 1 ? 'día' : 'días'} de convenio)`,
+      remainingDays: totalDays,
+      label: `Faltan ${totalDays} ${totalDays === 1 ? 'día' : 'días'} para terminar`,
     };
   }
 

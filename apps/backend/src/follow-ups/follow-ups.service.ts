@@ -209,22 +209,31 @@ export class FollowUpsService {
       options.careerId,
     );
 
+    const trimmedQ = options.q?.trim();
+    const numericApplicantCode =
+      trimmedQ && /^\d+$/.test(trimmedQ) ? Number.parseInt(trimmedQ, 10) : null;
+    const searchOr: Prisma.ApplicantFollowUpWhereInput[] = options.q
+      ? [
+          { contractNumber: { contains: options.q, mode: 'insensitive' } },
+          { companyName: { contains: options.q, mode: 'insensitive' } },
+          { studentCode: { contains: options.q, mode: 'insensitive' } },
+          { studentName: { contains: options.q, mode: 'insensitive' } },
+          { companyTutorName: { contains: options.q, mode: 'insensitive' } },
+          { facultyTutorName: { contains: options.q, mode: 'insensitive' } },
+          ...(numericApplicantCode !== null &&
+          Number.isSafeInteger(numericApplicantCode) &&
+          numericApplicantCode > 0 &&
+          numericApplicantCode <= 2_147_483_647
+            ? [{ application: { applicantCode: numericApplicantCode } }]
+            : []),
+        ]
+      : [];
+
     const where: Prisma.ApplicantFollowUpWhereInput = {
       ...(Object.keys(appScopeWhere).length > 0
         ? { application: appScopeWhere }
         : {}),
-      ...(options.q
-        ? {
-            OR: [
-              { contractNumber: { contains: options.q, mode: 'insensitive' } },
-              { companyName: { contains: options.q, mode: 'insensitive' } },
-              { studentCode: { contains: options.q, mode: 'insensitive' } },
-              { studentName: { contains: options.q, mode: 'insensitive' } },
-              { companyTutorName: { contains: options.q, mode: 'insensitive' } },
-              { facultyTutorName: { contains: options.q, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
+      ...(searchOr.length > 0 ? { OR: searchOr } : {}),
     };
 
     const { page, pageSize, skip, take } = normalizePagination(

@@ -79,6 +79,12 @@ describe('FollowUpsPage', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
 
+    const initialHeaders = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('thead th'),
+    ).map((th) => th.textContent?.trim());
+    expect(initialHeaders[0]).toBe('Código postulante');
+    expect(initialHeaders[1]).toBe('Nº Contrato');
+
     component.openCreate();
     component.onStudentCodeInput('584');
     fixture.detectChanges();

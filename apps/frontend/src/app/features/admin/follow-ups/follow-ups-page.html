@@ -421,30 +421,36 @@
       <table class="up-table follow-ups__table">
         <thead>
           <tr>
-            <th>Nº Contrato</th>
+            <th class="follow-ups__nowrap">Código postulante</th>
+            <th class="follow-ups__nowrap">Nº Contrato</th>
             <th>Empresa</th>
-            <th>id_estudiante</th>
+            <th class="follow-ups__nowrap">id_estudiante</th>
             <th>Nombre</th>
-            <th>Fecha contratación</th>
-            <th>Fecha fin</th>
-            <th>Tiempo convenio</th>
-            <th>Tiempo restante</th>
+            <th class="follow-ups__nowrap">Fecha contratación</th>
+            <th class="follow-ups__nowrap">Fecha fin</th>
+            <th class="follow-ups__nowrap">Tiempo convenio</th>
+            <th class="follow-ups__nowrap">Tiempo restante</th>
             <th>Tutor empresa</th>
             <th>Tutor / Docente</th>
-            <th>Acciones</th>
+            <th class="follow-ups__nowrap">Acciones</th>
           </tr>
         </thead>
         <tbody>
           @for (item of followUps(); track item.id) {
             <tr>
-              <td><strong>{{ item.contractNumber }}</strong></td>
-              <td>{{ item.companyName }}</td>
-              <td>{{ item.studentCode }}</td>
-              <td>{{ item.studentName }}</td>
-              <td>{{ item.hiredAt }}</td>
-              <td>{{ item.endsAt }}</td>
-              <td>{{ item.agreementDuration }}</td>
-              <td>
+              <td class="follow-ups__nowrap">
+                <strong>{{ item.applicantCode }}</strong>
+              </td>
+              <td class="follow-ups__nowrap">
+                <strong>{{ item.contractNumber }}</strong>
+              </td>
+              <td class="follow-ups__company">{{ item.companyName }}</td>
+              <td class="follow-ups__nowrap">{{ item.studentCode }}</td>
+              <td class="follow-ups__student">{{ item.studentName }}</td>
+              <td class="follow-ups__nowrap">{{ item.hiredAt }}</td>
+              <td class="follow-ups__nowrap">{{ item.endsAt }}</td>
+              <td class="follow-ups__nowrap">{{ item.agreementDuration }}</td>
+              <td class="follow-ups__nowrap">
                 <up-status-badge
                   [tone]="remainingTone(item)"
                   [label]="item.remainingLabel"
@@ -452,36 +458,38 @@
               </td>
               <td>
                 <div class="contact-cell">
-                  <span>{{ item.companyTutorName }}</span>
+                  <span class="contact-cell__name">{{ item.companyTutorName }}</span>
                   <small>{{ item.companyEmail }}</small>
                 </div>
               </td>
               <td>
                 <div class="contact-cell">
-                  <span>{{ item.facultyTutorName }}</span>
+                  <span class="contact-cell__name">{{ item.facultyTutorName }}</span>
                   <small>{{ item.facultyEmail }}</small>
                 </div>
               </td>
               <td class="follow-ups__actions">
-                <button
-                  type="button"
-                  class="btn btn--ghost btn--small"
-                  (click)="toggleExpanded(item.id)"
-                >
-                  {{ expandedId() === item.id ? 'Ocultar' : 'Detalle' }}
-                </button>
-                <button
-                  type="button"
-                  class="btn btn--primary btn--small"
-                  (click)="openEdit(item)"
-                >
-                  Actualizar
-                </button>
+                <div class="follow-ups__actions-group">
+                  <button
+                    type="button"
+                    class="btn btn--ghost btn--small"
+                    (click)="toggleExpanded(item.id)"
+                  >
+                    {{ expandedId() === item.id ? 'Ocultar' : 'Detalle' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--primary btn--small"
+                    (click)="openEdit(item)"
+                  >
+                    Actualizar
+                  </button>
+                </div>
               </td>
             </tr>
             @if (expandedId() === item.id) {
               <tr class="follow-ups__detail-row">
-                <td colspan="11">
+                <td colspan="12">
                   <div class="follow-ups__detail-grid">
                     <div>
                       <h4>Funciones asignadas</h4>

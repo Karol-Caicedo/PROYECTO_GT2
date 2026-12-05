@@ -84,6 +84,23 @@
 
       <div class="vacancies__form-row">
         <div class="field">
+          <label for="vacancy-slots">Límite de cupos (opcional)</label>
+          <input
+            id="vacancy-slots"
+            type="number"
+            min="1"
+            step="1"
+            formControlName="slots"
+            placeholder="Ej: 3"
+          />
+          @if (form.controls.slots.touched && form.controls.slots.invalid) {
+            <span class="field__error">
+              Ingresa un número entero mayor o igual a 1.
+            </span>
+          }
+        </div>
+
+        <div class="field">
           <label for="vacancy-closes-at">Fecha y hora de cierre (opcional)</label>
           <input
             id="vacancy-closes-at"
@@ -119,13 +136,19 @@
           <div class="vacancy-card__top">
             <h3 class="vacancy-card__company">{{ vacancy.companyName }}</h3>
             <up-status-badge
-              [tone]="vacancy.isArchived || vacancy.isClosed ? 'archived' : 'active'"
+              [tone]="
+                vacancy.isArchived || vacancy.isClosed || vacancy.slotsFull
+                  ? 'archived'
+                  : 'active'
+              "
               [label]="
                 vacancy.isArchived
                   ? 'Archivada'
                   : vacancy.isClosed
                     ? 'Cerrada'
-                    : 'Activa'
+                    : vacancy.slotsFull
+                      ? 'Cupos completos'
+                      : 'Activa'
               "
             />
           </div>
@@ -134,7 +157,11 @@
             @if (vacancy.careerName) {
               <span>Carrera: {{ vacancy.careerName }} · </span>
             }
-            <span>Aprobados: {{ vacancy.approvedCount ?? 0 }}</span>
+            @if (vacancy.slots !== null && vacancy.slots !== undefined) {
+              <span>Cupos: {{ vacancy.approvedCount ?? 0 }} / {{ vacancy.slots }}</span>
+            } @else {
+              <span>Aprobados: {{ vacancy.approvedCount ?? 0 }}</span>
+            }
             @if (vacancy.closesAt) {
               <span> · Cierre: {{ formatDate(vacancy.closesAt) }}</span>
             }
