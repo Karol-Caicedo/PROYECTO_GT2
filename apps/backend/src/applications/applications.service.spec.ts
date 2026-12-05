@@ -663,11 +663,13 @@ describe('ApplicationsService (M4 motivo)', () => {
           type: DocumentType.EXTENDED_TRANSCRIPT,
           fileName: 'notas.pdf',
           storageKey: 'notas-copy.pdf',
+          content: Uint8Array.from(savedBuffer),
         }),
         expect.objectContaining({
           type: DocumentType.CURRENT_SCHEDULE,
           fileName: 'horario.pdf',
           storageKey: 'horario-copy.pdf',
+          content: Uint8Array.from(savedBuffer),
         }),
         expect.objectContaining({
           type: DocumentType.RESUME,

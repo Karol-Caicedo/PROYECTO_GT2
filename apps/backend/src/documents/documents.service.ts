@@ -55,18 +55,25 @@ export class DocumentsService {
     }
 
     let buffer: Buffer;
-    try {
-      buffer = await this.storage.readPdf(doc.storageKey);
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        buffer = this.storage.createFallbackPdf(doc.fileName);
+    if (doc.content && doc.content.length > 0) {
+      buffer = Buffer.from(doc.content);
+    } else {
+      try {
+        buffer = await this.storage.readPdf(doc.storageKey);
         try {
-          await this.storage.saveRaw(doc.storageKey, buffer);
+          await this.prisma.document.update({
+            where: { id: doc.id },
+            data: { content: Uint8Array.from(buffer) },
+          });
         } catch {
-          // ignore cache write error
+          // ignore opportunistic backfill error
         }
-      } else {
-        throw error;
+      } catch (error) {
+        if (error instanceof NotFoundException) {
+          buffer = this.storage.createFallbackPdf(doc.fileName);
+        } else {
+          throw error;
+        }
       }
     }
 

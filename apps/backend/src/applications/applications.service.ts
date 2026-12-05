@@ -152,7 +152,11 @@ export class ApplicationsService {
   private async readStoredPdfBuffer(
     storageKey: string,
     fileName: string,
+    dbContent?: Uint8Array | null,
   ): Promise<Buffer> {
+    if (dbContent && dbContent.length > 0) {
+      return Buffer.from(dbContent);
+    }
     try {
       return await this.storage.readPdf(storageKey);
     } catch (error) {
@@ -303,6 +307,7 @@ export class ApplicationsService {
             type: true,
             fileName: true,
             storageKey: true,
+            content: true,
           },
         },
       },
@@ -406,18 +411,21 @@ export class ApplicationsService {
       ? await this.readStoredPdfBuffer(
           prevTranscript!.storageKey,
           prevTranscript!.fileName,
+          prevTranscript!.content,
         )
       : transcript!.buffer;
     const scheduleBuffer = canReusePrevious
       ? await this.readStoredPdfBuffer(
           prevSchedule!.storageKey,
           prevSchedule!.fileName,
+          prevSchedule!.content,
         )
       : schedule!.buffer;
     const resumeBuffer = canReusePrevious
       ? await this.readStoredPdfBuffer(
           prevResume!.storageKey,
           prevResume!.fileName,
+          prevResume!.content,
         )
       : resume!.buffer;
 
@@ -533,6 +541,7 @@ export class ApplicationsService {
                 sizeBytes: savedTranscript.sizeBytes,
                 storageKey: savedTranscript.storageKey,
                 checksum: savedTranscript.checksum,
+                content: Uint8Array.from(transcriptBuffer),
               },
               {
                 applicationId: app.id,
@@ -543,6 +552,7 @@ export class ApplicationsService {
                 sizeBytes: savedSchedule.sizeBytes,
                 storageKey: savedSchedule.storageKey,
                 checksum: savedSchedule.checksum,
+                content: Uint8Array.from(scheduleBuffer),
               },
               {
                 applicationId: app.id,
@@ -553,6 +563,7 @@ export class ApplicationsService {
                 sizeBytes: savedResume.sizeBytes,
                 storageKey: savedResume.storageKey,
                 checksum: savedResume.checksum,
+                content: Uint8Array.from(resumeBuffer),
               },
             ],
           });
