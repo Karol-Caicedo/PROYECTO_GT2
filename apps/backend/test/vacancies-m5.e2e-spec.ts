@@ -164,7 +164,7 @@ describe('Vacancies M5 - Closing date and slots (e2e)', () => {
     expect((applyRes.body as { message: string }).message).toContain('cerró');
   });
 
-  it('controla concurrencia en el último cupo (slots=1 -> [200, 409]), libera cupo al revertir y conserva postulaciones existentes tras cierre', async () => {
+  it('controla concurrencia en el último cupo al postularse (slots=1 -> [201, 409]), permite ampliar cupos y conserva postulaciones existentes tras cierre', async () => {
     const admin = await loginAs(ADMIN);
     const student1 = await loginAs(STUDENT_1);
     const careerId = student1.user.career!.id;
@@ -199,12 +199,33 @@ describe('Vacancies M5 - Closing date and slots (e2e)', () => {
     const vacancy = createRes.body as { id: string };
     createdVacancyIds.push(vacancy.id);
 
-    const app1Res = await submitApplication(student1, vacancy.id, '17.0');
-    expect(app1Res.status).toBe(201);
-    const app1Id = (app1Res.body as { id: string }).id;
+    // Carrera concurrente al postularse por el último cupo disponible (slots = 1)
+    const [r1, r2] = await Promise.all([
+      submitApplication(student1, vacancy.id, '17.0'),
+      submitApplication(student2, vacancy.id, '16.5'),
+    ]);
+
+    const statuses = [r1.status, r2.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([201, 409]);
+
+    const winnerRes = r1.status === 201 ? r1 : r2;
+    const loserStudent = r1.status === 201 ? student2 : student1;
+    const app1Id = (winnerRes.body as { id: string }).id;
     createdAppIds.push(app1Id);
 
-    const app2Res = await submitApplication(student2, vacancy.id, '16.5');
+    // Al ampliar el límite de cupos de 1 a 2, conserva el cupo ya ocupado y habilita el nuevo
+    const expandRes = await admin.agent
+      .patch(`/api/vacancies/${vacancy.id}`)
+      .set('X-CSRF-Token', admin.csrf)
+      .send({ slots: 2 })
+      .expect(200);
+    expect(expandRes.body).toMatchObject({
+      slots: 2,
+      approvedCount: 1,
+      slotsFull: false,
+    });
+
+    const app2Res = await submitApplication(loserStudent, vacancy.id, '16.5');
     expect(app2Res.status).toBe(201);
     const app2Id = (app2Res.body as { id: string }).id;
     createdAppIds.push(app2Id);
@@ -217,36 +238,23 @@ describe('Vacancies M5 - Closing date and slots (e2e)', () => {
     await admin.agent
       .patch(`/api/applications/${app2Id}/criteria`)
       .set('X-CSRF-Token', admin.csrf)
-      .send({ met: true })
+      .send({ met: false })
       .expect(200);
 
-    // Carrera concurrente por el último cupo (slots = 1)
-    const [r1, r2] = await Promise.all([
-      admin.agent
-        .patch(`/api/applications/${app1Id}/status`)
-        .set('X-CSRF-Token', admin.csrf)
-        .send({ status: 'APPROVED' }),
-      admin.agent
-        .patch(`/api/applications/${app2Id}/status`)
-        .set('X-CSRF-Token', admin.csrf)
-        .send({ status: 'APPROVED' }),
-    ]);
-
-    const statuses = [r1.status, r2.status].sort((a, b) => a - b);
-    expect(statuses).toEqual([200, 409]);
-
-    const winnerId = r1.status === 200 ? app1Id : app2Id;
-    const loserId = r1.status === 200 ? app2Id : app1Id;
-
-    // Al revertir APPROVED -> PENDING, se libera el cupo y el segundo estudiante puede aprobarse
-    await admin.agent
-      .patch(`/api/applications/${winnerId}/status`)
+    // Rechazar / marcar no cumple NO libera el cupo ocupado al postularse
+    const afterRejectRes = await admin.agent
+      .patch(`/api/vacancies/${vacancy.id}`)
       .set('X-CSRF-Token', admin.csrf)
-      .send({ status: 'PENDING', reason: 'Liberando cupo para reasignación' })
+      .send({ description: 'Vacante actualizada con 2 cupos ocupados' })
       .expect(200);
+    expect(afterRejectRes.body).toMatchObject({
+      slots: 2,
+      approvedCount: 2,
+      slotsFull: true,
+    });
 
     await admin.agent
-      .patch(`/api/applications/${loserId}/status`)
+      .patch(`/api/applications/${app1Id}/status`)
       .set('X-CSRF-Token', admin.csrf)
       .send({ status: 'APPROVED' })
       .expect(200);
@@ -258,19 +266,19 @@ describe('Vacancies M5 - Closing date and slots (e2e)', () => {
       .send({ closesAt: '2020-01-01' })
       .expect(200);
 
-    const [metListRes, approvedListRes] = await Promise.all([
-      admin.agent
-        .get('/api/applications')
-        .query({ view: 'MET', q: `Empresa Cupos ${suffix}` }),
+    const [approvedListRes, rejectedListRes] = await Promise.all([
       admin.agent
         .get('/api/applications')
         .query({ view: 'APPROVED', q: `Empresa Cupos ${suffix}` }),
+      admin.agent
+        .get('/api/applications')
+        .query({ view: 'REJECTED', q: `Empresa Cupos ${suffix}` }),
     ]);
-    expect(metListRes.status).toBe(200);
     expect(approvedListRes.status).toBe(200);
+    expect(rejectedListRes.status).toBe(200);
     const totalVisible =
-      (metListRes.body as { items: unknown[] }).items.length +
-      (approvedListRes.body as { items: unknown[] }).items.length;
+      (approvedListRes.body as { items: unknown[] }).items.length +
+      (rejectedListRes.body as { items: unknown[] }).items.length;
     expect(totalVisible).toBe(2);
   });
 });
