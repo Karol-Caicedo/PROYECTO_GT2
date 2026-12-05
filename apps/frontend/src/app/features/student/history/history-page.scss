@@ -64,6 +64,9 @@
   margin: 0;
   color: var(--up-text-soft);
   font-size: var(--up-text-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .history-card__notice {

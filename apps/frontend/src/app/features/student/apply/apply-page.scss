@@ -43,6 +43,9 @@
   margin: var(--up-space-1) 0 0;
   color: var(--up-muted);
   font-size: var(--up-text-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .apply__uploads {
@@ -179,6 +182,8 @@
   color: var(--up-text-soft);
   font-size: var(--up-text-sm);
   line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   flex: 1;
 }
 

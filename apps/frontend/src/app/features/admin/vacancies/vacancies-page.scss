@@ -67,11 +67,26 @@
 }
 
 .field input,
+.field select,
 .field textarea {
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--up-border);
   border-radius: var(--up-radius-sm);
   background: var(--up-surface);
+  color: var(--up-text);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.vacancies__form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.85rem;
 }
 
 .field__error {
@@ -120,7 +135,10 @@
 .vacancy-card__description {
   margin: 0;
   font-size: 0.875rem;
+  line-height: 1.5;
   color: var(--up-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   flex: 1;
 }
 
