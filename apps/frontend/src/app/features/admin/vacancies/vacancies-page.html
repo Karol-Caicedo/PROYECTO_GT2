@@ -158,9 +158,19 @@
               <span>Carrera: {{ vacancy.careerName }} · </span>
             }
             @if (vacancy.slots !== null && vacancy.slots !== undefined) {
-              <span>Cupos: {{ vacancy.approvedCount ?? 0 }} / {{ vacancy.slots }}</span>
+              <span>
+                Cupos: {{ vacancy.approvedCount ?? 0 }} / {{ vacancy.slots }}
+                @if (!vacancy.slotsFull) {
+                  ({{ vacancy.slots - (vacancy.approvedCount ?? 0) }}
+                  {{
+                    vacancy.slots - (vacancy.approvedCount ?? 0) === 1
+                      ? 'disponible'
+                      : 'disponibles'
+                  }})
+                }
+              </span>
             } @else {
-              <span>Aprobados: {{ vacancy.approvedCount ?? 0 }}</span>
+              <span>Postulantes: {{ vacancy.approvedCount ?? 0 }}</span>
             }
             @if (vacancy.closesAt) {
               <span> · Cierre: {{ formatDate(vacancy.closesAt) }}</span>

@@ -192,6 +192,6 @@ describe('VacanciesPage', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Cerrada');
-    expect(text).toContain('Aprobados: 1');
+    expect(text).toContain('Postulantes: 1');
   });
 });

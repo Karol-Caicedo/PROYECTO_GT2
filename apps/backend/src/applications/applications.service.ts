@@ -218,9 +218,7 @@ export class ApplicationsService {
         career: { select: { name: true } },
         _count: {
           select: {
-            applications: {
-              where: { status: ApplicationStatus.APPROVED },
-            },
+            applications: true,
           },
         },
       },
@@ -378,13 +376,12 @@ export class ApplicationsService {
     }
 
     if (vacancy.slots !== null) {
-      const approvedCount = await this.prisma.application.count({
+      const occupiedCount = await this.prisma.application.count({
         where: {
           vacancyId: vacancy.id,
-          status: ApplicationStatus.APPROVED,
         },
       });
-      if (approvedCount >= vacancy.slots) {
+      if (occupiedCount >= vacancy.slots) {
         throw new ConflictException(
           'Los cupos de esta vacante ya están completos.',
         );
@@ -498,13 +495,12 @@ export class ApplicationsService {
           }
 
           if (lockedVacancy.slots !== null) {
-            const approvedCount = await transaction.application.count({
+            const occupiedCount = await transaction.application.count({
               where: {
                 vacancyId: dto.vacancyId,
-                status: ApplicationStatus.APPROVED,
               },
             });
-            if (approvedCount >= lockedVacancy.slots) {
+            if (occupiedCount >= lockedVacancy.slots) {
               throw new ConflictException(
                 'Los cupos de esta vacante ya están completos.',
               );

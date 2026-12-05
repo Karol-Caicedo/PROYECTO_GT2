@@ -14,7 +14,6 @@ import {
 } from '../common/dto/pagination.dto.js';
 import type { AppConfiguration } from '../config/configuration.js';
 import {
-  ApplicationStatus,
   CatalogStatus,
   type Prisma,
 } from '../generated/prisma/client.js';
@@ -23,29 +22,18 @@ import { RealtimeService } from '../realtime/realtime.service.js';
 import type { CreateVacancyDto, UpdateVacancyDto } from './dto/vacancy.dto.js';
 import { parseClosesAtInTimezone } from './timezone.util.js';
 
-type VacancyWithApprovedCount = Prisma.VacancyGetPayload<{
-  include: {
-    career: { select: { name: true } };
-    _count: {
-      select: {
-        applications: {
-          where: { status: 'APPROVED' };
-        };
-      };
-    };
-  };
-}>;
-
 const VACANCY_SUMMARY_INCLUDE = {
   career: { select: { name: true } },
   _count: {
     select: {
-      applications: {
-        where: { status: ApplicationStatus.APPROVED },
-      },
+      applications: true,
     },
   },
 } satisfies Prisma.VacancyInclude;
+
+type VacancyWithApprovedCount = Prisma.VacancyGetPayload<{
+  include: typeof VACANCY_SUMMARY_INCLUDE;
+}>;
 
 export function toVacancySummary(
   vacancy: VacancyWithApprovedCount,

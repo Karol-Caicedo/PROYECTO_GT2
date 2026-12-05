@@ -207,6 +207,13 @@
                   Cupos: {{ vacancy.approvedCount ?? 0 }} / {{ vacancy.slots }}
                   @if (vacancy.slotsFull) {
                     <strong>(Cupos completos)</strong>
+                  } @else {
+                    ({{ vacancy.slots - (vacancy.approvedCount ?? 0) }}
+                    {{
+                      vacancy.slots - (vacancy.approvedCount ?? 0) === 1
+                        ? 'disponible'
+                        : 'disponibles'
+                    }})
                   }
                 </span>
               }
