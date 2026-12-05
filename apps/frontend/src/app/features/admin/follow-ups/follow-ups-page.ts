@@ -19,6 +19,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import {
   FOLLOW_UP_ASSIGNED_FUNCTIONS_MAX_WORDS,
   FOLLOW_UP_PERFORMANCE_MAX_WORDS,
+  computeAgreementDuration,
   computeFollowUpRemaining,
   countWords,
   type ApplicantFollowUpSummary,
@@ -114,6 +115,13 @@ export class FollowUpsPage implements OnInit {
     countWords(this.performanceInput()),
   );
 
+  readonly agreementDurationPreview = computed(() =>
+    computeAgreementDuration(
+      this.hiredAtInput().trim(),
+      this.endsAtInput().trim(),
+    ),
+  );
+
   readonly remainingPreview = computed(() => {
     const start = this.hiredAtInput().trim();
     const end = this.endsAtInput().trim();
@@ -144,7 +152,6 @@ export class FollowUpsPage implements OnInit {
     studentCode: ['', [Validators.required, Validators.maxLength(50)]],
     hiredAt: ['', [Validators.required]],
     endsAt: ['', [Validators.required]],
-    agreementDuration: ['', [Validators.required, Validators.maxLength(120)]],
     companyTutorName: ['', [Validators.required, Validators.maxLength(200)]],
     companyEmail: [
       '',
@@ -184,6 +191,14 @@ export class FollowUpsPage implements OnInit {
     this.usersApi.listCareers().subscribe({
       next: (careers) => this.careers.set(careers),
     });
+
+    this.form.controls.hiredAt.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => this.hiredAtInput.set(value));
+
+    this.form.controls.endsAt.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => this.endsAtInput.set(value));
 
     this.loadCandidates();
     this.loadFollowUps();
@@ -285,7 +300,6 @@ export class FollowUpsPage implements OnInit {
       studentCode: '',
       hiredAt: '',
       endsAt: '',
-      agreementDuration: '',
       companyTutorName: '',
       companyEmail: '',
       facultyTutorName: '',
@@ -320,7 +334,6 @@ export class FollowUpsPage implements OnInit {
       studentCode: item.studentCode,
       hiredAt: item.hiredAt,
       endsAt: item.endsAt,
-      agreementDuration: item.agreementDuration,
       companyTutorName: item.companyTutorName,
       companyEmail: item.companyEmail,
       facultyTutorName: item.facultyTutorName,
@@ -440,7 +453,7 @@ export class FollowUpsPage implements OnInit {
           contractNumber: raw.contractNumber.trim(),
           hiredAt: raw.hiredAt,
           endsAt: raw.endsAt,
-          agreementDuration: raw.agreementDuration.trim(),
+          agreementDuration: computeAgreementDuration(raw.hiredAt, raw.endsAt),
           companyTutorName: raw.companyTutorName.trim(),
           companyEmail: raw.companyEmail.trim().toLowerCase(),
           facultyTutorName: raw.facultyTutorName.trim(),
@@ -476,7 +489,7 @@ export class FollowUpsPage implements OnInit {
         contractNumber: raw.contractNumber.trim(),
         hiredAt: raw.hiredAt,
         endsAt: raw.endsAt,
-        agreementDuration: raw.agreementDuration.trim(),
+        agreementDuration: computeAgreementDuration(raw.hiredAt, raw.endsAt),
         companyTutorName: raw.companyTutorName.trim(),
         companyEmail: raw.companyEmail.trim().toLowerCase(),
         facultyTutorName: raw.facultyTutorName.trim(),

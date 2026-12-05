@@ -109,7 +109,6 @@ describe('FollowUpsPage', () => {
       contractNumber: 'CTR-2026-099',
       hiredAt: '2026-12-01',
       endsAt: '2027-06-01',
-      agreementDuration: '6 meses',
       companyTutorName: 'Tutor DIAN',
       companyEmail: 'tutor@dian.gov.co',
       facultyTutorName: 'Docente UP',
@@ -117,6 +116,12 @@ describe('FollowUpsPage', () => {
       assignedFunctions: 'palabra '.repeat(1001).trim(),
       performance: 'Buen desempeño.',
     });
+    fixture.detectChanges();
+    const durationInput = el.querySelector(
+      '#fu-agreement-duration',
+    ) as HTMLInputElement;
+    expect(durationInput.readOnly).toBe(true);
+    expect(durationInput.value).toBe('6 meses');
     expect(component.form.controls.assignedFunctions.hasError('maxWords')).toBe(
       true,
     );
@@ -130,6 +135,7 @@ describe('FollowUpsPage', () => {
         applicationId: 'app-1',
         studentCode: '584',
         contractNumber: 'CTR-2026-099',
+        agreementDuration: '6 meses',
       }),
     );
 

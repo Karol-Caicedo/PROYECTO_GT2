@@ -530,6 +530,73 @@ function getBogotaTodayUtc(referenceDate: Date): number {
   return Date.UTC(year, month - 1, day);
 }
 
+export function computeAgreementDuration(
+  hiredAt: string,
+  endsAt: string,
+): string {
+  const startUtc = parseIsoCalendarDayUtc(hiredAt);
+  const endUtc = parseIsoCalendarDayUtc(endsAt);
+  if (startUtc === null || endUtc === null || endUtc < startUtc) {
+    return '';
+  }
+
+  if (endUtc === startUtc) {
+    return '0 días';
+  }
+
+  const startDate = new Date(startUtc);
+  const endDate = new Date(endUtc);
+  const startYear = startDate.getUTCFullYear();
+  const startMonth = startDate.getUTCMonth();
+  const startDay = startDate.getUTCDate();
+  const endYear = endDate.getUTCFullYear();
+  const endMonth = endDate.getUTCMonth();
+
+  const anchoredUtcForMonths = (monthsToAdd: number): number => {
+    const targetMonthIndex = startMonth + monthsToAdd;
+    const targetYear = startYear + Math.floor(targetMonthIndex / 12);
+    const normalizedMonth = ((targetMonthIndex % 12) + 12) % 12;
+    const lastDayOfTargetMonth = new Date(
+      Date.UTC(targetYear, normalizedMonth + 1, 0),
+    ).getUTCDate();
+    return Date.UTC(
+      targetYear,
+      normalizedMonth,
+      Math.min(startDay, lastDayOfTargetMonth),
+    );
+  };
+
+  let totalMonths = (endYear - startYear) * 12 + (endMonth - startMonth);
+  let anchorUtc = anchoredUtcForMonths(totalMonths);
+  if (anchorUtc > endUtc) {
+    totalMonths -= 1;
+    anchorUtc = anchoredUtcForMonths(totalMonths);
+  }
+
+  const days = Math.max(0, Math.round((endUtc - anchorUtc) / MS_PER_DAY));
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
+
+  const parts: string[] = [];
+  if (years > 0) {
+    parts.push(`${years} ${years === 1 ? 'año' : 'años'}`);
+  }
+  if (months > 0) {
+    parts.push(`${months} ${months === 1 ? 'mes' : 'meses'}`);
+  }
+  if (days > 0 || parts.length === 0) {
+    parts.push(`${days} ${days === 1 ? 'día' : 'días'}`);
+  }
+
+  if (parts.length === 1) {
+    return parts[0];
+  }
+  if (parts.length === 2) {
+    return `${parts[0]} y ${parts[1]}`;
+  }
+  return `${parts[0]}, ${parts[1]} y ${parts[2]}`;
+}
+
 export interface FollowUpRemainingInfo {
   totalDays: number;
   remainingDays: number;
@@ -626,7 +693,7 @@ export interface CreateApplicantFollowUpRequest {
   contractNumber: string;
   hiredAt: string;
   endsAt: string;
-  agreementDuration: string;
+  agreementDuration?: string;
   companyTutorName: string;
   companyEmail: string;
   facultyTutorName: string;

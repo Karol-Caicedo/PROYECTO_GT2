@@ -181,6 +181,7 @@
             formControlName="hiredAt"
             [min]="minDate"
             (input)="onHiredAtInput($any($event.target).value)"
+            (change)="onHiredAtInput($any($event.target).value)"
           />
           @if (form.controls.hiredAt.touched && form.controls.hiredAt.invalid) {
             <span class="field__error">
@@ -197,6 +198,7 @@
             formControlName="endsAt"
             [min]="minEndsAt()"
             (input)="onEndsAtInput($any($event.target).value)"
+            (change)="onEndsAtInput($any($event.target).value)"
           />
           @if (form.controls.endsAt.touched && form.controls.endsAt.invalid) {
             <span class="field__error">Selecciona la fecha de fin.</span>
@@ -208,16 +210,10 @@
           <input
             id="fu-agreement-duration"
             type="text"
-            formControlName="agreementDuration"
-            maxlength="120"
-            placeholder="Ej: 6 meses"
+            readonly
+            [value]="agreementDurationPreview()"
+            placeholder="Se calcula automáticamente con inicio y fin"
           />
-          @if (
-            form.controls.agreementDuration.touched &&
-            form.controls.agreementDuration.invalid
-          ) {
-            <span class="field__error">Ingresa el tiempo del convenio.</span>
-          }
         </div>
 
         <div class="field">

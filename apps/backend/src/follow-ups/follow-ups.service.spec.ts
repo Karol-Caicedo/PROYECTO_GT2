@@ -164,14 +164,13 @@ describe('FollowUpsService', () => {
     );
   });
 
-  it('crea seguimiento tomando empresa y nombre desde la postulación contratada y calcula días restantes', async () => {
+  it('crea seguimiento tomando empresa y nombre desde la postulación contratada y calcula duración y días restantes', async () => {
     const { service, followUpCreate } = createService();
     const created = await service.create(SUPER_ADMIN, {
       studentCode: '584',
       contractNumber: 'CTR-2026-001',
       hiredAt: '2026-12-01',
       endsAt: '2027-05-31',
-      agreementDuration: '6 meses',
       companyTutorName: 'Carlos Mendoza',
       companyEmail: 'tutor@dian.gov.co',
       facultyTutorName: 'Dra. Laura Gómez',
@@ -187,9 +186,11 @@ describe('FollowUpsService', () => {
           companyName: 'DIAN',
           studentCode: '584',
           studentName: 'Karol Caicedo Moreno',
+          agreementDuration: '5 meses y 30 días',
         }),
       }),
     );
+    expect(created.agreementDuration).toBe('5 meses y 30 días');
     expect(created.totalDays).toBe(181);
     expect(created.remainingLabel).toContain('para terminar');
   });

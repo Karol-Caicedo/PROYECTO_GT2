@@ -149,14 +149,20 @@ export class CreateFollowUpDto implements CreateApplicantFollowUpRequest {
   })
   endsAt!: string;
 
-  @ApiProperty({ type: String, example: '6 meses', maxLength: 120 })
-  @Transform(trimString)
+  @ApiPropertyOptional({
+    type: String,
+    example: '6 meses',
+    maxLength: 120,
+    description:
+      'Se calcula automáticamente en el servidor a partir de hiredAt y endsAt.',
+  })
+  @IsOptional()
+  @Transform(emptyToUndefined)
   @IsString({ message: 'El tiempo de convenio debe ser texto.' })
-  @IsNotEmpty({ message: 'El tiempo de convenio es obligatorio.' })
   @MaxLength(120, {
     message: 'El tiempo de convenio no puede superar los 120 caracteres.',
   })
-  agreementDuration!: string;
+  agreementDuration?: string;
 
   @ApiProperty({ type: String, example: 'Carlos Mendoza', maxLength: 200 })
   @Transform(trimString)

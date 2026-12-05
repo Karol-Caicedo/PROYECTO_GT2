@@ -6,6 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import {
+  computeAgreementDuration,
   computeFollowUpRemaining,
   type ApplicantFollowUpSummary,
   type HiredCandidateSummary,
@@ -121,7 +122,8 @@ function toFollowUpSummary(row: FollowUpWithRelations): ApplicantFollowUpSummary
     },
     hiredAt,
     endsAt,
-    agreementDuration: row.agreementDuration,
+    agreementDuration:
+      computeAgreementDuration(hiredAt, endsAt) || row.agreementDuration,
     totalDays: remaining.totalDays,
     remainingDays: remaining.remainingDays,
     remainingLabel: remaining.label,
@@ -359,7 +361,7 @@ export class FollowUpsService {
           studentName: approvedApp.student.user.fullName,
           hiredAt: hiredDate,
           endsAt: endDate,
-          agreementDuration: dto.agreementDuration,
+          agreementDuration: computeAgreementDuration(dto.hiredAt, dto.endsAt),
           companyTutorName: dto.companyTutorName,
           companyEmail: dto.companyEmail,
           facultyTutorName: dto.facultyTutorName,
@@ -444,9 +446,10 @@ export class FollowUpsService {
         studentName: existing.application.student.user.fullName,
         ...(dto.hiredAt !== undefined ? { hiredAt: nextHiredAt } : {}),
         ...(dto.endsAt !== undefined ? { endsAt: nextEndsAt } : {}),
-        ...(dto.agreementDuration !== undefined
-          ? { agreementDuration: dto.agreementDuration }
-          : {}),
+        agreementDuration: computeAgreementDuration(
+          formatDateOnly(nextHiredAt),
+          formatDateOnly(nextEndsAt),
+        ),
         ...(dto.companyTutorName !== undefined
           ? { companyTutorName: dto.companyTutorName }
           : {}),
