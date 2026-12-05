@@ -133,6 +133,7 @@ function toFollowUpSummary(row: FollowUpWithRelations): ApplicantFollowUpSummary
     facultyEmail: row.facultyEmail,
     assignedFunctions: row.assignedFunctions,
     performance: row.performance,
+    performanceUpdatedAt: (row.performanceUpdatedAt ?? row.updatedAt).toISOString(),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -368,6 +369,7 @@ export class FollowUpsService {
           facultyEmail: dto.facultyEmail,
           assignedFunctions: dto.assignedFunctions,
           performance: dto.performance,
+          performanceUpdatedAt: new Date(),
           createdById: actor.id,
           updatedById: actor.id,
         },
@@ -466,7 +468,12 @@ export class FollowUpsService {
           ? { assignedFunctions: dto.assignedFunctions }
           : {}),
         ...(dto.performance !== undefined
-          ? { performance: dto.performance }
+          ? {
+              performance: dto.performance,
+              ...(dto.performance.trim() !== existing.performance.trim()
+                ? { performanceUpdatedAt: new Date() }
+                : {}),
+            }
           : {}),
         updatedById: actor.id,
       },

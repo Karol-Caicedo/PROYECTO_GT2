@@ -399,6 +399,9 @@ export class ApplicantFollowUpSummaryDto implements ApplicantFollowUpSummary {
   @ApiProperty({ type: String })
   performance!: string;
 
+  @ApiPropertyOptional({ type: String, format: 'date-time' })
+  performanceUpdatedAt?: string;
+
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: string;
 

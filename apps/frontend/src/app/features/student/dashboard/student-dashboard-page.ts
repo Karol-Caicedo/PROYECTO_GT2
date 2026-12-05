@@ -164,6 +164,18 @@ export class StudentDashboardPage implements OnInit {
     }).format(utcDate);
   }
 
+  formatDateTime(isoTimestamp: string): string {
+    const date = new Date(isoTimestamp);
+    if (Number.isNaN(date.getTime())) {
+      return isoTimestamp;
+    }
+    return new Intl.DateTimeFormat('es-CO', {
+      timeZone: 'America/Bogota',
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(date);
+  }
+
   semaphoreKind(
     app: ApplicationSummary,
   ): 'neutral' | 'pending' | 'approved' | 'rejected' {

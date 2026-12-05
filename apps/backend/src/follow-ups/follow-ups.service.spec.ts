@@ -254,7 +254,7 @@ describe('FollowUpsService', () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it('permite actualizar un registro de seguimiento existente', async () => {
+  it('permite actualizar un registro de seguimiento existente y actualiza performanceUpdatedAt cuando cambia el desempeño', async () => {
     const { service, followUpUpdate } = createService();
     const updated = await service.update(SUPER_ADMIN, 'fu1', {
       contractNumber: 'CTR-2026-002',
@@ -267,10 +267,12 @@ describe('FollowUpsService', () => {
         data: expect.objectContaining({
           contractNumber: 'CTR-2026-002',
           performance: 'Desempeño sobresaliente actualizado.',
+          performanceUpdatedAt: expect.any(Date),
         }),
       }),
     );
     expect(updated.contractNumber).toBe('CTR-2026-002');
+    expect(updated.performanceUpdatedAt).toBeTruthy();
   });
 
   it('devuelve el seguimiento guardado del estudiante autenticado para su dashboard', async () => {

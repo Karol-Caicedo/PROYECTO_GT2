@@ -397,12 +397,13 @@ model ApplicantFollowUp {
   companyEmail      String   @db.VarChar(254)
   facultyTutorName  String   @db.VarChar(200)
   facultyEmail      String   @db.VarChar(254)
-  assignedFunctions String   @db.Text
-  performance       String   @db.Text
-  createdById       String?  @db.Uuid
-  updatedById       String?  @db.Uuid
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  assignedFunctions    String    @db.Text
+  performance          String    @db.Text
+  performanceUpdatedAt DateTime?
+  createdById          String?   @db.Uuid
+  updatedById          String?   @db.Uuid
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   createdBy   User?       @relation("FollowUpCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)

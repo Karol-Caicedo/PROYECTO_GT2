@@ -130,6 +130,32 @@
       }
     </article>
 
+    @if (followUp(); as fu) {
+      <article class="performance-card">
+        <div class="performance-card__head">
+          <h3 class="performance-card__title">Mis funciones y mi desempeño</h3>
+        </div>
+
+        <div class="performance-card__grid">
+          <section class="performance-box">
+            <h4 class="performance-box__title">Mis funciones</h4>
+            <p class="performance-box__text">{{ fu.assignedFunctions }}</p>
+          </section>
+
+          <section class="performance-box">
+            <h4 class="performance-box__title">Mi desempeño</h4>
+            <p class="performance-box__text">{{ fu.performance }}</p>
+            <footer class="performance-box__footer">
+              Fecha de actualización:
+              <strong>
+                {{ formatDateTime(fu.performanceUpdatedAt ?? fu.updatedAt) }}
+              </strong>
+            </footer>
+          </section>
+        </div>
+      </article>
+    }
+
     <div class="kpi-strip">
       <div class="kpi-card">
         <span class="kpi-card__label">Total postulaciones</span>

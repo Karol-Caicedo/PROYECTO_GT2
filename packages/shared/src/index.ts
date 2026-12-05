@@ -683,6 +683,7 @@ export interface ApplicantFollowUpSummary {
   facultyEmail: string;
   assignedFunctions: string;
   performance: string;
+  performanceUpdatedAt?: string;
   createdAt: string;
   updatedAt: string;
 }

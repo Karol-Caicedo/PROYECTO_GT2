@@ -31,6 +31,7 @@ const SAMPLE_FOLLOW_UP: ApplicantFollowUpSummary = {
   facultyEmail: 'laura@upacifico.edu.co',
   assignedFunctions: 'Soporte técnico.',
   performance: 'Buen desempeño.',
+  performanceUpdatedAt: '2026-12-04T15:30:00.000Z',
   createdAt: '2026-12-02T10:00:00.000Z',
   updatedAt: '2026-12-02T10:00:00.000Z',
 };
@@ -118,6 +119,10 @@ describe('StudentDashboardPage', () => {
     expect(text).toContain('CTR-2026-001');
     expect(text).toContain('Carlos Mendoza');
     expect(text).toContain('Dra. Laura Gómez');
+    expect(text).toContain('Mis funciones y mi desempeño');
+    expect(text).toContain('Soporte técnico.');
+    expect(text).toContain('Buen desempeño.');
+    expect(text).toContain('Fecha de actualización:');
     expect(text).toContain('Microsoft');
     expect(text).toContain('Contratado');
     expect(text).toContain('Descartada');

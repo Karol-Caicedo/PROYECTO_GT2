@@ -31,6 +31,7 @@
 }
 
 .internship-card,
+.performance-card,
 .apps-panel {
   background: var(--up-surface);
   border: 1px solid var(--up-border);
@@ -43,6 +44,7 @@
 }
 
 .internship-card__head,
+.performance-card__head,
 .apps-panel__head {
   display: flex;
   justify-content: space-between;
@@ -52,6 +54,7 @@
 }
 
 .internship-card__title,
+.performance-card__title,
 .apps-panel__head h3 {
   margin: 0;
   color: var(--up-primary);
@@ -173,6 +176,53 @@
   color: var(--up-text-soft);
   font-size: var(--up-text-sm);
   line-height: 1.5;
+}
+
+.performance-card__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--up-space-4);
+}
+
+.performance-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--up-space-2);
+  padding: var(--up-space-4);
+  border-radius: var(--up-radius-sm);
+  background: var(--up-surface-subtle);
+  border: 1px solid var(--up-border);
+}
+
+.performance-box__title {
+  margin: 0;
+  color: var(--up-primary);
+  font-size: var(--up-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 700;
+}
+
+.performance-box__text {
+  margin: 0;
+  color: var(--up-text-soft);
+  font-size: var(--up-text-sm);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+
+.performance-box__footer {
+  margin-top: var(--up-space-2);
+  padding-top: var(--up-space-2);
+  border-top: 1px solid var(--up-border);
+  font-size: var(--up-text-xs);
+  color: var(--up-muted);
+}
+
+.performance-box__footer strong {
+  color: var(--up-text-soft);
 }
 
 .kpi-strip {
