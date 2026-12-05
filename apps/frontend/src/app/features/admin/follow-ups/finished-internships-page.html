@@ -1,0 +1,102 @@
+<section class="finished-internships">
+  <header class="finished-internships__header">
+    <div>
+      <h2 class="finished-internships__title">
+        HISTORIAL DE PASANTÍAS FINALIZADAS
+      </h2>
+    </div>
+
+    <div class="finished-internships__header-actions">
+      @if (isSuperAdmin() && careers().length > 0) {
+        <div class="field field--inline">
+          <label for="fi-career-filter">Filtrar por carrera</label>
+          <select
+            id="fi-career-filter"
+            [value]="selectedCareerId()"
+            (change)="onCareerChange($any($event.target).value)"
+          >
+            <option value="">Todas las carreras</option>
+            @for (career of careers(); track career.id) {
+              <option [value]="career.id">{{ career.name }}</option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+  </header>
+
+  <up-paginated-controls
+    [page]="page()"
+    [pageSize]="pageSize()"
+    [total]="total()"
+    [query]="searchTerm()"
+    [loading]="loading()"
+    placeholder="Buscar por código, ID, nombre o empresa..."
+    (queryChange)="onQueryChange($event)"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)"
+  />
+
+  @if (loading()) {
+    <up-skeleton
+      variant="table"
+      [count]="3"
+      label="Cargando historial de pasantías finalizadas..."
+    />
+  } @else if (error()) {
+    <up-error-state
+      title="Error al cargar el historial"
+      [message]="error()"
+      (retry)="loadHistory()"
+    />
+  } @else if (items().length === 0) {
+    <up-empty-state
+      title="Aún no hay pasantías finalizadas"
+      description="Los estudiantes de SEGUIMIENTO POSTULANTES aparecerán aquí automáticamente cuando termine su tiempo de pasantía."
+    />
+  } @else {
+    <div class="up-table-wrap finished-internships__table-wrap">
+      <table class="up-table finished-internships__table">
+        <thead>
+          <tr>
+            <th class="finished-internships__nowrap">Código postulación</th>
+            <th class="finished-internships__nowrap">Id estudiante</th>
+            <th>Nombre</th>
+            <th>Nombre empresa</th>
+            <th class="finished-internships__nowrap">Tiempo de pasantía</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr>
+              <td class="finished-internships__nowrap">
+                <strong>{{ item.applicantCode }}</strong>
+              </td>
+              <td class="finished-internships__nowrap">
+                {{ item.studentCode }}
+              </td>
+              <td class="finished-internships__student">
+                {{ item.studentName }}
+              </td>
+              <td class="finished-internships__company">
+                {{ item.companyName }}
+              </td>
+              <td>
+                <div class="duration-cell">
+                  <span class="duration-cell__main">
+                    {{ item.agreementDuration }}
+                    ({{ item.totalDays }}
+                    {{ item.totalDays === 1 ? 'día' : 'días' }})
+                  </span>
+                  <small class="duration-cell__dates">
+                    {{ item.hiredAt }} → {{ item.endsAt }}
+                  </small>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

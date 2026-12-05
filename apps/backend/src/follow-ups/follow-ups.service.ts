@@ -89,6 +89,19 @@ function formatDateOnly(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+function getBogotaTodayUtcDate(referenceDate: Date = new Date()): Date {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(referenceDate);
+  const year = Number(parts.find((p) => p.type === 'year')?.value ?? '1970');
+  const month = Number(parts.find((p) => p.type === 'month')?.value ?? '1');
+  const day = Number(parts.find((p) => p.type === 'day')?.value ?? '1');
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
 function toFollowUpSummary(row: FollowUpWithRelations): ApplicantFollowUpSummary {
   const hiredAt = formatDateOnly(row.hiredAt);
   const endsAt = formatDateOnly(row.endsAt);
@@ -143,6 +156,7 @@ export class FollowUpsService {
         ...scopeWhere,
         criteriaStatus: CriteriaStatus.MET,
         status: ApplicationStatus.APPROVED,
+        followUp: null,
       },
       include: {
         vacancy: { select: { companyName: true } },
@@ -198,6 +212,7 @@ export class FollowUpsService {
     actor: AuthenticatedUser,
     options: {
       careerId?: string;
+      status?: 'ACTIVE' | 'FINISHED';
       page?: number;
       pageSize?: number;
       q?: string;
@@ -208,6 +223,14 @@ export class FollowUpsService {
       scope,
       options.careerId,
     );
+
+    const todayUtc = getBogotaTodayUtcDate();
+    const statusFilter: Prisma.ApplicantFollowUpWhereInput =
+      options.status === 'FINISHED'
+        ? { endsAt: { lt: todayUtc } }
+        : options.status === 'ACTIVE'
+          ? { endsAt: { gte: todayUtc } }
+          : {};
 
     const trimmedQ = options.q?.trim();
     const numericApplicantCode =
@@ -230,6 +253,7 @@ export class FollowUpsService {
       : [];
 
     const where: Prisma.ApplicantFollowUpWhereInput = {
+      ...statusFilter,
       ...(Object.keys(appScopeWhere).length > 0
         ? { application: appScopeWhere }
         : {}),
@@ -245,7 +269,10 @@ export class FollowUpsService {
       this.prisma.applicantFollowUp.findMany({
         where,
         include: FOLLOW_UP_INCLUDE,
-        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        orderBy:
+          options.status === 'FINISHED'
+            ? [{ endsAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }]
+            : [{ createdAt: 'desc' }, { id: 'asc' }],
         skip,
         take,
       }),
@@ -348,6 +375,12 @@ export class FollowUpsService {
       this.realtime?.emit({
         topic: 'follow-ups',
         action: 'created',
+        careerIds: [approvedApp.vacancy.careerId],
+        studentUserId: created.application.student.userId,
+      });
+      this.realtime?.emit({
+        topic: 'applications',
+        action: 'follow_up_created',
         careerIds: [approvedApp.vacancy.careerId],
         studentUserId: created.application.student.userId,
       });

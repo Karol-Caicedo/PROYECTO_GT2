@@ -200,7 +200,9 @@ export class ApplicationsExportService {
     } else if (options.view === 'MET') {
       where.criteriaStatus = CriteriaStatus.MET;
     } else if (options.view === 'APPROVED') {
+      where.criteriaStatus = CriteriaStatus.MET;
       where.status = ApplicationStatus.APPROVED;
+      where.followUp = null;
     } else if (options.view === 'REJECTED') {
       andConditions.push(
         {

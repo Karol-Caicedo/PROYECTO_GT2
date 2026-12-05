@@ -26,6 +26,10 @@ const ADMIN_NAV: readonly NavItem[] = [
   { label: 'POSTULANTES CONTRATADOS', route: '/admin/aprobados' },
   { label: 'POSTULANTES RECHAZADOS', route: '/admin/rechazados' },
   { label: 'SEGUIMIENTO POSTULANTES', route: '/admin/seguimiento' },
+  {
+    label: 'HISTORIAL DE PASANTÍAS FINALIZADAS',
+    route: '/admin/historial-pasantias',
+  },
   { label: 'USUARIOS', route: '/admin/usuarios' },
 ];
 

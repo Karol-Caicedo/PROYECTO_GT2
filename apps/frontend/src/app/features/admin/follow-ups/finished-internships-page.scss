@@ -1,0 +1,121 @@
+.finished-internships {
+  display: flex;
+  flex-direction: column;
+  gap: var(--up-space-4);
+}
+
+.finished-internships__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--up-space-4);
+  flex-wrap: wrap;
+}
+
+.finished-internships__header-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--up-space-3);
+  flex-wrap: wrap;
+}
+
+.finished-internships__title {
+  margin: 0;
+  color: var(--up-primary);
+  font-size: var(--up-text-xl);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.field--inline {
+  min-width: 13rem;
+}
+
+.field label {
+  font-size: var(--up-text-xs);
+  font-weight: 700;
+  color: var(--up-text-soft);
+}
+
+.field select {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--up-border-strong);
+  border-radius: var(--up-radius-sm);
+  background: var(--up-surface);
+  color: var(--up-text);
+  font: inherit;
+  font-size: var(--up-text-sm);
+}
+
+.finished-internships__table-wrap {
+  background: var(--up-surface);
+  border: 1px solid var(--up-border);
+  border-radius: var(--up-radius-md);
+  overflow-x: auto;
+  box-shadow: var(--up-shadow-xs);
+}
+
+.finished-internships__table {
+  width: 100%;
+  min-width: 52rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.finished-internships__table th,
+.finished-internships__table td {
+  padding: 0.9rem 1.05rem;
+  text-align: left;
+  border-bottom: 1px solid var(--up-border);
+  vertical-align: middle;
+  line-height: 1.4;
+}
+
+.finished-internships__table th {
+  background: var(--up-neutral-50);
+  color: var(--up-text-soft);
+  font-weight: 700;
+  border-bottom: 2px solid var(--up-border-strong);
+}
+
+.finished-internships__table tbody tr:hover {
+  background: var(--up-surface-subtle);
+}
+
+.finished-internships__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.finished-internships__nowrap {
+  white-space: nowrap;
+}
+
+.finished-internships__student {
+  min-width: 12rem;
+  font-weight: 600;
+}
+
+.finished-internships__company {
+  min-width: 11rem;
+}
+
+.duration-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  white-space: nowrap;
+}
+
+.duration-cell__main {
+  font-weight: 600;
+  color: var(--up-text);
+}
+
+.duration-cell__dates {
+  color: var(--up-muted);
+  font-size: var(--up-text-xs);
+}

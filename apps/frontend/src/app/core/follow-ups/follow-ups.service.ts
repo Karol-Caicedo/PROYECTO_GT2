@@ -36,6 +36,7 @@ export class FollowUpsApiService {
 
   listFollowUps(options?: {
     careerId?: string;
+    status?: 'ACTIVE' | 'FINISHED';
     page?: number;
     pageSize?: number;
     q?: string;
@@ -43,6 +44,9 @@ export class FollowUpsApiService {
     let params = new HttpParams();
     if (options?.careerId) {
       params = params.set('careerId', options.careerId);
+    }
+    if (options?.status) {
+      params = params.set('status', options.status);
     }
     if (options?.page) {
       params = params.set('page', String(options.page));

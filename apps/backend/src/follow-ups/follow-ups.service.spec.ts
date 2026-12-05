@@ -89,6 +89,9 @@ describe('FollowUpsService', () => {
         }),
       );
 
+    const followUpFindMany = vi.fn().mockResolvedValue([makeFollowUpRow()]);
+    const followUpCount = vi.fn().mockResolvedValue(1);
+
     const prisma = {
       student: {
         findUnique: vi.fn().mockResolvedValue({ id: 's1' }),
@@ -98,9 +101,9 @@ describe('FollowUpsService', () => {
         findFirst: applicationFindFirst,
       },
       applicantFollowUp: {
-        findMany: vi.fn().mockResolvedValue([makeFollowUpRow()]),
+        findMany: followUpFindMany,
         findFirst: vi.fn().mockResolvedValue(makeFollowUpRow()),
-        count: vi.fn().mockResolvedValue(1),
+        count: followUpCount,
         create: followUpCreate,
         findUnique: followUpFindUnique,
         update: followUpUpdate,
@@ -109,15 +112,25 @@ describe('FollowUpsService', () => {
 
     return {
       service: new FollowUpsService(prisma, new ScopeService(prisma)),
+      applicationFindMany,
       applicationFindFirst,
+      followUpFindMany,
+      followUpCount,
       followUpCreate,
       followUpUpdate,
     };
   }
 
-  it('lista los postulantes contratados disponibles para seguimiento', async () => {
-    const { service } = createService();
+  it('lista los postulantes contratados disponibles para seguimiento excluyendo los que ya están en seguimiento', async () => {
+    const { service, applicationFindMany } = createService();
     const candidates = await service.listCandidates(SUPER_ADMIN);
+    expect(applicationFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          followUp: null,
+        }),
+      }),
+    );
     expect(candidates).toHaveLength(1);
     expect(candidates[0]).toMatchObject({
       applicationId: 'app1',
@@ -126,6 +139,29 @@ describe('FollowUpsService', () => {
       companyName: 'DIAN',
       hasFollowUp: false,
     });
+  });
+
+  it('filtra seguimientos activos (endsAt >= hoy) y pasantías finalizadas (endsAt < hoy)', async () => {
+    const { service, followUpFindMany } = createService();
+
+    await service.findAll(SUPER_ADMIN, { status: 'ACTIVE' });
+    expect(followUpFindMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          endsAt: { gte: expect.any(Date) },
+        }),
+      }),
+    );
+
+    await service.findAll(SUPER_ADMIN, { status: 'FINISHED' });
+    expect(followUpFindMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          endsAt: { lt: expect.any(Date) },
+        }),
+        orderBy: [{ endsAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+      }),
+    );
   });
 
   it('crea seguimiento tomando empresa y nombre desde la postulación contratada y calcula días restantes', async () => {

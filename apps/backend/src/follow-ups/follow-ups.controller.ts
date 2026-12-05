@@ -139,6 +139,7 @@ export class FollowUpsController {
   ): Promise<PaginatedResponse<ApplicantFollowUpSummary>> {
     return this.followUpsService.findAll(actor, {
       careerId: query.careerId,
+      status: query.status,
       page: query.page,
       pageSize: query.pageSize,
       q: query.q,

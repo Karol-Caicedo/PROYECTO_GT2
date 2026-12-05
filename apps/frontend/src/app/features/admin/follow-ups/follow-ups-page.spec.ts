@@ -48,6 +48,14 @@ describe('FollowUpsPage', () => {
   it('autocompleta nombre y empresa al escribir un ID contratado, valida palabras y permite crear/actualizar', async () => {
     const createFollowUp = vi.fn(() => of(SAMPLE_FOLLOW_UP));
     const updateFollowUp = vi.fn(() => of(SAMPLE_FOLLOW_UP));
+    const listFollowUps = vi.fn(() =>
+      of({
+        items: [SAMPLE_FOLLOW_UP],
+        page: 1,
+        pageSize: 20,
+        total: 1,
+      }),
+    );
 
     await TestBed.configureTestingModule({
       imports: [FollowUpsPage],
@@ -56,14 +64,7 @@ describe('FollowUpsPage', () => {
           provide: FollowUpsApiService,
           useValue: {
             listCandidates: vi.fn(() => of([SAMPLE_CANDIDATE])),
-            listFollowUps: vi.fn(() =>
-              of({
-                items: [SAMPLE_FOLLOW_UP],
-                page: 1,
-                pageSize: 20,
-                total: 1,
-              }),
-            ),
+            listFollowUps,
             createFollowUp,
             updateFollowUp,
           },
@@ -78,6 +79,10 @@ describe('FollowUpsPage', () => {
     const fixture = TestBed.createComponent(FollowUpsPage);
     fixture.detectChanges();
     const component = fixture.componentInstance;
+
+    expect(listFollowUps).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'ACTIVE' }),
+    );
 
     const initialHeaders = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('thead th'),

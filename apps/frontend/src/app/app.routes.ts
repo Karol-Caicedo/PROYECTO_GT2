@@ -168,6 +168,15 @@ export const routes: Routes = [
         title: 'Seguimiento postulantes | Sistema de Gestión de Pasantías',
       },
       {
+        path: 'historial-pasantias',
+        loadComponent: () =>
+          import('./features/admin/follow-ups/finished-internships-page').then(
+            (module) => module.FinishedInternshipsPage,
+          ),
+        title:
+          'Historial de pasantías finalizadas | Sistema de Gestión de Pasantías',
+      },
+      {
         path: 'usuarios',
         loadComponent: () =>
           import('./features/admin/users/users-page').then(

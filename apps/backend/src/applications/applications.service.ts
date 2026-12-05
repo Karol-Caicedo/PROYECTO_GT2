@@ -726,6 +726,7 @@ export class ApplicationsService {
     } else {
       where.criteriaStatus = CriteriaStatus.MET;
       where.status = ApplicationStatus.APPROVED;
+      where.followUp = null;
     }
 
     if (andConditions.length > 0) {

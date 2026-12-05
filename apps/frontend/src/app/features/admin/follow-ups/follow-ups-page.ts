@@ -218,6 +218,7 @@ export class FollowUpsPage implements OnInit {
     this.followUpsApi
       .listFollowUps({
         careerId,
+        status: 'ACTIVE',
         page: this.page(),
         pageSize: this.pageSize(),
         q: this.searchTerm() || undefined,

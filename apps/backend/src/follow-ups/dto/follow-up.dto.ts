@@ -13,6 +13,7 @@ import {
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -68,12 +69,27 @@ function emptyToUndefined({ value }: { value: unknown }): unknown {
   return value;
 }
 
+export const FOLLOW_UP_LIST_STATUSES = ['ACTIVE', 'FINISHED'] as const;
+export type FollowUpListStatus = (typeof FOLLOW_UP_LIST_STATUSES)[number];
+
 export class ListFollowUpsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ type: String, format: 'uuid' })
   @IsOptional()
   @Transform(emptyToUndefined)
   @IsUUID('4', { message: 'La carrera seleccionada no es válida.' })
   careerId?: string;
+
+  @ApiPropertyOptional({
+    enum: FOLLOW_UP_LIST_STATUSES,
+    description:
+      'ACTIVE para seguimientos en curso (endsAt >= hoy) o FINISHED para historial de pasantías finalizadas (endsAt < hoy).',
+  })
+  @IsOptional()
+  @Transform(emptyToUndefined)
+  @IsIn(FOLLOW_UP_LIST_STATUSES, {
+    message: 'El estado del seguimiento no es válido.',
+  })
+  status?: FollowUpListStatus;
 }
 
 export class ListFollowUpCandidatesQueryDto {
