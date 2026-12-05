@@ -173,11 +173,11 @@ export class HistoryPage implements OnInit {
 
   semaphoreKind(
     app: ApplicationSummary,
-  ): 'neutral' | 'pending' | 'approved' | 'rejected' {
-    if (app.criteriaStatus === 'UNREVIEWED') {
-      return 'neutral';
-    }
-    if (app.criteriaStatus === 'IN_REVIEW') {
+  ): 'pending' | 'approved' | 'rejected' {
+    if (
+      app.criteriaStatus === 'UNREVIEWED' ||
+      app.criteriaStatus === 'IN_REVIEW'
+    ) {
       return 'pending';
     }
     if (

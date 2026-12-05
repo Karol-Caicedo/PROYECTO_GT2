@@ -126,6 +126,8 @@ describe('StudentDashboardPage', () => {
     expect(text).toContain('Microsoft');
     expect(text).toContain('Contratado');
     expect(text).toContain('Descartada');
+    expect(el.querySelector('.up-badge--approved .up-badge__light')).not.toBeNull();
+    expect(el.querySelector('.up-badge--rejected .up-badge__light')).not.toBeNull();
     expect(el.querySelector('[role="progressbar"]')).not.toBeNull();
   });
 });

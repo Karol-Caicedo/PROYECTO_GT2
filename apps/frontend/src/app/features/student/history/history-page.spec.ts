@@ -126,7 +126,7 @@ describe('HistoryPage', () => {
     ).toBeNull();
   });
 
-  it('muestra Sin revisar y tono neutral cuando la postulación aún no ha sido revisada', async () => {
+  it('muestra Sin revisar con semáforo amarillo (pending) cuando la postulación aún no ha sido revisada', async () => {
     const unreviewedApp: ApplicationSummary = {
       ...SAMPLE_APPS[0],
       id: 'a3',
@@ -159,8 +159,10 @@ describe('HistoryPage', () => {
     const component = fixture.componentInstance;
 
     expect(component.semaphoreLabel(unreviewedApp)).toBe('Sin revisar');
-    expect(component.semaphoreKind(unreviewedApp)).toBe('neutral');
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(component.semaphoreKind(unreviewedApp)).toBe('pending');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.up-badge--pending .up-badge__light')).not.toBeNull();
+    const text = el.textContent ?? '';
     expect(text).toContain('Sin revisar');
     expect(text).not.toContain('Pendiente');
   });

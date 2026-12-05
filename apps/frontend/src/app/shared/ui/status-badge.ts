@@ -23,7 +23,11 @@ const TONE_ICONS: Record<UpStatusTone, UpIconName> = {
   imports: [UpIcon],
   template: `
     <span class="up-badge" [class]="'up-badge--' + tone()">
-      <up-icon [name]="iconName()" [size]="14" />
+      @if (semaphore()) {
+        <span class="up-badge__light" aria-hidden="true"></span>
+      } @else {
+        <up-icon [name]="iconName()" [size]="14" />
+      }
       <span>{{ label() }}</span>
     </span>
   `,
@@ -31,7 +35,7 @@ const TONE_ICONS: Record<UpStatusTone, UpIconName> = {
     .up-badge {
       display: inline-flex;
       align-items: center;
-      gap: var(--up-space-1);
+      gap: 0.4rem;
       padding: var(--up-space-1) var(--up-space-3);
       border-radius: var(--up-radius-pill);
       font-size: var(--up-text-xs);
@@ -41,9 +45,23 @@ const TONE_ICONS: Record<UpStatusTone, UpIconName> = {
       border: 1px solid transparent;
     }
 
+    .up-badge__light {
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: currentColor;
+    }
+
     .up-badge--pending {
       background: var(--up-accent);
+      border-color: #eab308;
       color: var(--up-accent-text);
+    }
+
+    .up-badge--pending .up-badge__light {
+      background: #eab308;
+      box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.28);
     }
 
     .up-badge--approved,
@@ -53,10 +71,21 @@ const TONE_ICONS: Record<UpStatusTone, UpIconName> = {
       color: var(--up-secondary-text);
     }
 
+    .up-badge--approved .up-badge__light,
+    .up-badge--active .up-badge__light {
+      background: #16a34a;
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+    }
+
     .up-badge--rejected {
       background: var(--up-error-50);
       border-color: var(--up-error-border);
       color: var(--up-error);
+    }
+
+    .up-badge--rejected .up-badge__light {
+      background: #dc2626;
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25);
     }
 
     .up-badge--archived,
@@ -70,5 +99,6 @@ const TONE_ICONS: Record<UpStatusTone, UpIconName> = {
 export class UpStatusBadge {
   readonly tone = input<UpStatusTone>('neutral');
   readonly label = input.required<string>();
+  readonly semaphore = input(false);
   readonly iconName = computed(() => TONE_ICONS[this.tone()]);
 }
