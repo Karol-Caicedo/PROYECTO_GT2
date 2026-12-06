@@ -339,9 +339,10 @@ export class ApplicationsService {
       }
     }
 
-    const effectiveAverage = canReusePrevious
-      ? previousApplication!.average
-      : dto.average!;
+    const effectiveAverage =
+      dto.average !== undefined && !Number.isNaN(dto.average)
+        ? dto.average
+        : previousApplication!.average;
 
     const activeSelection = await this.prisma.application.findFirst({
       where: { studentId: student.id, status: ApplicationStatus.APPROVED },
@@ -404,37 +405,37 @@ export class ApplicationsService {
       );
     }
 
-    const transcriptBuffer = canReusePrevious
-      ? await this.readStoredPdfBuffer(
+    const transcriptBuffer = transcript
+      ? transcript.buffer
+      : await this.readStoredPdfBuffer(
           prevTranscript!.storageKey,
           prevTranscript!.fileName,
           prevTranscript!.content,
-        )
-      : transcript!.buffer;
-    const scheduleBuffer = canReusePrevious
-      ? await this.readStoredPdfBuffer(
+        );
+    const scheduleBuffer = schedule
+      ? schedule.buffer
+      : await this.readStoredPdfBuffer(
           prevSchedule!.storageKey,
           prevSchedule!.fileName,
           prevSchedule!.content,
-        )
-      : schedule!.buffer;
-    const resumeBuffer = canReusePrevious
-      ? await this.readStoredPdfBuffer(
+        );
+    const resumeBuffer = resume
+      ? resume.buffer
+      : await this.readStoredPdfBuffer(
           prevResume!.storageKey,
           prevResume!.fileName,
           prevResume!.content,
-        )
-      : resume!.buffer;
+        );
 
-    const transcriptFileName = canReusePrevious
-      ? prevTranscript!.fileName
-      : transcript!.originalname || 'certificado-notas.pdf';
-    const scheduleFileName = canReusePrevious
-      ? prevSchedule!.fileName
-      : schedule!.originalname || 'horario-actual.pdf';
-    const resumeFileName = canReusePrevious
-      ? prevResume!.fileName
-      : resume!.originalname || 'hoja-de-vida.pdf';
+    const transcriptFileName = transcript
+      ? transcript.originalname || 'certificado-notas.pdf'
+      : prevTranscript!.fileName;
+    const scheduleFileName = schedule
+      ? schedule.originalname || 'horario-actual.pdf'
+      : prevSchedule!.fileName;
+    const resumeFileName = resume
+      ? resume.originalname || 'hoja-de-vida.pdf'
+      : prevResume!.fileName;
 
     const savedTranscript = await this.storage.savePdf(
       transcriptBuffer,

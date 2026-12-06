@@ -12,9 +12,9 @@ import type { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface SubmitApplicationFiles {
-  extendedTranscript: File;
-  currentSchedule: File;
-  resume: File;
+  extendedTranscript?: File;
+  currentSchedule?: File;
+  resume?: File;
 }
 
 @Injectable({
@@ -65,9 +65,13 @@ export class ApplicationsApiService {
     if (average !== undefined) {
       formData.append('average', String(average));
     }
-    if (files) {
+    if (files?.extendedTranscript) {
       formData.append('extendedTranscript', files.extendedTranscript);
+    }
+    if (files?.currentSchedule) {
       formData.append('currentSchedule', files.currentSchedule);
+    }
+    if (files?.resume) {
       formData.append('resume', files.resume);
     }
 

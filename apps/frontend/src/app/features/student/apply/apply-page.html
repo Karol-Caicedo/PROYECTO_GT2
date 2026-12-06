@@ -35,7 +35,8 @@
             <up-icon name="info" [size]="17" />
             <span>
               Ya cuentas con información registrada de tu postulación anterior. Se
-              enviará automáticamente con los mismos datos y documentos.
+              enviará automáticamente, o puedes reemplazar cualquier archivo PDF si
+              deseas actualizarlo.
             </span>
           </p>
           <div class="apply__reused-summary">
@@ -45,12 +46,48 @@
             </p>
             <ul class="apply__reused-docs">
               @for (doc of previous.documents; track doc.id) {
-                <li>
-                  <up-icon name="file-pdf" [size]="15" />
-                  <span>
-                    <strong>{{ documentLabel(doc.type) }}:</strong>
-                    {{ doc.fileName }} ({{ formatFileSize(doc.sizeBytes) }})
-                  </span>
+                <li class="apply__reused-doc-item">
+                  <div class="apply__reused-doc-row">
+                    <div class="apply__reused-doc-info">
+                      <up-icon name="file-pdf" [size]="15" />
+                      @if (replacementFileFor(doc.type); as replacement) {
+                        <span>
+                          <strong>{{ documentLabel(doc.type) }}:</strong>
+                          {{ replacement.name }} ({{ formatFileSize(replacement.size) }})
+                          <em class="apply__reused-tag">Actualizado</em>
+                        </span>
+                      } @else {
+                        <span>
+                          <strong>{{ documentLabel(doc.type) }}:</strong>
+                          {{ doc.fileName }} ({{ formatFileSize(doc.sizeBytes) }})
+                        </span>
+                      }
+                    </div>
+                    <div class="apply__reused-doc-actions">
+                      <label class="apply__replace-btn">
+                        <span>Cambiar PDF</span>
+                        <input
+                          type="file"
+                          class="apply__replace-input"
+                          accept="application/pdf,.pdf"
+                          [attr.aria-label]="'Cambiar ' + documentLabel(doc.type)"
+                          (change)="onReplacementFileSelected(doc.type, $event)"
+                        />
+                      </label>
+                      @if (replacementFileFor(doc.type)) {
+                        <button
+                          type="button"
+                          class="apply__reset-btn"
+                          (click)="clearReplacementFile(doc.type)"
+                        >
+                          Mantener anterior
+                        </button>
+                      }
+                    </div>
+                  </div>
+                  @if (fileErrorFor(doc.type); as err) {
+                    <p class="field__error" role="alert">{{ err }}</p>
+                  }
                 </li>
               }
             </ul>

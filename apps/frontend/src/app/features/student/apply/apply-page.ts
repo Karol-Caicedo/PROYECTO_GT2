@@ -137,6 +137,48 @@ export class ApplyPage implements OnInit {
     this.extendedTranscript.set(null);
     this.currentSchedule.set(null);
     this.resume.set(null);
+    this.fileErrors.set({});
+  }
+
+  fieldForDocumentType(
+    type: DocumentType,
+  ): 'extendedTranscript' | 'currentSchedule' | 'resume' {
+    switch (type) {
+      case 'EXTENDED_TRANSCRIPT':
+        return 'extendedTranscript';
+      case 'CURRENT_SCHEDULE':
+        return 'currentSchedule';
+      case 'RESUME':
+        return 'resume';
+    }
+  }
+
+  replacementFileFor(type: DocumentType): File | null {
+    switch (type) {
+      case 'EXTENDED_TRANSCRIPT':
+        return this.extendedTranscript();
+      case 'CURRENT_SCHEDULE':
+        return this.currentSchedule();
+      case 'RESUME':
+        return this.resume();
+    }
+  }
+
+  fileErrorFor(type: DocumentType): string | undefined {
+    return this.fileErrors()[this.fieldForDocumentType(type)];
+  }
+
+  clearReplacementFile(type: DocumentType): void {
+    this.assignValidatedFile(this.fieldForDocumentType(type), null);
+  }
+
+  onReplacementFileSelected(type: DocumentType, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    if (file) {
+      this.assignValidatedFile(this.fieldForDocumentType(type), file);
+    }
+    input.value = '';
   }
 
   cancelApply(): void {
@@ -233,14 +275,37 @@ export class ApplyPage implements OnInit {
 
     const previous = this.previousSubmission();
     if (previous) {
+      const replacementFiles = {
+        ...(this.extendedTranscript()
+          ? { extendedTranscript: this.extendedTranscript()! }
+          : {}),
+        ...(this.currentSchedule()
+          ? { currentSchedule: this.currentSchedule()! }
+          : {}),
+        ...(this.resume() ? { resume: this.resume()! } : {}),
+      };
+      const hasReplacements = Object.keys(replacementFiles).length > 0;
+
       this.submitting.set(true);
       this.error.set('');
       this.success.set('');
 
-      this.applicationsApi.submitApplication(vacancy.id).subscribe({
+      const request$ = hasReplacements
+        ? this.applicationsApi.submitApplication(
+            vacancy.id,
+            undefined,
+            replacementFiles,
+          )
+        : this.applicationsApi.submitApplication(vacancy.id);
+
+      request$.subscribe({
         next: (created) => {
           this.submitting.set(false);
           this.selectedVacancy.set(null);
+          this.extendedTranscript.set(null);
+          this.currentSchedule.set(null);
+          this.resume.set(null);
+          this.fileErrors.set({});
           this.vacancies.update((list) =>
             list.filter((v) => v.id !== vacancy.id),
           );
